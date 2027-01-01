@@ -581,6 +581,7 @@
     "example_replace_message": "Przykład zastąpi JSON, który jest w polu.",
     "example_replace_confirm": "Zastąp",
     "invalid_json": "Wklejony tekst nie jest poprawnym JSON-em",
+    "json_not_a_recipe": "Wklejony JSON nie jest przepisem. Powinien to być jeden obiekt z nazwą i składnikami. „Wstaw przykład formatu” pokaże, jak wygląda.",
     "ai_connection_required": "Wczytanie przepisu ze strony wymaga połączenia AI.",
     "set_up_ai_connection": "Skonfiguruj w Ustawieniach → Połączenia AI",
     "import_error_ai_not_configured": "Import nieudany: „{{purpose}}” wymaga połączenia AI, a żadnego jeszcze nie ustawiono. Skonfiguruj je w Ustawieniach → Połączenia AI.",
@@ -1141,6 +1142,7 @@
     "date_hint": "Puste pole: datę wyznaczy trwałość produktu, jeśli ją ma.",
     "save": "Odłóż",
     "saved": "Resztki są na stanie jako {{product}}",
+    "save_failed": "Resztki nie trafiły na stan. Spróbuj ponownie.",
     "guardName": "Odkładanie resztek"
   }
 }

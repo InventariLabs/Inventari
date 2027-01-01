@@ -830,7 +830,7 @@ apart.
 | `RECIPE_EXTRACTION_FAILED` | The recipe could not be extracted from this page. Try again, or enter the recipe by hand. |
 | `RECIPE_IMPORT_DATA_REQUIRED` | data required for json import |
 | `RECIPE_IMPORT_NAME_REQUIRED` | name is required in import data |
-| `RECIPE_IMPORT_SCHEMA_ORG_UNREADABLE` | This recipe file was written by another program and its ingredients cannot be read, so nothing was imported. Import the recipe from its web address, or add it by hand. |
+| `RECIPE_IMPORT_SCHEMA_ORG_UNREADABLE` | The ingredients of this recipe cannot be read. Give them as a list where each ingredient is an entry of its own with a name, or add the recipe by hand. |
 | `RECIPE_IMPORT_UNIT_UNKNOWN` | Ingredient '{ingredient}' uses the unit '{unit}', which this instance does not know |
 | `RECIPE_IMPORT_URL_REQUIRED` | url required for url import |
 | `RECIPE_INGREDIENT_CALORIES_ABOVE_CEILING` | The calories of ingredient '{ingredient}' are past what a recipe holds — the largest is {ceiling} |

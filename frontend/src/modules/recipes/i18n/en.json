@@ -525,6 +525,7 @@
     "example_replace_message": "The example would replace the JSON in the field.",
     "example_replace_confirm": "Replace",
     "invalid_json": "The pasted text is not valid JSON",
+    "json_not_a_recipe": "The pasted JSON is not a recipe. It should be one object with a name and ingredients. “Insert example format” shows how it looks.",
     "ai_connection_required": "Reading a recipe from a page needs an AI connection.",
     "set_up_ai_connection": "Set one up in Settings → AI Connections",
     "import_error_ai_not_configured": "Import failed: \"{{purpose}}\" needs an AI connection, and none is set up yet. Configure one in Settings → AI Connections.",
@@ -1029,6 +1030,7 @@
     "date_hint": "Left empty, the product’s shelf life dates it, if it has one.",
     "save": "Put away",
     "saved": "Leftovers are in stock as {{product}}",
+    "save_failed": "The leftovers were not put into stock. Try again.",
     "guardName": "Putting leftovers away"
   }
 }

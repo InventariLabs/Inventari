@@ -1399,7 +1399,7 @@ ERRORS_ES: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Motivo de finalización no válido: {reason}',
     'recipe_import_name_required': 'Los datos de importación deben incluir el nombre de la receta',
     'recipe_import_data_required': 'La importación JSON requiere datos',
-    'recipe_import_schema_org_unreadable': 'Este archivo de receta lo creó otro programa y no se pueden leer sus ingredientes, así que no se ha importado nada. Importa la receta desde su dirección web o añádela a mano.',
+    'recipe_import_schema_org_unreadable': 'No se pueden leer los ingredientes de esta receta. Indíquelos en una lista donde cada ingrediente sea una entrada propia con nombre, o añada la receta a mano.',
     'recipe_import_unit_unknown': "El ingrediente '{ingredient}' usa la unidad '{unit}', que esta instancia no conoce",
     'recipe_ingredient_unit_missing': "El ingrediente '{ingredient}' tiene cantidad pero no unidad",
     'recipe_ingredient_quantity_above_ceiling': "La cantidad del ingrediente '{ingredient}' supera lo que admite una receta: el máximo es {ceiling}",

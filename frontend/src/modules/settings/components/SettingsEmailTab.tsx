@@ -10,7 +10,11 @@ import {
   Inbox,
 } from "lucide-react";
 import { toast } from "sonner";
-import { extractApiError } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorField,
+  extractFieldValidationError,
+} from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
 import { useRecordForm } from "@/modules/shared/hooks/useRecordForm";
@@ -97,8 +101,33 @@ function validateSmtp(
     next.user = t("settings.smtp.errorPasswordWithoutUser");
   }
   // from_email is optional and checked only by the backend's SmtpConfig
-  // (EmailStr, 422), so two checks cannot drift apart.
+  // (EmailStr), so two checks cannot drift apart.
   return next;
+}
+
+/** Fields that show an error under them; a refusal of any other is a toast. */
+const FIELDS_WITH_ERROR = [
+  "host",
+  "port",
+  "user",
+  "password",
+  "from_email",
+] as const;
+
+/** The server's refusal under the field it is about, or null when it names none. */
+function refusedField(
+  error: unknown,
+): Partial<Record<keyof SMTPSettings, string>> | null {
+  // A save names the field beside its sentence; a test is a 422 entry per field.
+  const named = extractApiErrorField(error, "field");
+  for (const field of FIELDS_WITH_ERROR) {
+    const message =
+      named === field
+        ? extractApiError(error, "")
+        : extractFieldValidationError(error, field);
+    if (message) return { [field]: message };
+  }
+  return null;
 }
 
 export default function SettingsEmailTab() {
@@ -163,6 +192,12 @@ export default function SettingsEmailTab() {
     return Object.keys(next).length === 0;
   };
 
+  const showRefusal = (err: unknown, fallback: string) => {
+    const field = refusedField(err);
+    if (field) setErrors(field);
+    else toast.error(extractApiError(err, fallback));
+  };
+
   const handleSave = () => {
     if (!validate()) return;
     // Only what was edited: the server keeps the rest, which may be newer than
@@ -185,7 +220,7 @@ export default function SettingsEmailTab() {
           toast.success(t("settings.smtp.saved"));
         },
         onError: (err: unknown) =>
-          toast.error(extractApiError(err, t("messages.error"))),
+          showRefusal(err, t("settings.smtp.saveFailed")),
       },
     );
   };
@@ -194,8 +229,7 @@ export default function SettingsEmailTab() {
     if (!validate()) return;
     testEmailMutation.mutate(toPayload(smtpSettings), {
       onSuccess: () => toast.success(t("settings.smtp.testSuccess")),
-      onError: (err: unknown) =>
-        toast.error(extractApiError(err, t("settings.smtp.testError"))),
+      onError: (err: unknown) => showRefusal(err, t("settings.smtp.testError")),
     });
   };
 

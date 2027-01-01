@@ -863,7 +863,9 @@ describe("WmsReceivingPending", () => {
     );
 
     expect(
-      await screen.findByText("Could not save the draft."),
+      await screen.findByText(
+        "The count was not saved and nothing was received. Try again.",
+      ),
     ).toBeInTheDocument();
     expect(state.confirm).not.toHaveBeenCalled();
     expect(screen.getByRole("region", { name: "Rice" })).toBeInTheDocument();

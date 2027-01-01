@@ -1192,7 +1192,7 @@ ERRORS_PT: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Motivo de encerramento inválido: {reason}',
     'recipe_import_name_required': 'name é obrigatório nos dados de importação',
     'recipe_import_data_required': 'data é obrigatório para importação json',
-    'recipe_import_schema_org_unreadable': 'Este ficheiro de receita foi criado por outro programa e não é possível ler os ingredientes, por isso nada foi importado. Importe a receita a partir do endereço web ou adicione-a à mão.',
+    'recipe_import_schema_org_unreadable': 'Não é possível ler os ingredientes desta receita. Indique-os numa lista em que cada ingrediente seja uma entrada própria com nome, ou adicione a receita à mão.',
     'recipe_import_unit_unknown': "O ingrediente '{ingredient}' usa a unidade '{unit}', que esta instância não conhece",
     'recipe_ingredient_unit_missing': "O ingrediente '{ingredient}' tem quantidade mas não tem unidade",
     'recipe_ingredient_quantity_above_ceiling': "A quantidade do ingrediente '{ingredient}' ultrapassa o que uma receita comporta — no máximo {ceiling}",

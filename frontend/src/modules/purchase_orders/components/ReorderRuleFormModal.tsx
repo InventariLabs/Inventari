@@ -54,6 +54,40 @@ interface ReorderRuleFormModalProps {
   isSaving: boolean;
 }
 
+/** The place a rule watches, with the server's refusal said on it. */
+function RuleLocationField({
+  error,
+  refusal,
+  ...field
+}: {
+  value: string;
+  onChange: (locationId: string) => void;
+  focusOnMount: boolean;
+  error?: string;
+  refusal?: string;
+}) {
+  const { t } = useTranslation("purchase_orders");
+  // Save is at the foot of the form; on a phone the refused field can be
+  // scrolled out of sight.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refusal) ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [refusal]);
+
+  return (
+    <div ref={ref}>
+      <LocationCombobox
+        {...field}
+        label={t("reorderRules.location")}
+        placeholder={t("reorderRules.selectLocation")}
+        title={t("reorderRules.location")}
+        required
+        error={error ?? refusal}
+      />
+    </div>
+  );
+}
+
 export function ReorderRuleFormModal({
   open,
   form,
@@ -76,15 +110,6 @@ export function ReorderRuleFormModal({
   useEffect(() => {
     if (open) setSubmitted(false);
   }, [open]);
-
-  // Save is at the foot of the form; on a phone the refused field can be
-  // scrolled out of sight.
-  const locationRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (locationRefusal) {
-      locationRef.current?.scrollIntoView?.({ block: "nearest" });
-    }
-  }, [locationRefusal]);
 
   const positiveError = (raw: string, message: string) => {
     const value = Number(raw);
@@ -173,19 +198,14 @@ export function ReorderRuleFormModal({
           />
         )}
 
-        <div ref={locationRef}>
-          <LocationCombobox
-            // An edit has no product field above it.
-            focusOnMount={!!form.id}
-            label={t("reorderRules.location")}
-            value={form.locationId}
-            onChange={(v) => onChange({ ...form, locationId: v })}
-            placeholder={t("reorderRules.selectLocation")}
-            title={t("reorderRules.location")}
-            required
-            error={(submitted ? locationError : undefined) ?? locationRefusal}
-          />
-        </div>
+        <RuleLocationField
+          // An edit has no product field above it.
+          focusOnMount={!!form.id}
+          value={form.locationId}
+          onChange={(v) => onChange({ ...form, locationId: v })}
+          error={submitted ? locationError : undefined}
+          refusal={locationRefusal}
+        />
 
         {/* A shared grid keeps inputs level when one label wraps or
         descriptions differ in length. */}

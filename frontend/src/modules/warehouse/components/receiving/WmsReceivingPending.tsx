@@ -277,7 +277,7 @@ export default function WmsReceivingPending({
     try {
       document = await createDraft.mutateAsync({ data: payload });
     } catch (failure) {
-      setError(extractApiError(failure, t("receive.errors.saveFailed")));
+      setError(extractApiError(failure, t("receive.errors.countFailed")));
       setSubmitting(false);
       return null;
     }

@@ -2415,6 +2415,7 @@
       "needsExpiry": "Péremption manquante pour : {{products}}. Saisissez-la sous « Lot et péremption » sur la ligne.",
       "openPartner": "Ouvrir le partenaire",
       "saveFailed": "Le brouillon n’a pas pu être enregistré.",
+      "countFailed": "La quantité n’a pas été enregistrée et rien n’a été réceptionné. Réessayez.",
       "previewFailed": "Impossible de déterminer où vont les lignes. Le plan suivra les règles lors de la réception.",
       "startFailed": "Impossible de démarrer la réception. Elle attend en brouillon."
     },

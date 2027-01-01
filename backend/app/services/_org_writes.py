@@ -11,10 +11,12 @@ from app.core.contracts import AuditAction, AuditTargetType
 from app.core.currencies import default_currency_for
 from app.core.exceptions import (
     EntityNotFoundError,
+    FieldRejectionError,
     ServiceRejectionError,
 )
 from app.core.file_storage.service import FileStorageService
 from app.core.logging import get_logger
+from app.i18n._validation import translate_validation_error
 from app.models.organization import Organization
 from app.models.user import User
 from app.schemas._smtp import SmtpConfig
@@ -240,8 +242,11 @@ def _checked_mail_server(stored: object, sent: object) -> dict[str, object]:
     try:
         SmtpConfig.model_validate(block)
     except PydanticValidationError as exc:
-        raise ServiceRejectionError(
-            'smtp_config_invalid', reason=exc.errors()[0]['msg']
+        refused = exc.errors()[0]
+        raise FieldRejectionError(
+            'smtp_config_invalid',
+            field=str(refused['loc'][0]) if refused['loc'] else 'smtp',
+            reason=translate_validation_error(dict(refused)),
         ) from exc
     return changes
 

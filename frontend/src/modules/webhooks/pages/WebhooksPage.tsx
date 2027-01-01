@@ -62,7 +62,7 @@ export default function WebhooksPage() {
     reactivateMutation.mutate(id, {
       onSuccess: () => toast.success(t("reactivateSuccess")),
       onError: (err: unknown) =>
-        toast.error(extractApiError(err, t("unknownError"))),
+        toast.error(extractApiError(err, t("reactivateFailed"))),
     });
 
   const { setHeader } = useModulePageHeader();
@@ -285,7 +285,7 @@ export default function WebhooksPage() {
                 toast.success(t("deleteSuccess"));
               },
               onError: (err: unknown) =>
-                toast.error(extractApiError(err, t("unknownError"))),
+                toast.error(extractApiError(err, t("deleteFailed"))),
             });
         }}
         onCancel={() => setModal({ type: "none" })}

@@ -14,6 +14,10 @@ import type { RecipeImportPreview } from "@/modules/recipes/types/nutrition";
 
 type ImportMode = "url" | "json";
 
+/** A recipe is one JSON object; a list or a bare value is not one. */
+const isJsonObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 interface RecipeImportManagerProps {
   t: TFunction;
   onClose: () => void;
@@ -91,11 +95,15 @@ export function RecipeImportManager({
         });
       } else {
         if (!importJson.trim()) return;
-        let parsed: Record<string, unknown>;
+        let parsed: unknown;
         try {
-          parsed = JSON.parse(importJson) as Record<string, unknown>;
+          parsed = JSON.parse(importJson);
         } catch {
           fail(t("recipes:import_export.invalid_json"));
+          return;
+        }
+        if (!isJsonObject(parsed)) {
+          fail(t("recipes:import_export.json_not_a_recipe"));
           return;
         }
         preview = await previewMutation.mutateAsync({
@@ -158,15 +166,18 @@ export function RecipeImportManager({
   // arrives while they type cannot hide the field under their hands.
   const handleUrlChange = (url: string) => {
     setImportUrl(url);
+    setImportError(null);
     setChosenMode("url");
   };
 
   const handleJsonChange = (json: string) => {
     setImportJson(json);
+    setImportError(null);
     setChosenMode("json");
   };
 
   const insertImportExample = () => {
+    setImportError(null);
     setImportJson(
       JSON.stringify(
         {

@@ -53,6 +53,8 @@ const t = ((key: string, opts?: Record<string, unknown>) => {
     "recipes:import_export.review_parsing": "Parsing…",
     "recipes:import_export.invalid_url": "Invalid URL",
     "recipes:import_export.invalid_json": "Not valid JSON",
+    "recipes:import_export.json_not_a_recipe":
+      en.import_export.json_not_a_recipe,
     // The catalogue's own sentence, so the test reads what the reader reads.
     "recipes:import_export.import_error": en.import_export.import_error,
     "recipes:import_export.import_error_unknown": "the server gave no reason",
@@ -305,6 +307,29 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
       "Import failed, nothing was saved: The recipe has no name",
     );
   });
+
+  it.each(["[1, 2]", "7", "null"])(
+    "says %s is no recipe instead of sending it",
+    async (pasted) => {
+      const user = userEvent.setup();
+      renderManager();
+      await user.click(screen.getByRole("tab", { name: "Import from JSON" }));
+      fireEvent.change(screen.getByPlaceholderText("paste"), {
+        target: { value: pasted },
+      });
+      await user.click(screen.getByRole("button", { name: "Import" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        en.import_export.json_not_a_recipe,
+      );
+      expect(previewMock).not.toHaveBeenCalled();
+
+      // The sentence was about the old text.
+      fireEvent.change(screen.getByPlaceholderText("paste"), {
+        target: { value: '{"name": "Stew"}' },
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps a failure of the pasted JSON off the URL tab", async () => {
     const user = userEvent.setup();

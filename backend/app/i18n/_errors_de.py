@@ -1402,7 +1402,7 @@ ERRORS_DE: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Ungültiger Beendigungsgrund: {reason}',
     'recipe_import_name_required': 'Die Importdaten müssen einen Rezeptnamen enthalten',
     'recipe_import_data_required': 'Für den JSON-Import sind Daten erforderlich',
-    'recipe_import_schema_org_unreadable': 'Diese Rezeptdatei stammt aus einem anderen Programm und ihre Zutaten können nicht gelesen werden, daher wurde nichts importiert. Importieren Sie das Rezept über seine Webadresse oder legen Sie es von Hand an.',
+    'recipe_import_schema_org_unreadable': 'Die Zutaten dieses Rezepts können nicht gelesen werden. Geben Sie sie als Liste an, in der jede Zutat ein eigener Eintrag mit Namen ist, oder legen Sie das Rezept von Hand an.',
     'recipe_import_unit_unknown': "Die Zutat '{ingredient}' verwendet die Einheit '{unit}', die diese Instanz nicht kennt",
     'recipe_ingredient_unit_missing': "Die Zutat '{ingredient}' hat eine Menge, aber keine Einheit",
     'recipe_ingredient_quantity_above_ceiling': "Die Menge der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",

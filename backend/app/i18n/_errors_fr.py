@@ -1400,7 +1400,7 @@ ERRORS_FR: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Motif de fin invalide : {reason}',
     'recipe_import_name_required': "Les données d'import doivent contenir le nom de la recette",
     'recipe_import_data_required': "L'import JSON requiert des données",
-    'recipe_import_schema_org_unreadable': 'Ce fichier de recette vient d’un autre programme et ses ingrédients sont illisibles : rien n’a été importé. Importez la recette depuis son adresse web ou ajoutez-la à la main.',
+    'recipe_import_schema_org_unreadable': 'Les ingrédients de cette recette sont illisibles. Indiquez-les dans une liste où chaque ingrédient est une entrée distincte avec un nom, ou ajoutez la recette à la main.',
     'recipe_import_unit_unknown': "L'ingrédient '{ingredient}' utilise l'unité '{unit}', que cette instance ne connaît pas",
     'recipe_ingredient_unit_missing': "L'ingrédient '{ingredient}' a une quantité mais pas d'unité",
     'recipe_ingredient_quantity_above_ceiling': "La quantité de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",

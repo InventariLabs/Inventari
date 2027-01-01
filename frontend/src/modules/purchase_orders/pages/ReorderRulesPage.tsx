@@ -312,7 +312,7 @@ export default function ReorderRulesPage() {
       }
       setFormOpen(false);
     } catch (err) {
-      const message = extractApiError(err, t("unknownError"));
+      const message = extractApiError(err, t("reorderRules.saveFailed"));
       if (extractApiErrorCode(err) === "REORDER_RULE_EXISTS") {
         setRefused({ pair, message });
       } else {
@@ -330,7 +330,7 @@ export default function ReorderRulesPage() {
       await deleteMutation.mutateAsync(rule.id);
       toast.success(t("reorderRules.deleted"));
     } catch (err) {
-      toast.error(extractApiError(err, t("unknownError")));
+      toast.error(extractApiError(err, t("reorderRules.deleteFailed")));
     }
   };
 

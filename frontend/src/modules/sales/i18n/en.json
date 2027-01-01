@@ -340,6 +340,7 @@
     "json": "Download JSON",
     "enterNumber": "Enter invoice number",
     "numberHint": "For an invoice you made yourself.",
+    "numberFailed": "The invoice number was not saved. Try again.",
     "reopen": "Reopen",
     "reopenTitle": "Reopen this record?",
     "reopenHint": "The invoice number kept here is cleared and the record is ready again. It is announced to your automation once more, so make sure no second invoice comes of it.",
@@ -623,7 +624,8 @@
     "text": "E-mail or text message",
     "read": "Read the message",
     "photo": "Photograph or choose a list",
-    "reading": "Reading the order…"
+    "reading": "Reading the order…",
+    "failed": "The order could not be read. Nothing was saved. Try again, or add the lines yourself."
   },
   "ai": {
     "textPurposeLabel": "Orders from a message",

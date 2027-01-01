@@ -2609,6 +2609,7 @@
       "needsExpiry": "Brakuje daty „ważne do”: {{products}}. Wpisz ją przy pozycji.",
       "openPartner": "Otwórz partnera",
       "saveFailed": "Nie udało się zapisać szkicu.",
+      "countFailed": "Ilość nie została zapisana, a towar nie został przyjęty. Spróbuj ponownie.",
       "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu.",
       "startFailed": "Nie udało się rozpocząć przyjęcia. Przyjęcie czeka jako szkic."
     },

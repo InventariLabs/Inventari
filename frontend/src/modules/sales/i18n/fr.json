@@ -340,6 +340,7 @@
     "json": "Télécharger le JSON",
     "enterNumber": "Saisir le numéro de facture",
     "numberHint": "Pour une facture que vous avez établie vous-même.",
+    "numberFailed": "Le numéro de facture n’a pas été enregistré. Réessayez.",
     "reopen": "Rouvrir",
     "reopenTitle": "Rouvrir cette fiche ?",
     "reopenHint": "Le numéro de facture conservé ici est effacé et la fiche redevient prête. Votre automatisation est prévenue à nouveau : assurez-vous qu'aucune seconde facture n'en résulte.",
@@ -623,7 +624,8 @@
     "text": "E-mail ou SMS",
     "read": "Lire le message",
     "photo": "Photographier ou choisir une liste",
-    "reading": "Lecture de la commande…"
+    "reading": "Lecture de la commande…",
+    "failed": "La commande n’a pas pu être lue. Rien n’a été enregistré. Réessayez ou ajoutez les lignes vous-même."
   },
   "ai": {
     "textPurposeLabel": "Commandes depuis un message",

@@ -209,7 +209,7 @@ export default function PricelistPage() {
         toast.error(t("pricelist.duplicateRefused"));
         return;
       }
-      toast.error(extractApiError(err, t("unknownError")));
+      toast.error(extractApiError(err, t("pricelist.saveFailed")));
     }
   };
 
@@ -224,7 +224,7 @@ export default function PricelistPage() {
       await deleteMutation.mutateAsync(entry.id);
       toast.success(t("pricelist.deleted"));
     } catch (err) {
-      toast.error(extractApiError(err, t("unknownError")));
+      toast.error(extractApiError(err, t("pricelist.deleteFailed")));
     }
   };
 

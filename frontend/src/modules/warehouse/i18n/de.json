@@ -2415,6 +2415,7 @@
       "needsExpiry": "Haltbarkeit fehlt für: {{products}}. Tragen Sie es unter „Charge und Haltbarkeit“ in der Position ein.",
       "openPartner": "Partner öffnen",
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
+      "countFailed": "Die Menge wurde nicht gespeichert und nichts wurde angenommen. Versuchen Sie es erneut.",
       "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln.",
       "startFailed": "Die Annahme konnte nicht gestartet werden. Der Wareneingang wartet als Entwurf."
     },

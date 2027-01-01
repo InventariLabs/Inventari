@@ -169,6 +169,7 @@ export function LeftoversSheet({
         queryKey: queryKeys.recipes.detail(recipeId),
       });
     },
+    { errorFallback: t("leftovers.save_failed") },
   );
 
   const submit = () => {

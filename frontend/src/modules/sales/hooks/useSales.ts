@@ -324,10 +324,12 @@ export function useSendOrder() {
 }
 
 export function useReportOutcome() {
+  const { t } = useTranslation("sales");
   return useAppMutation(
     ({ recordId, body }: { recordId: string; body: InvoiceOutcome }) =>
       salesApi.reportOutcome(recordId, body),
     invalidateSales,
+    { errorFallback: t("invoice.numberFailed") },
   );
 }
 
@@ -561,12 +563,14 @@ export function useDraftInputs() {
 
 /** A pasted message or a photographed list, read into a draft. Nothing is saved. */
 export function useDraftOrder() {
+  const { t } = useTranslation("sales");
   return useAppMutation(
     async (input: { text: string } | { photo: File }) =>
       "text" in input
         ? salesApi.draftFromText(input.text)
         : salesApi.draftFromPhoto(await prepareImageUpload(input.photo)),
     () => undefined,
+    { errorFallback: t("message.failed") },
   );
 }
 
