@@ -228,6 +228,7 @@
       "joinedSuccess": "Se unió a la organización con éxito",
       "alreadyMember": "Ya eres miembro de esta organización",
       "memberRemoved": "Miembro eliminado",
+      "removeMemberFailed": "No se pudo quitar a {{name}}, que sigue teniendo acceso a esta organización. Inténtalo de nuevo.",
       "joining": "Uniéndose a la organización…",
       "linkNotFound": "Enlace no encontrado",
       "linkNotFoundDesc": "Este enlace de invitación no es válido o ya ha caducado.",
@@ -258,6 +259,7 @@
       },
       "memberRoleLabel": "Rol de {{name}}",
       "memberRoleChanged": "Rol actualizado",
+      "memberRoleChangeFailed": "No se pudo cambiar el rol de {{name}}, que conserva el anterior. Inténtalo de nuevo.",
       "memberRoleAccess": {
         "full": "acceso completo",
         "readWrite": "lectura y escritura",

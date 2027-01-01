@@ -228,6 +228,7 @@
       "joinedSuccess": "Successfully joined organization",
       "alreadyMember": "You are already a member of this organization",
       "memberRemoved": "Member removed",
+      "removeMemberFailed": "Could not remove {{name}}, who still has access to this organization. Try again.",
       "joining": "Joining organization…",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This invitation link is invalid or has already expired.",
@@ -258,6 +259,7 @@
       },
       "memberRoleLabel": "Role of {{name}}",
       "memberRoleChanged": "Role updated",
+      "memberRoleChangeFailed": "Could not change the role of {{name}}, who keeps the previous one. Try again.",
       "memberRoleAccess": {
         "full": "full access",
         "readWrite": "read and write",

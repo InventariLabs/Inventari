@@ -306,6 +306,25 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     );
   });
 
+  it("keeps a failure of the pasted JSON off the URL tab", async () => {
+    const user = userEvent.setup();
+    renderManager();
+    await user.click(screen.getByRole("tab", { name: "Import from JSON" }));
+    fireEvent.change(screen.getByPlaceholderText("paste"), {
+      target: { value: "not json" },
+    });
+    await user.click(screen.getByRole("button", { name: "Import" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Not valid JSON",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Import from URL" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // It is still true of the text left in the other tab.
+    await user.click(screen.getByRole("tab", { name: "Import from JSON" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Not valid JSON");
+  });
+
   it("keeps the pasted-JSON path outside the AI gate", async () => {
     const user = userEvent.setup();
     purposes.push(purposeBound(null, false));

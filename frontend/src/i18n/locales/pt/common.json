@@ -228,6 +228,7 @@
       "joinedSuccess": "Você entrou na organização com sucesso",
       "alreadyMember": "Você já faz parte desta organização",
       "memberRemoved": "Membro removido",
+      "removeMemberFailed": "Não foi possível remover {{name}}, que ainda tem acesso a esta organização. Tente novamente.",
       "joining": "Entrando na organização…",
       "linkNotFound": "Link não encontrado",
       "linkNotFoundDesc": "Este link de convite é inválido ou já expirou.",
@@ -258,6 +259,7 @@
       },
       "memberRoleLabel": "Função de {{name}}",
       "memberRoleChanged": "Função atualizada",
+      "memberRoleChangeFailed": "Não foi possível alterar a função de {{name}}, que mantém a anterior. Tente novamente.",
       "memberRoleAccess": {
         "full": "acesso total",
         "readWrite": "leitura e escrita",

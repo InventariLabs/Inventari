@@ -81,8 +81,11 @@ function useRecipeShape(templateId: string, recipeId: string | null) {
     recipeId: batch.data?.recipe_id ?? recipeId,
     batchYield: batch.data?.batch_yield_qty ?? null,
     unit: batch.data?.output_uom_symbol ?? null,
+    /** The recipe could not be read; a failed re-read keeps the one at hand. */
+    error: batch.data || noRecipe ? null : batch.error,
+    retry: () => void batch.refetch(),
   };
-  if (batch.isError) {
+  if (batch.isError && !batch.data) {
     return { ...shape, asksMain: false, hasMain: false };
   }
   if (!batch.data || batch.isPlaceholderData || !categories) {
@@ -601,6 +604,9 @@ export function useStartForm(
     ready: order !== undefined || shape.asksMain !== undefined,
     kind,
     canTakeStock,
+    /** A new run has nothing to show without its recipe; a saved one has. */
+    recipeError: order ? null : shape.error,
+    retryRecipe: shape.retry,
     source,
     /** Ask the other way round: what goes in, or how much should come out. */
     setSource: switchSource,

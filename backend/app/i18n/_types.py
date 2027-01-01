@@ -628,6 +628,8 @@ class ErrorMessages(TypedDict):
     reorder_max_below_min: str
     reorder_safety_stock_negative: str
     reorder_min_quantity_negative: str
+    reorder_rule_exists: str
+    reader_key_unreadable: str
     pricelist_unit_price_not_positive: str
     pricelist_min_quantity_not_positive: str
     pricelist_valid_to_before_valid_from: str

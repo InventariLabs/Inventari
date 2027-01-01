@@ -274,6 +274,56 @@ describe("ReorderRulesPage — creating and removing rules", () => {
     ).toBeInTheDocument();
     expect(alerts).toBeGreaterThan(1);
   });
+  it("puts a second rule for the same product and place on the place, until another is chosen", async () => {
+    const sentence =
+      "This product already has a reorder rule at this location.";
+    serveLocations([
+      { id: "loc-1", name: "Cold Storage" },
+      { id: "loc-2", name: "Dry Store" },
+    ]);
+    server.use(
+      http.post("/api/v1/purchase-orders/reorder-rules", () =>
+        HttpResponse.json(
+          { detail: { code: "REORDER_RULE_EXISTS", message: sentence } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add rule" }));
+    const dialog = await screen.findByRole("dialog");
+    const pick = async (place: string) => {
+      fireEvent.click(
+        within(dialog).getByRole("combobox", { name: "Location" }),
+      );
+      const found = await within(document.body).findAllByText(place);
+      fireEvent.click(found[found.length - 1]);
+    };
+
+    fireEvent.change(within(dialog).getByLabelText(/^Product/), {
+      target: { value: "oat" },
+    });
+    fireEvent.click(await screen.findByText("Oat milk"));
+    await pick("Cold Storage");
+    fireEvent.change(within(dialog).getByRole("spinbutton", { name: "Min" }), {
+      target: { value: "3" },
+    });
+    fireEvent.change(within(dialog).getByRole("spinbutton", { name: "Max" }), {
+      target: { value: "12" },
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await within(dialog).findByText(sentence)).toBeVisible();
+    expect(
+      within(dialog).getByRole("combobox", { name: "Location" }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    await pick("Dry Store");
+    expect(within(dialog).queryByText(sentence)).not.toBeInTheDocument();
+  });
+
   it("puts the refusal of a max below the min on the Max field", async () => {
     const user = userEvent.setup();
     renderPage();

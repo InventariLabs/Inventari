@@ -920,6 +920,7 @@ apart.
 | `RENTAL_WINDOW_ORDER` | The return must be after the pickup |
 | `REORDER_MAX_BELOW_MIN` | The maximum ({max_quantity}) cannot be below the minimum ({min_quantity}) |
 | `REORDER_MIN_QUANTITY_NEGATIVE` | The minimum quantity cannot be negative, got {min_quantity} |
+| `REORDER_RULE_EXISTS` | This product already has a reorder rule at this location. Edit that rule, or choose another location. |
 | `REORDER_RULE_NOT_FOUND` | Reorder rule not found |
 | `REORDER_SAFETY_STOCK_NEGATIVE` | The safety stock cannot be negative, got {safety_stock} |
 | `REPLENISHMENT_NOTHING_TO_MOVE` | There is nothing to carry from reserve: the shelf no longer has the stock, or the pick face no longer needs it. |

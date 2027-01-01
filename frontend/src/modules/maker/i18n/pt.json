@@ -1167,6 +1167,7 @@
     "undone": "Desfeito: os ingredientes voltaram ao estoque e o que saiu foi retirado dele."
   },
   "start": {
+    "previewFailed": "Não foi possível carregar os ingredientes e os custos",
     "title": "Produzir",
     "whatMaking": "O que você vai fazer?",
     "haveNamed": "{{name}}: quanto você tem?",

@@ -1167,6 +1167,7 @@
     "undone": "Zurückgenommen: Die Zutaten sind wieder im Bestand, das Ergebnis wurde ausgebucht."
   },
   "start": {
+    "previewFailed": "Zutaten und Kosten konnten nicht geladen werden",
     "title": "Neu herstellen",
     "whatMaking": "Was stellen Sie her?",
     "haveNamed": "{{name}}: Wie viel haben Sie?",

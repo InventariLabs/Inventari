@@ -1173,6 +1173,7 @@
     "undone": "Deshecho: los ingredientes volvieron al stock y lo que salió se retiró de él."
   },
   "start": {
+    "previewFailed": "No se pudieron cargar los ingredientes ni los costes",
     "title": "Elaborar",
     "whatMaking": "¿Qué vas a elaborar?",
     "haveNamed": "{{name}}: ¿cuánto tienes?",

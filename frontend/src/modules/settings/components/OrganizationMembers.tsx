@@ -216,7 +216,13 @@ export default function OrganizationMembers() {
                               ),
                             onError: (error) =>
                               toast.error(
-                                extractApiError(error, t("messages.error")),
+                                extractApiError(
+                                  error,
+                                  t(
+                                    "settings.organization.memberRoleChangeFailed",
+                                    { name: member.full_name || member.email },
+                                  ),
+                                ),
                               ),
                           },
                         );
@@ -288,16 +294,15 @@ export default function OrganizationMembers() {
         })}
         confirmLabel={t("actions.remove", { defaultValue: "Remove" })}
         variant="danger"
-        onConfirm={() => {
-          if (memberToRemove)
-            removeMemberMutation.mutate(memberToRemove.id, {
-              onSuccess: () => {
-                toast.success(t("settings.organization.memberRemoved"));
-                setMemberToRemoveId(null);
-              },
-              onError: (error) =>
-                toast.error(extractApiError(error, t("messages.error"))),
-            });
+        errorFallback={t("settings.organization.removeMemberFailed", {
+          name: memberDisplayName,
+        })}
+        // The question stays until the answer, so a failure is said in it and
+        // the same button asks again.
+        onConfirm={async () => {
+          if (!memberToRemove) return;
+          await removeMemberMutation.mutateAsync(memberToRemove.id);
+          toast.success(t("settings.organization.memberRemoved"));
           setMemberToRemoveId(null);
         }}
         onCancel={() => setMemberToRemoveId(null)}

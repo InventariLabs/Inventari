@@ -501,6 +501,8 @@ ERRORS_PT: ErrorMessages = {
     'reorder_max_below_min': 'O máximo ({max_quantity}) não pode ser inferior ao mínimo ({min_quantity})',
     'reorder_safety_stock_negative': 'O estoque de segurança não pode ser negativo, recebido {safety_stock}',
     'reorder_min_quantity_negative': 'A quantidade mínima não pode ser negativa, recebido {min_quantity}',
+    'reorder_rule_exists': 'Este produto já tem uma regra de reposição neste local. Edite essa regra ou escolha outro local.',
+    'reader_key_unreadable': 'Não é possível descriptografar a chave de API salva do leitor de páginas web. Insira-a novamente em Configurações → Conexões de IA.',
     'pricelist_unit_price_not_positive': 'O preço unitário deve ser maior que 0, recebido {unit_price}',
     'pricelist_min_quantity_not_positive': 'A quantidade mínima deve ser maior que 0, recebido {min_quantity}',
     'pricelist_valid_to_before_valid_from': 'A validade do preço não pode terminar ({valid_to}) antes de começar ({valid_from})',

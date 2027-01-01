@@ -1167,6 +1167,7 @@
     "undone": "Undone: the ingredients went back to stock and what was made was removed from it."
   },
   "start": {
+    "previewFailed": "Could not load the ingredients and costs",
     "title": "Make something",
     "whatMaking": "What are you making?",
     "haveNamed": "{{name}}: how much do you have?",

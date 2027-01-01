@@ -26,7 +26,6 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    ConflictException,
     NotFoundException,
     map_service_errors,
     refuse_named_nulls,
@@ -145,22 +144,17 @@ def register_reorder_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> ReorderRuleSchema:
-        try:
-            rule = await reorder_service.create_async(
-                db,
-                organization_id=org_id,
-                product_template_id=data.product_template_id,
-                storage_location_id=data.location_id,
-                min_quantity=data.min_quantity,
-                max_quantity=data.max_quantity,
-                safety_stock=data.safety_stock,
-                preferred_partner_id=data.preferred_partner_id,
-                notes=data.notes,
-            )
-        except reorder_service.ReorderRuleAlreadyExistsError as exc:
-            raise ConflictException(
-                code='REORDER_RULE_EXISTS', message=str(exc)
-            ) from exc
+        rule = await reorder_service.create_async(
+            db,
+            organization_id=org_id,
+            product_template_id=data.product_template_id,
+            storage_location_id=data.location_id,
+            min_quantity=data.min_quantity,
+            max_quantity=data.max_quantity,
+            safety_stock=data.safety_stock,
+            preferred_partner_id=data.preferred_partner_id,
+            notes=data.notes,
+        )
         await journal_reorder_rule_change(
             db,
             org_id,

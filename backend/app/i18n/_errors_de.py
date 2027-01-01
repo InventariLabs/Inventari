@@ -642,6 +642,8 @@ ERRORS_DE: ErrorMessages = {
     'reorder_max_below_min': 'Das Maximum ({max_quantity}) darf nicht unter dem Minimum ({min_quantity}) liegen',
     'reorder_safety_stock_negative': 'Der Sicherheitsbestand darf nicht negativ sein, erhalten {safety_stock}',
     'reorder_min_quantity_negative': 'Die Mindestmenge darf nicht negativ sein, erhalten {min_quantity}',
+    'reorder_rule_exists': 'Für dieses Produkt gibt es an diesem Lagerort schon eine Nachbestellregel. Bearbeiten Sie diese Regel oder wählen Sie einen anderen Lagerort.',
+    'reader_key_unreadable': 'Der gespeicherte API-Schlüssel des Webseitenlesers kann nicht entschlüsselt werden. Geben Sie ihn in Einstellungen → AI-Verbindungen erneut ein.',
     'pricelist_unit_price_not_positive': 'Der Stückpreis muss größer als 0 sein, erhalten {unit_price}',
     'pricelist_min_quantity_not_positive': 'Die Mindestmenge muss größer als 0 sein, erhalten {min_quantity}',
     'pricelist_valid_to_before_valid_from': 'Das Ende der Preisgültigkeit ({valid_to}) darf nicht vor ihrem Beginn ({valid_from}) liegen',

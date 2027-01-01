@@ -1237,6 +1237,7 @@
     "undone": "Cofnięte: składniki wróciły na stan, a to, co wyszło, z niego zeszło."
   },
   "start": {
+    "previewFailed": "Nie udało się wczytać składników i kosztów",
     "title": "Nowy wyrób",
     "whatMaking": "Co robisz?",
     "haveNamed": "{{name}}: ile masz?",
