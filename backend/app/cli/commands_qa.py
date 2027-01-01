@@ -37,6 +37,7 @@ from app.core.module_registry import module_registry
 from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES
 from app.core.public_api import core_api
 from app.models.ai_connection import AiConnection
+from app.models.item import Item
 from app.services.module_lifecycle_service import enable_modules_async
 from app.services.storage._defaults import list_ordinary_locations_async
 
@@ -392,7 +393,6 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
 
     import seed_demo_data as demo  # backend root, not a package
     from app.database import SessionLocal
-    from app.models.item import Item
     from app.models.organization import Organization
 
     db = SessionLocal()
