@@ -16,24 +16,30 @@ Each test reads a freshly seeded and dressed organization.
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
 
 import pytest
+import time_machine
 from sqlalchemy.orm import Session
 
 from app.database import Base
 from app.models.organization import Organization
 from app.models.user import User
+from app.modules.purchase_orders.models import PurchaseOrder
+from app.modules.sales.models import SalesInvoiceRecord, SalesOrder
 from app.modules.warehouse.models import Document
 from app.services.token_service import get_password_hash
 from seed_demo_data import SEEDED_MODULES, seed_organization
-from seed_demo_showcase import dress_for_visitors
+from seed_demo_showcase import DEMO_PO_NOTES, dress_for_visitors
 
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture
-def sandbox(db_session: Session) -> Generator[tuple[uuid.UUID, uuid.UUID]]:
+@contextmanager
+def _seeded_sandbox(db_session: Session) -> Generator[tuple[uuid.UUID, uuid.UUID]]:
     """An organization seeded and dressed the way a visitor's sandbox is."""
     org = Organization(
         id=uuid.uuid4(),
@@ -80,6 +86,25 @@ def sandbox(db_session: Session) -> Generator[tuple[uuid.UUID, uuid.UUID]]:
     db_session.commit()
 
 
+@pytest.fixture
+def sandbox(db_session: Session) -> Generator[tuple[uuid.UUID, uuid.UUID]]:
+    with _seeded_sandbox(db_session) as ids:
+        yield ids
+
+
+@pytest.fixture
+def january_sandbox(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> Generator[uuid.UUID]:
+    """A sandbox seeded on 5 January, so its history spans two years."""
+    monkeypatch.setattr('seed_demo_data.TODAY', date(2026, 1, 5))
+    with (
+        time_machine.travel(datetime(2026, 1, 5, 12, tzinfo=UTC)),
+        _seeded_sandbox(db_session) as (org_id, _visitor_id),
+    ):
+        yield org_id
+
+
 def _documents(db: Session, org_id: uuid.UUID) -> list[Document]:
     db.expire_all()
     return db.query(Document).filter(Document.organization_id == org_id).all()
@@ -105,11 +130,77 @@ class TestDocumentNumbersFollowTheirDates:
         self, db_session: Session, sandbox
     ) -> None:
         org_id, _visitor_id = sandbox
-        receipts = sorted(
-            doc.number for doc in _documents(db_session, org_id) if doc.type == 'IN'
+        # The count starts again with each year, and a demo seeded in January
+        # reaches back into the year before.
+        sequences: dict[str, list[int]] = defaultdict(list)
+        for doc in _documents(db_session, org_id):
+            if doc.type == 'IN':
+                prefix, _, sequence = doc.number.rpartition('/')
+                sequences[prefix].append(int(sequence))
+
+        assert sequences
+        for prefix, numbers in sequences.items():
+            assert sorted(numbers) == list(range(1, len(numbers) + 1)), prefix
+
+
+class TestANumberCarriesTheYearOfItsOwnDate:
+    """In January the demo's history reaches back into the year before."""
+
+    def test_documents_and_orders(
+        self, db_session: Session, january_sandbox: uuid.UUID
+    ) -> None:
+        org_id = january_sandbox
+        documents = _documents(db_session, org_id)
+        orders = (
+            db_session.query(PurchaseOrder)
+            .filter(PurchaseOrder.organization_id == org_id)
+            .all()
         )
-        sequence = [int(number.rsplit('/', 1)[1]) for number in receipts]
-        assert sequence == list(range(1, len(sequence) + 1))
+        sales = (
+            db_session.query(SalesOrder).filter(SalesOrder.organization_id == org_id)
+        ).all()
+        dated = [(row.number, row.scheduled_date) for row in [*documents, *orders]]
+        dated += [
+            (row.number, row.last_shipped_on or date(2026, 1, 5)) for row in sales
+        ]
+        for invoice in (
+            db_session.query(SalesInvoiceRecord)
+            .filter(
+                SalesInvoiceRecord.organization_id == org_id,
+                SalesInvoiceRecord.invoice_number.is_not(None),
+            )
+            .all()
+        ):
+            shipped = db_session.get(SalesOrder, invoice.order_id).last_shipped_on
+            dated.append((invoice.invoice_number, shipped))
+
+        wrong = [(n, day) for n, day in dated if int(n.split('/')[1]) != day.year]
+        assert not wrong
+
+        years: dict[str, set[int]] = defaultdict(set)
+        for number, day in dated:
+            years[number.split('/')[0]].add(day.year)
+        for series in ('IN', 'OUT', 'PO', 'ZK'):
+            assert years[series] == {2025, 2026}, series
+        assert years['FV'] == {2025}
+
+        # Each year counts from one.
+        sequences: dict[str, list[int]] = defaultdict(list)
+        for row in [*documents, *orders]:
+            prefix, _, sequence = row.number.rpartition('/')
+            sequences[prefix].append(int(sequence))
+        for prefix, found in sequences.items():
+            assert sorted(found) == list(range(1, len(found) + 1)), prefix
+
+    def test_the_orders_keep_their_notes(
+        self, db_session: Session, january_sandbox: uuid.UUID
+    ) -> None:
+        newest_first = (
+            db_session.query(PurchaseOrder.notes)
+            .filter(PurchaseOrder.organization_id == january_sandbox)
+            .order_by(PurchaseOrder.created_at.desc())
+        )
+        assert [notes for (notes,) in newest_first] == DEMO_PO_NOTES
 
 
 class TestEntriesAreNotAllStampedAtTheSameMinute:

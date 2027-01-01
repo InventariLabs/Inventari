@@ -54,7 +54,7 @@ DEMO_ORGANIZATION_NAME = 'Larkspur Trading Co.'
 #: are drawn and thrown away, so nobody can sign in as them.
 DEMO_TEAM = DEMO_ASSIGNEES[:2]
 
-#: Replaces the seed marker in each purchase order's notes, in order number order.
+#: Replaces the seed marker in each purchase order's notes, newest order first.
 DEMO_PO_NOTES = [
     'Laptops for the two November starters and two for the loan pool.',
     'Quarterly refresh of the support desk.',
@@ -262,7 +262,7 @@ def _drop_the_seed_marker(db, org_id) -> int:
             PurchaseOrder.organization_id == org_id,
             PurchaseOrder.notes.like(marked),
         )
-        .order_by(PurchaseOrder.number)
+        .order_by(PurchaseOrder.created_at.desc())
         .all()
     )
     for order, notes in zip(orders, DEMO_PO_NOTES, strict=False):
@@ -361,7 +361,7 @@ def _queue_an_approval(db, org_id, admin, team) -> int:
     orders = (
         db.query(PurchaseOrder)
         .filter(PurchaseOrder.organization_id == org_id)
-        .order_by(PurchaseOrder.number)
+        .order_by(PurchaseOrder.created_at.desc())
         .all()
     )
     waiting = next((po for po in orders if po.status == 'DRAFT'), None)

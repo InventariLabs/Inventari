@@ -311,6 +311,8 @@ class TestUserTemplatePrinting:
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
+                # The number takes its year from this date.
+                'scheduled_date': '2026-06-15',
                 'lines': [
                     {
                         'product_template_id': str(doc_template.id),
@@ -358,6 +360,8 @@ class TestUserTemplatePrinting:
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
+                # The number takes its year from this date.
+                'scheduled_date': '2026-06-15',
                 'lines': [
                     {
                         'product_template_id': str(doc_template.id),
@@ -416,6 +420,8 @@ class TestUserTemplatePrinting:
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
+                # The number takes its year from this date.
+                'scheduled_date': '2026-06-15',
                 'lines': [
                     {
                         'product_template_id': str(doc_template.id),
