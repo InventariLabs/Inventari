@@ -1505,7 +1505,8 @@ due; goods waiting in a receiving area to be put away; and the tasks someone
 typed into the **New task** box under the list, with a due date if wanted.
 Each task has one button for its next step — **Receive delivery**, **Pick**
 and so on — that opens its session in one tap, and a menu to give it to a
-person (**Unassigned** until one is chosen); **All**, **Mine** and **Overdue**
+person (**Unassigned** until one is chosen, unless somebody is already picking
+or receiving it: then it carries their name); **All**, **Mine** and **Overdue**
 narrow the list. A task leaves the queue once its source is completed or
 cancelled; one typed in leaves when it is ticked off. The Warehouse tile on
 the home screen shows how many are waiting. The

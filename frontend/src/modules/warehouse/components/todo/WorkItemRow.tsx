@@ -69,6 +69,48 @@ function itemActionGrants(item: WorkItem): string[] {
   }
 }
 
+/**
+ * Who has the task: the person it was given to, else whoever holds its open
+ * picking or receiving session.
+ */
+export function workItemPerson(item: WorkItem): Member | null {
+  if (item.assignee_id && item.assignee_name) {
+    return { id: item.assignee_id, name: item.assignee_name };
+  }
+  if (item.stage_holder_id && item.stage_holder_name) {
+    return { id: item.stage_holder_id, name: item.stage_holder_name };
+  }
+  return null;
+}
+
+/**
+ * The choices of a task's person picker. A task somebody is working on without
+ * having been given it offers no "Unassigned": choosing it would free nothing.
+ */
+export function PersonOptions({
+  item,
+  members,
+}: {
+  item: WorkItem;
+  members: Member[];
+}) {
+  const { t } = useTranslation("warehouse");
+  const person = workItemPerson(item);
+  const missing = person && !members.some((member) => member.id === person.id);
+  return (
+    <>
+      {(item.assignee_id || !person) && (
+        <option value="">{t("todo.unassigned")}</option>
+      )}
+      {(missing ? [person, ...members] : members).map((member) => (
+        <option key={member.id} value={member.id}>
+          {member.name}
+        </option>
+      ))}
+    </>
+  );
+}
+
 /** The people who hold everything the task's own action needs. */
 export function assignableMembers(
   item: WorkItem,
@@ -400,6 +442,7 @@ function RowPerson({
     );
   }
   if (!members) return null;
+  const person = workItemPerson(item);
   return (
     <div className={PERSON_CELL}>
       <NativeSelect
@@ -407,20 +450,15 @@ function RowPerson({
         rowIcon={
           <User
             size={14}
-            className={item.assignee_id ? "text-on-primary" : "text-on-muted"}
+            className={person ? "text-on-primary" : "text-on-muted"}
           />
         }
         wrapperClassName={PERSON_PICKER}
-        className={item.assignee_id ? undefined : "text-on-secondary"}
-        value={item.assignee_id ?? ""}
+        className={person ? undefined : "text-on-secondary"}
+        value={person?.id ?? item.assignee_id ?? ""}
         onChange={(e) => onAssign(item, e.target.value || null)}
       >
-        <option value="">{t("todo.unassigned")}</option>
-        {members.map((member) => (
-          <option key={member.id} value={member.id}>
-            {member.name}
-          </option>
-        ))}
+        <PersonOptions item={item} members={members} />
       </NativeSelect>
     </div>
   );

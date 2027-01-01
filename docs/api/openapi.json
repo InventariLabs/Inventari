@@ -52562,10 +52562,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Narrow the tasks to one person's (a user id) or to those for nobody (`none`) before they are cut to the page.",
+              "description": "Narrow the tasks to one person's (a user id) or to those nobody has (`none`): neither given to anyone nor being worked on. Applied before they are cut to the page.",
               "title": "Assignee"
             },
-            "description": "Narrow the tasks to one person's (a user id) or to those for nobody (`none`) before they are cut to the page."
+            "description": "Narrow the tasks to one person's (a user id) or to those nobody has (`none`): neither given to anyone nor being worked on. Applied before they are cut to the page."
           },
           {
             "name": "location_id",
@@ -128526,6 +128526,18 @@
               }
             ],
             "title": "Document Status"
+          },
+          "stage_holder_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Holder Id"
           },
           "stage_holder_name": {
             "anyOf": [

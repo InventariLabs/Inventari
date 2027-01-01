@@ -675,6 +675,29 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
 
+  it("shows a task somebody is working on as theirs, not as unassigned", () => {
+    answer(
+      queue([
+        task({
+          state: "in_progress",
+          next_action: "resume",
+          stage_holder_id: "user-ann",
+          stage_holder_name: "Ann",
+        }),
+      ]),
+    );
+    render(<DocumentsTodoPage />);
+
+    const picker = within(screen.getByTestId("work-item")).getByRole(
+      "combobox",
+      { name: /^Person: / },
+    );
+    expect(picker).toHaveDisplayValue("Ann");
+    expect(
+      within(picker).queryByRole("option", { name: "Unassigned" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names the picker for a screen reader without a label in the row", () => {
     answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
     render(<DocumentsTodoPage />);

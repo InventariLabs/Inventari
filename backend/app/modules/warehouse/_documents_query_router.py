@@ -99,8 +99,9 @@ async def get_documents_todo(
         None,
         pattern=f'^({UNASSIGNED}|[0-9a-fA-F-]{{36}})$',
         description=(
-            "Narrow the tasks to one person's (a user id) or to those for "
-            f'nobody (`{UNASSIGNED}`) before they are cut to the page.'
+            "Narrow the tasks to one person's (a user id) or to those nobody "
+            f'has (`{UNASSIGNED}`): neither given to anyone nor being worked on. '
+            'Applied before they are cut to the page.'
         ),
     ),
     location_id: UUID | None = Query(

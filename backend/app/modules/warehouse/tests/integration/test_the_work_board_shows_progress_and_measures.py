@@ -444,8 +444,10 @@ class TestEveryColumnLooksThroughTheWholeSet:
 
         assert [item['source_id'] for item in theirs] == [str(document.id)]
         assert theirs[0]['assignee_id'] is None
+        assert theirs[0]['stage_holder_id'] == person
         assert [item['source_id'] for item in mine] == [str(document.id)]
-        assert [item['source_id'] for item in nobody] == [str(document.id)]
+        # Being scanned, so not free for somebody else to be given.
+        assert nobody == []
         assert other == []
 
     def test_today_starts_where_the_reader_says_not_a_day_ago(

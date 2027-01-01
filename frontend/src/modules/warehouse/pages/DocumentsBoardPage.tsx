@@ -24,6 +24,7 @@ import {
   type PersonFilter,
 } from "@/modules/warehouse/components/board/boardColumns";
 import { AddTaskForm } from "@/modules/warehouse/components/todo/AddTaskForm";
+import { workItemPerson } from "@/modules/warehouse/components/todo/WorkItemRow";
 import {
   MAX_TASKS,
   useDocumentsTodo,
@@ -175,10 +176,11 @@ export default function DocumentsBoardPage() {
   useEffect(() => {
     setSeen((known) => {
       let next = known;
-      for (const { assignee_id: id, assignee_name: name } of shown) {
-        if (id && name && !next.has(id)) {
+      for (const item of shown) {
+        const person = workItemPerson(item);
+        if (person && !next.has(person.id)) {
           if (next === known) next = new Map(known);
-          next.set(id, name);
+          next.set(person.id, person.name);
         }
       }
       return next;

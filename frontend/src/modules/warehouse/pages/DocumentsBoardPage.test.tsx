@@ -107,8 +107,8 @@ function serve(items: WorkItem[]) {
         (!state || item.state === state) &&
         (!assignee ||
           (assignee === "none"
-            ? !item.assignee_id
-            : item.assignee_id === assignee)) &&
+            ? !item.assignee_id && !item.stage_holder_id
+            : [item.assignee_id, item.stage_holder_id].includes(assignee))) &&
         (view !== "overdue" || (item.overdue && item.state !== "done")),
     );
     if (view === "overdue" && late.fails) {
@@ -266,24 +266,98 @@ describe("DocumentsBoardPage", () => {
     expect(screen.getByText(/Bravo/)).toBeInTheDocument();
   });
 
-  it("says a stage holder is the one working on the card, apart from who it is assigned to", () => {
+  const held = (over: Partial<WorkItem> = {}) =>
+    card({
+      key: "document:a",
+      source_id: "a",
+      subject: "Alpha",
+      state: "in_progress",
+      next_action: "resume",
+      place: "Dock",
+      stage_holder_id: "user-marek",
+      stage_holder_name: "Marek Lis",
+      ...over,
+    });
+  const alpha = () =>
+    screen.getByText(/Alpha/).closest("article") as HTMLElement;
+  const picker = () =>
+    within(alpha()).getByRole("combobox", { name: /^Person: / });
+
+  it("gives a card somebody is working on to that person, never to nobody", () => {
+    serve([held()]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(picker()).toHaveValue("user-marek");
+    expect(within(alpha()).queryByText("Unassigned")).not.toBeInTheDocument();
+    expect(within(alpha()).getByText("ML")).toBeInTheDocument();
+    // The column says "in progress" and the card already names the person.
+    expect(
+      within(alpha()).queryByText("In progress · Marek Lis"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the person working on a card chosen when no grant lists them", () => {
     serve([
-      card({
-        key: "document:a",
-        source_id: "a",
-        subject: "Alpha",
-        state: "in_progress",
-        place: "Dock",
+      held({
+        stage_holder_id: "user-piotr",
         stage_holder_name: "Piotr Picker",
       }),
     ]);
 
     render(<DocumentsBoardPage />);
 
-    const article = screen.getByText(/Alpha/).closest("article") as HTMLElement;
+    expect(picker()).toHaveValue("user-piotr");
+    expect(picker()).toHaveDisplayValue("Piotr Picker");
+  });
+
+  it("names the one working on a card apart from who it was given to", () => {
+    serve([held({ assignee_id: "user-anna", assignee_name: "Anna Nowak" })]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(picker()).toHaveValue("user-anna");
     expect(
-      within(article).getByText("In progress · Piotr Picker"),
+      within(alpha()).getByText("In progress · Marek Lis"),
     ).toBeInTheDocument();
+    // Taking the task back stays possible for one that was given.
+    expect(
+      within(picker()).getByRole("option", { name: "Unassigned" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says Unassigned once on a card that is free", () => {
+    serve([card({ key: "document:a", source_id: "a", subject: "Alpha" })]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(within(alpha()).getAllByText("Unassigned")).toHaveLength(1);
+    expect(picker()).toHaveDisplayValue("Unassigned");
+  });
+
+  it("names who is working on a card to a reader who cannot assign", () => {
+    rights.write = false;
+    serve([
+      held({ stage_holder_id: "user-piotr", stage_holder_name: "Piotr" }),
+    ]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(within(alpha()).getByText("Piotr")).toBeInTheDocument();
+    expect(within(alpha()).queryByText("Unassigned")).not.toBeInTheDocument();
+    const chips = screen.getByRole("group", { name: "Whose work" });
+    expect(
+      within(chips).getByRole("button", { name: "Piotr" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says a free card is unassigned to a reader who cannot assign", () => {
+    rights.write = false;
+    serve([card({ key: "document:a", source_id: "a", subject: "Alpha" })]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(within(alpha()).getAllByText("Unassigned")).toHaveLength(1);
   });
 
   it("gives a card to the person it is dropped on, or takes it back", () => {

@@ -10,7 +10,9 @@ import type { WorkItem } from "@/modules/warehouse/types";
 import {
   assignableMembers,
   canAct,
+  PersonOptions,
   useModuleWrites,
+  workItemPerson,
   type Member,
 } from "@/modules/warehouse/components/todo/WorkItemRow";
 import {
@@ -130,28 +132,31 @@ function Progress({ item }: { item: WorkItem }) {
   );
 }
 
-function Whose({ item }: { item: WorkItem }) {
+/** Who has the card and its number. With a picker, the picker says "Unassigned". */
+function Whose({ item, picker }: { item: WorkItem; picker: boolean }) {
   const { t } = useTranslation("warehouse");
+  const person = workItemPerson(item);
+  const number =
+    item.number && item.kind !== "custom" ? workItemNumber(t, item) : null;
+  if (!person && picker && !number) return null;
   return (
     // Wraps, so a long name sends the number to the next line in one piece.
     <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
-      {item.assignee_name ? (
+      {person ? (
         <span className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[10px] font-medium text-on"
           >
-            {initials(item.assignee_name)}
+            {initials(person.name)}
           </span>
-          <span className="min-w-0 break-words">{item.assignee_name}</span>
+          <span className="min-w-0 break-words">{person.name}</span>
         </span>
       ) : (
-        <span>{t("board.people.none")}</span>
+        !picker && <span>{t("board.people.none")}</span>
       )}
-      {item.number && item.kind !== "custom" && (
-        <span className="ml-auto break-all text-on-muted">
-          {workItemNumber(t, item)}
-        </span>
+      {number && (
+        <span className="ml-auto break-all text-on-muted">{number}</span>
       )}
     </div>
   );
@@ -159,7 +164,13 @@ function Whose({ item }: { item: WorkItem }) {
 
 function Where({ item }: { item: WorkItem }) {
   const { t } = useTranslation("warehouse");
-  if (!item.place && !item.stage_holder_name) return null;
+  // Named here only when the card is somebody else's than the one working on it.
+  const person = workItemPerson(item);
+  const holder =
+    person && person.id === item.stage_holder_id
+      ? null
+      : item.stage_holder_name;
+  if (!item.place && !holder) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-secondary">
       {item.place && (
@@ -168,11 +179,11 @@ function Where({ item }: { item: WorkItem }) {
           <span className="break-words">{item.place}</span>
         </span>
       )}
-      {item.stage_holder_name && (
+      {holder && (
         <span>
           {t("todo.stageWithHolder", {
             stage: t("todo.stage.in_progress"),
-            name: item.stage_holder_name,
+            name: holder,
           })}
         </span>
       )}
@@ -211,15 +222,13 @@ function Controls({
           label={t("todo.person")}
           aria-label={t("todo.assignTo", { task: sentence })}
           wrapperClassName="flex-1 min-w-0"
-          value={item.assignee_id ?? ""}
+          value={workItemPerson(item)?.id ?? item.assignee_id ?? ""}
           onChange={(e) => onAssign(item, e.target.value || null)}
         >
-          <option value="">{t("todo.unassigned")}</option>
-          {assignableMembers(item, byPermission).map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
+          <PersonOptions
+            item={item}
+            members={assignableMembers(item, byPermission)}
+          />
         </NativeSelect>
       )}
       {startLabel && (
@@ -335,7 +344,7 @@ export function BoardCard({
       </div>
       <Where item={item} />
       <Progress item={item} />
-      <Whose item={item} />
+      <Whose item={item} picker={assignable} />
       <Controls
         item={item}
         sentence={sentence}
