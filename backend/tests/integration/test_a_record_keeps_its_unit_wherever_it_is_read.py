@@ -44,7 +44,7 @@ def test_a_list_sends_the_unit_the_items_list_sends(
 
 
 def test_a_unit_kind_nobody_loaded_is_sent_as_unknown():
-    stored = datetime(2027, 1, 1, tzinfo=UTC)
+    stored = datetime(2026, 1, 1, tzinfo=UTC)
     record = ItemDTO(
         id=uuid4(),
         organization_id=uuid4(),

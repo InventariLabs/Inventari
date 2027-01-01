@@ -30,6 +30,7 @@ NOT_A_CATEGORY_RECORD: dict[str, str] = {
     'UnitConversionCreate.category': 'a unit-conversion group, not an item category',
     'UnitConversionSchema.category': 'a unit-conversion group, not an item category',
     'UnitConversionUpdate.category': 'a unit-conversion group, not an item category',
+    'UomDTO.category_name': "a unit's dimension (weight, volume)",
     'UomInfoWithCategory.category_name': "a unit's dimension (weight, volume)",
     'VisionExtractResponse.category': (
         "the vision model's own free-text guess, matched against the "
