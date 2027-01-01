@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -39,6 +39,10 @@ vi.mock("@/hooks/useHasPermission", () => ({
 
 type PartnerLink = components["schemas"]["PartnerLink"];
 type Settings = components["schemas"]["OrderLinkSettingsOut"];
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const partner: Partner = {
   id: "partner-1",
@@ -201,18 +205,26 @@ describe("the customer's order link tab", () => {
     expect(number.closest("dd")).not.toHaveClass("break-all");
   });
 
-  it("stamps a use on the reader's clock, as Sales stamps the order", async () => {
-    const used = "2026-11-24T23:30:00Z";
-    tab({ ...none, link: { ...link, last_used_at: used } });
+  it.each([
+    ["without the year in the same year", "2026-11-24T23:30:00Z", undefined],
+    ["with the year in a later one", "2025-11-24T23:30:00Z", "numeric"],
+  ] as const)(
+    "stamps a use on the reader's clock %s",
+    async (_case, used, year) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+      tab({ ...none, link: { ...link, last_used_at: used } });
 
-    const reader = new Intl.DateTimeFormat("en", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(used));
-    expect(await screen.findByText(reader)).toBeInTheDocument();
-  });
+      const reader = new Intl.DateTimeFormat("en", {
+        day: "numeric",
+        month: "short",
+        year,
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(used));
+      expect(await screen.findByText(reader)).toBeInTheDocument();
+    },
+  );
 
   it("offers only a new link once one is switched off", async () => {
     tab({

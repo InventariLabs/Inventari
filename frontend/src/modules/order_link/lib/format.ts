@@ -33,29 +33,38 @@ export function formatUnitMoney(
   return formatMoney(amount, currency, locale, 6);
 }
 
-/** English spells the month, as two bare numbers read either way round. */
-function dayAndMonth(locale: string): Intl.DateTimeFormatOptions {
-  return locale.split("-")[0] === "en"
-    ? { day: "numeric", month: "short" }
-    : { day: "2-digit", month: "2-digit" };
+/**
+ * English spells the month, as two bare numbers read either way round. A year
+ * other than the reader's current one is written, so an old date is never read
+ * as this year's.
+ */
+function dayAndMonth(locale: string, year: number): Intl.DateTimeFormatOptions {
+  const spelled = locale.split("-")[0] === "en";
+  const thisYear = year === new Date().getFullYear();
+  return {
+    day: spelled ? "numeric" : "2-digit",
+    month: spelled ? "short" : "2-digit",
+    year: thisYear ? undefined : "numeric",
+  };
 }
 
 /** A calendar day (`YYYY-MM-DD`) with its weekday: "pon., 30.11". */
 export function formatDay(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
-    ...dayAndMonth(locale),
+    ...dayAndMonth(locale, Number(day.slice(0, 4))),
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
 /** Day and time on the reader's own clock, as the sales screens print the same order. */
 export function formatStamp(instant: string, locale: string): string {
+  const at = new Date(instant);
   return new Intl.DateTimeFormat(locale, {
-    ...dayAndMonth(locale),
+    ...dayAndMonth(locale, at.getFullYear()),
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(instant));
+  }).format(at);
 }
 
 /** Weekday names for 0 (Monday) to 6 (Sunday), as the API numbers them. */
