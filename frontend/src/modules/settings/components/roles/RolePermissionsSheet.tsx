@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { Input } from "@/components/ui/Input";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import {
   Sheet,
   SheetActions,
@@ -57,6 +58,19 @@ function sheetSubtitle(
     : t("settings.rbac.editSubtitle", { n });
 }
 
+/** What the delete question can truthfully say about who holds the role. */
+function deleteMessage(
+  t: TFunction,
+  failed: boolean,
+  holders: unknown[] | undefined,
+): string {
+  if (failed) return t("settings.rbac.deleteUnknown");
+  if (!holders) return t("settings.rbac.deleteChecking");
+  return holders.length > 0
+    ? t("settings.rbac.deleteBlocked")
+    : t("settings.rbac.deleteMessage");
+}
+
 /**
  * What one role may do, edited one role at a time.
  *
@@ -77,7 +91,11 @@ export function RolePermissionsSheet({
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(role.name);
   const [deleting, setDeleting] = useState(false);
-  const { data: holders } = useRoleMembers(deleting ? role.id : null);
+  const members = useRoleMembers(deleting ? role.id : null);
+  // No answer is not "nobody": the role may go only once the read has said who
+  // holds it.
+  const holders = members.isError ? undefined : members.data;
+  const held = !!holders && holders.length > 0;
 
   const [granted, setGranted] = useState<Set<string>>(
     () => new Set(role.permissions),
@@ -309,19 +327,11 @@ export function RolePermissionsSheet({
         open={deleting}
         variant="danger"
         title={t("settings.rbac.deleteTitle", { name: role.name })}
-        message={
-          holders && holders.length > 0
-            ? t("settings.rbac.deleteBlocked")
-            : t("settings.rbac.deleteMessage")
-        }
+        message={deleteMessage(t, members.isError, holders)}
         confirmLabel={t("actions.delete")}
-        cancelLabel={
-          holders && holders.length > 0
-            ? t("actions.close")
-            : t("actions.cancel")
-        }
-        hideConfirm={!!holders && holders.length > 0}
-        confirmDisabled={deleteMutation.isPending}
+        cancelLabel={held ? t("actions.close") : t("actions.cancel")}
+        hideConfirm={held}
+        confirmDisabled={!holders || deleteMutation.isPending}
         onConfirm={() => {
           deleteMutation.mutate(role.id, {
             onSuccess: () => {
@@ -337,7 +347,14 @@ export function RolePermissionsSheet({
         }}
         onCancel={() => setDeleting(false)}
       >
-        {holders && holders.length > 0 && (
+        {members.isError && (
+          <InlineQueryError
+            error={members.error}
+            message={t("settings.rbac.holdersError")}
+            onRetry={() => void members.refetch()}
+          />
+        )}
+        {held && (
           <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-surface-raised p-3 text-sm">
             {holders.map((holder) => (
               // One string, so a screen reader does not read the name and the
