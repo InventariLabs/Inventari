@@ -137,11 +137,16 @@ export default function WmsLotPartsSheet({
     <Sheet
       open={!hidden}
       onClose={onCancel}
+      dismissible={!isLoading}
       zIndex="modal-nested"
       maxWidth="md"
       aria-label={t("receiving.lots.title")}
     >
-      <SheetHeader title={t("receiving.lots.title")} onClose={onCancel} />
+      <SheetHeader
+        title={t("receiving.lots.title")}
+        onClose={onCancel}
+        closeDisabled={isLoading}
+      />
       <SheetBody className="space-y-4 p-5">
         <p className="text-sm text-on-secondary">
           {line.product_name} — {t("receiving.lots.hint")}

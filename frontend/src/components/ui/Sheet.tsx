@@ -57,8 +57,8 @@ interface SheetProps {
    */
   fullBleed?: boolean;
   /**
-   * False for content that cannot be recovered (a one-time secret): Escape and
-   * backdrop click do not close it. Escape is still swallowed, so it does not
+   * False for content that cannot be recovered (a one-time secret, or an answer
+   * still being saved): Escape and backdrop click do not close it. Escape is still swallowed, so it does not
    * reach the layer below.
    */
   dismissible?: boolean;
@@ -360,6 +360,8 @@ interface SheetHeaderProps {
   title?: React.ReactNode;
   /** When provided, renders the trailing close button. */
   onClose?: () => void;
+  /** While the sheet is saving, as with `dismissible={false}`. */
+  closeDisabled?: boolean;
   /** Defaults to `common:a11y.close`. */
   closeLabel?: string;
   /** Extra content between the title and the close button. */
@@ -372,6 +374,7 @@ interface SheetHeaderProps {
 export function SheetHeader({
   title,
   onClose,
+  closeDisabled,
   closeLabel,
   children,
   className,
@@ -393,6 +396,7 @@ export function SheetHeader({
           variant="ghost"
           size="icon"
           onClick={onClose}
+          disabled={closeDisabled}
           aria-label={closeLabel ?? t("a11y.close")}
           className="shrink-0 rounded-full text-on-muted"
         >

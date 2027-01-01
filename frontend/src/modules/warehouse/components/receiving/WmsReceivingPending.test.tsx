@@ -922,6 +922,51 @@ describe("WmsReceivingPending", () => {
     expect(within(reopened).queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Several lots", "Lots in this delivery", "Receive"],
+    ["Some of it is damaged or on hold", "Record received quantity", "Confirm"],
+  ])(
+    "does not close '%s' while it is being saved, so a failure finds the typed count",
+    async (opener, name, confirm) => {
+      let fail: (reason: Error) => void = () => {};
+      state.create.mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+      );
+      const user = userEvent.setup();
+      renderPending();
+      await screen.findByRole("region", { name: "Rice" });
+      await user.click(screen.getByRole("button", { name: opener }));
+      const sheet = await screen.findByRole("dialog", { name });
+      for (const count of within(sheet).getAllByRole("spinbutton")) {
+        await user.clear(count);
+        await user.type(count, "2");
+      }
+
+      await user.click(within(sheet).getByRole("button", { name: confirm }));
+      await waitFor(() => expect(state.create).toHaveBeenCalled());
+      const close = within(sheet).queryByRole("button", { name: "Close" });
+      if (close) await user.click(close);
+      await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+      await user.click(sheet.parentElement as HTMLElement);
+      await user.keyboard("{Escape}");
+      await act(async () => fail(new Error("down")));
+
+      const kept = screen.getByRole("dialog", { name });
+      expect(within(kept).getByRole("alert")).toHaveTextContent(
+        "Failed to record the received quantity.",
+      );
+      for (const count of within(kept).getAllByRole("spinbutton")) {
+        expect(count).toHaveValue(2);
+      }
+
+      // The save is over, so the sheet closes again.
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name })).not.toBeInTheDocument();
+    },
+  );
+
   it("says why a receipt could not be created and stays on the card", async () => {
     state.create.mockRejectedValue(new Error("down"));
     const user = userEvent.setup();

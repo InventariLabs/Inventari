@@ -1541,7 +1541,7 @@ active:scale-[0.98]
 6. **❌ Custom CSS/inline styles** — Use Tailwind utility classes exclusively
 7. **❌ `px`, `rem` in inline styles** — Use Tailwind spacing scale
 8. **❌ A hand-rolled modal** — every modal is a `<Sheet>` (§4.3), which is a bottom sheet on a phone and centred on a desktop
-9. **❌ Missing Escape key handler** — Every modal must close on Escape, unless it is `<Sheet dismissible={false}>` (a one-time secret or generated key)
+9. **❌ Missing Escape key handler** — Every modal must close on Escape, unless it is `<Sheet dismissible={false}>` (a one-time secret or generated key, or an answer still being saved)
 10. **❌ Missing `disabled` state** — Interactive elements must handle disabled state
 11. **❌ Non-standard page width** — Pages outside `ModuleShell` use `<PageContainer>` or `<PageContainer wide>`; module pages use neither (§3.2a). Never use `max-w-2xl`, `max-w-4xl`, `max-w-5xl` as page root containers
 12. **❌ Duplicate page padding** — Never add `p-*`/`px-*`/`py-*`/`pt-*`/`pb-*` to `<PageContainer>`; it sets its own `pb-32`, and `AppShell.tsx` provides outer padding

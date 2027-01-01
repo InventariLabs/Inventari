@@ -47,6 +47,7 @@ export default function LotDateQuestion({
     <Sheet
       open
       onClose={onCancel}
+      dismissible={!isLoading}
       zIndex={zIndex}
       maxWidth="md"
       aria-label={t("lotDate.title")}
