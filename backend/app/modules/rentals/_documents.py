@@ -191,7 +191,9 @@ STYLE = """
   h2 { font-size: 12pt; margin: 0.7cm 0 0.2cm; border-bottom: 2px solid #333; padding-bottom: 3px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 0.4cm; }
   th, td { border: 1px solid #ccc; padding: 6px 9px; text-align: left; font-size: 10pt; }
-  th { background: #f4f4f4; font-weight: 600; }
+  th { font-weight: 600; }
+  thead th { border-bottom: 1.5pt solid #333; }
+  thead + tbody th { border-top: 1.5pt solid #333; }
   .facts th { width: 30%; }
   .footer { text-align: center; font-size: 8pt; color: #999; margin-top: 1.2cm; border-top: 1px solid #eee; padding-top: 4px; }
   .sign { margin-top: 2cm; display: flex; justify-content: space-between; }

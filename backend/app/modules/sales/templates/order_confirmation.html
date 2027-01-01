@@ -12,15 +12,15 @@
     .info-row { display: grid; grid-template-columns: 2fr 3fr; gap: 0 3mm; margin-bottom: 2px; }
     .info-label { color: #888; }
     table { width: 100%; border-collapse: collapse; }
-    thead tr { background: #1a1a2e; color: #fff; }
     thead th { padding: 5px 6px; text-align: left; font-size: 8pt; }
     th.right, td.right { text-align: right; }
     tbody td { padding: 4px 6px; border-bottom: 1px solid #eee; }
     .totals { margin: 10px 0 0 auto; width: auto; min-width: 220px; }
     .totals td { padding: 3px 10px; white-space: nowrap; }
-    .totals .grand td { font-weight: bold; font-size: 11pt; border-top: 1px solid #1a1a2e; }
+    .totals .grand-total td { font-weight: bold; font-size: 11pt; }
     .note { margin-top: 12px; border: 1px solid #ddd; border-radius: 4px; padding: 8px 10px; }
     .added { margin-top: 12px; break-inside: avoid; }
+    {% include 'print_tables.css' %}
   </style>
 </head>
 <body>
@@ -62,7 +62,7 @@
 <table class="totals">
   <tr><td>{{ labels.total_net }}</td><td class="right">{{ totals.net|format_decimal }} {{ currency }}</td></tr>
   <tr><td>{{ labels.total_vat }}</td><td class="right">{{ totals.tax|format_decimal }} {{ currency }}</td></tr>
-  <tr class="grand"><td>{{ labels.total_gross }}</td><td class="right">{{ totals.gross|format_decimal }} {{ currency }}</td></tr>
+  <tr class="grand-total"><td>{{ labels.total_gross }}</td><td class="right">{{ totals.gross|format_decimal }} {{ currency }}</td></tr>
 </table>
 {% if changes %}<div class="note"><strong>{{ labels.changed }}</strong><br>
 {% for change in changes %}{{ change.label }}: <s>{{ change.before }}</s> → <strong>{{ change.after }}</strong><br>{% endfor %}</div>{% endif %}

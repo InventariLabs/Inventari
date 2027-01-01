@@ -287,12 +287,12 @@ DEFAULT_CHECKOUT_TEMPLATE = """\
   .subtitle { text-align: center; color: #666; font-size: 10pt; margin-bottom: 1cm; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 1cm; }
   th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; font-size: 10pt; }
-  th { background: #f5f5f5; width: 35%; font-weight: 600; }
+  th { width: 35%; font-weight: 600; }
   .section-title { font-size: 12pt; font-weight: 600; margin: 0.8cm 0 0.3cm; border-bottom: 2px solid #333; padding-bottom: 3px; }
   .signatures { display: flex; justify-content: space-between; margin-top: 2cm; }
   .sig-block { width: 45%; text-align: center; }
   .sig-line { border-top: 1px solid #333; margin-top: 3cm; padding-top: 4px; font-size: 9pt; color: #666; }
-  .notes { background: #fafafa; border: 1px solid #ddd; padding: 10px; min-height: 2cm; font-size: 10pt; margin-bottom: 0.5cm; }
+  .notes { border: 1px solid #ddd; padding: 10px; min-height: 2cm; font-size: 10pt; margin-bottom: 0.5cm; }
   .footer { text-align: center; font-size: 8pt; color: #999; margin-top: 1.5cm; border-top: 1px solid #eee; padding-top: 4px; }
 </style>
 </head>
@@ -360,12 +360,12 @@ DEFAULT_CHECKIN_TEMPLATE = """\
   .subtitle { text-align: center; color: #666; font-size: 10pt; margin-bottom: 1cm; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 1cm; }
   th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; font-size: 10pt; }
-  th { background: #f5f5f5; width: 35%; font-weight: 600; }
+  th { width: 35%; font-weight: 600; }
   .section-title { font-size: 12pt; font-weight: 600; margin: 0.8cm 0 0.3cm; border-bottom: 2px solid #333; padding-bottom: 3px; }
   .signatures { display: flex; justify-content: space-between; margin-top: 2cm; }
   .sig-block { width: 45%; text-align: center; }
   .sig-line { border-top: 1px solid #333; margin-top: 3cm; padding-top: 4px; font-size: 9pt; color: #666; }
-  .notes { background: #fafafa; border: 1px solid #ddd; padding: 10px; min-height: 2cm; font-size: 10pt; margin-bottom: 0.5cm; }
+  .notes { border: 1px solid #ddd; padding: 10px; min-height: 2cm; font-size: 10pt; margin-bottom: 0.5cm; }
   .condition-good { color: #16a34a; font-weight: 600; }
   .condition-damaged { color: #dc2626; font-weight: 600; }
   .condition-repair { color: #d97706; font-weight: 600; }

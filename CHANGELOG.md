@@ -949,6 +949,11 @@ under each release's tag:
   settings of the new customer page need the permission **Manage the customer
   page**. Tick it for the roles that should change them; administrators already
   can.
+- If you saved print templates of your own outside Rentals: they stay as they
+  are. The built-in printouts no longer have dark or grey areas, which used up
+  ink; lines and bold text took their place. To print the same way, copy the
+  built-in layout again, or take the `background` colours out of your copy and
+  make its white text dark.
 - If you create administrators with `manage.py user create-admin` and want
   English: add `--lang en`. Without `--lang`, while `DEFAULT_LANGUAGE` is `en`,
   the browser that first signs in now decides the language, and

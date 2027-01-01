@@ -34,11 +34,9 @@
       color: #333;
     }
     table { width: 100%; border-collapse: collapse; }
-    thead tr { background: #1a1a2e; color: #fff; }
     thead th { padding: 5px 6px; text-align: left; font-size: 8pt; font-weight: 600; }
     thead th.right { text-align: right; }
-    tbody tr { page-break-inside: avoid; border-bottom: 1px solid #ddd; }
-    tbody tr:nth-child(even) { background: #f7f7fb; }
+    tbody tr { page-break-inside: avoid; }
     tbody td { padding: 5px 6px; vertical-align: top; }
     tbody td.right { text-align: right; }
     /* The shelf is what a walker looks for first, so it is the biggest
@@ -51,6 +49,7 @@
     }
     .shelf-name { font-size: 8pt; color: #888; }
     .quantity { font-size: 13pt; font-weight: bold; white-space: nowrap; }
+    {% include 'print_tables.css' %}
   </style>
 </head>
 <body>

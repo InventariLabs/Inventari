@@ -68,10 +68,6 @@
       width: 100%;
       border-collapse: collapse;
     }
-    thead tr {
-      background: #1a1a2e;
-      color: #fff;
-    }
     thead th {
       padding: 5px 6px;
       text-align: left;
@@ -81,14 +77,8 @@
     thead th.right {
       text-align: right;
     }
-    tbody tr:nth-child(even) {
-      background: #f7f7fb;
-    }
-    tbody tr:nth-child(odd) {
-      background: #fff;
-    }
     tbody td {
-      padding: 4px 6px;
+      padding: 4px 6px 3px;
       font-size: 9pt;
     }
     tbody td.right {
@@ -132,8 +122,6 @@
     .totals-table .grand-total td {
       font-weight: bold;
       font-size: 11pt;
-      background: #1a1a2e;
-      color: #fff;
     }
     .notes-section {
       margin-top: 12px;
@@ -168,6 +156,7 @@
       font-size: 8pt;
       color: #999;
     }
+    {% include 'print_tables.css' %}
   </style>
 </head>
 <body>
