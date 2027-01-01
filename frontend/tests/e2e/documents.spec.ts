@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { shownTitle } from "./helpers/document-title";
@@ -304,5 +306,41 @@ test.describe("Documents — inline partner creation", () => {
     );
     expect(found.map((p) => p.name)).toContain(partnerName);
     await expect(partnerField).toContainText(partnerName);
+  });
+});
+
+test.describe("New receipt — the lines are on the first screen", () => {
+  test.beforeEach(async ({ page, authenticatedPage }) => {
+    void authenticatedPage;
+    await page.goto("/warehouse/all");
+  });
+
+  const openForm = async (page: Page) => {
+    // "New" on a phone, "New document" from a tablet up.
+    await page.getByRole("button", { name: /^New( document)?$/ }).click();
+    // The organization may add its own label: "Receipt (PZ)".
+    await page.getByRole("menuitem", { name: /^Receipt\b/ }).click();
+    return page.getByRole("dialog", { name: "New document" });
+  };
+
+  test("a desktop window shows the whole first line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const form = await openForm(page);
+
+    await expect(
+      form.getByRole("button", { name: "Remove", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
+  test("a phone shows how to add goods without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const form = await openForm(page);
+
+    await expect(form.getByRole("button", { name: "Add line" })).toBeInViewport(
+      { ratio: 1 },
+    );
+    await expect(
+      form.getByRole("button", { name: "Scan", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
   });
 });

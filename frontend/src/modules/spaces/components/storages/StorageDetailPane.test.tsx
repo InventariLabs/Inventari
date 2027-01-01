@@ -57,14 +57,17 @@ afterEach(() => {
   enabledModulesMock.mockReturnValue([]);
 });
 
-function renderPane(shown: StorageLocation = storage) {
+function renderPane(
+  shown: StorageLocation = storage,
+  { canWriteItems = true } = {},
+) {
   const props = {
     node,
     storage: shown,
     path,
     excludeModuleContexts: false,
     canWriteStorage: true,
-    canWriteItems: true,
+    canWriteItems,
     onSelect: vi.fn(),
     onMove: vi.fn(),
     onAddInside: vi.fn(),
@@ -386,5 +389,31 @@ describe("StorageDetailPane — the Moves tab", () => {
     renderPane();
 
     expect(screen.getByRole("tab", { name: "Moves" })).toBeInTheDocument();
+  });
+});
+
+describe("StorageDetailPane — an empty location", () => {
+  const inEmptyState = async () =>
+    within(await screen.findByTestId("empty-state")).queryByRole("button", {
+      name: "Add product here",
+    });
+
+  it("offers adding a product where it says it is empty", async () => {
+    const user = userEvent.setup();
+    const { search } = renderPane();
+
+    await user.click((await inEmptyState())!);
+
+    expect(search()).toBe("location_id=shelf-a");
+  });
+
+  it.each([
+    ["the reader cannot add products", {}, { canWriteItems: false }],
+    ["the location is virtual", { usage: "customer" }, {}],
+    ["the location is archived", { settings: { archived: true } }, {}],
+  ])("offers none when %s", async (_case, change, rights) => {
+    renderPane({ ...storage, ...change } as StorageLocation, rights);
+
+    expect(await inEmptyState()).toBeNull();
   });
 });

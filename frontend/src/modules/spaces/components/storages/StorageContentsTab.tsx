@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
-import { MoveRight, PackageOpen, X } from "lucide-react";
+import { MoveRight, PackageOpen, PackagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
@@ -23,6 +23,8 @@ interface StorageContentsTabProps {
   /** Opens the move picker with these locations. */
   onMove: (ids: string[]) => void;
   onShowProducts: () => void;
+  /** Left out where a product cannot be added to this location. */
+  onAddProduct?: () => void;
 }
 
 /**
@@ -37,6 +39,7 @@ export function StorageContentsTab({
   onSelect,
   onMove,
   onShowProducts,
+  onAddProduct,
 }: StorageContentsTabProps) {
   const { t } = useTranslation(["locations", "common"]);
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
@@ -89,6 +92,14 @@ export function StorageContentsTab({
             <EmptyStateAction
               label={t("locations:contents.showProducts")}
               onClick={onShowProducts}
+            />
+          ) : onAddProduct ? (
+            <EmptyStateAction
+              // Outline: the header's add location is the view's one filled action.
+              variant="outline"
+              label={t("locations:detail.addProductHere")}
+              onClick={onAddProduct}
+              leftIcon={PackagePlus}
             />
           ) : undefined
         }

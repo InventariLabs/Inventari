@@ -5,6 +5,7 @@ import { copyTextOrExplain } from "@/lib/clipboard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import { useApiKeyCapabilities } from "../hooks/useApiKeys";
 import ApiKeyPermissionList from "./ApiKeyPermissionList";
 
@@ -52,47 +53,46 @@ export default function ApiKeyCapabilitiesCard() {
   };
 
   return (
-    <Card className="p-4 space-y-4">
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-on">
-          {t("capabilities.title")}
-        </h2>
+    // Folded: whoever came for a key, to revoke it say, reaches the list without
+    // scrolling past the explanation.
+    <div className="rounded-xl bg-surface-card">
+      <Disclosure title={t("capabilities.title")}>
         <p className="text-xs text-on-muted">{t("capabilities.intro")}</p>
-      </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-on">
-          {t("capabilities.withheldTitle")}
-        </h3>
-        <ApiKeyPermissionList
-          permissions={capabilities.withheld_permissions}
-          catalog={capabilities.catalog}
-          withheld
-        />
-        {capabilities.admin_areas_blocked && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold text-on">
+            {t("capabilities.withheldTitle")}
+          </h2>
+          <ApiKeyPermissionList
+            permissions={capabilities.withheld_permissions}
+            catalog={capabilities.catalog}
+            withheld
+          />
+          {capabilities.admin_areas_blocked && (
+            <p className="text-xs text-on-muted">
+              {t("capabilities.adminBlocked")}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold text-on">{t("usage.title")}</h2>
           <p className="text-xs text-on-muted">
-            {t("capabilities.adminBlocked")}
+            {t("usage.hint", { header: capabilities.header })}
           </p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-on">{t("usage.title")}</h3>
-        <p className="text-xs text-on-muted">
-          {t("usage.hint", { header: capabilities.header })}
-        </p>
-        <pre className="text-xs bg-surface-raised rounded-lg p-3 overflow-x-auto font-mono text-on-secondary whitespace-pre">
-          {example}
-        </pre>
-        <Button
-          variant="secondary"
-          size="sm"
-          leftIcon={<Copy size={14} />}
-          onClick={copyExample}
-        >
-          {t("usage.copy")}
-        </Button>
-      </div>
-    </Card>
+          <pre className="text-xs bg-surface-raised rounded-lg p-3 overflow-x-auto font-mono text-on-secondary whitespace-pre">
+            {example}
+          </pre>
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Copy size={14} />}
+            onClick={copyExample}
+          >
+            {t("usage.copy")}
+          </Button>
+        </div>
+      </Disclosure>
+    </div>
   );
 }

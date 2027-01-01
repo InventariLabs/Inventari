@@ -75,6 +75,22 @@ describe("ApiKeyCapabilitiesCard", () => {
     expect(calls).toBe(2);
   });
 
+  it("keeps the explanation folded until it is asked for", async () => {
+    server.use(
+      http.get("/api/v1/api-keys/capabilities", () =>
+        HttpResponse.json(capabilities),
+      ),
+    );
+    renderCard();
+
+    const title = await screen.findByText("What a key may do");
+    expect(screen.getByText("Manage members")).not.toBeVisible();
+
+    await userEvent.click(title);
+
+    expect(screen.getByText("Manage members")).toBeVisible();
+  });
+
   it("copies the example request with the server's header name and confirms it", async () => {
     server.use(
       http.get("/api/v1/api-keys/capabilities", () =>

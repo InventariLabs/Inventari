@@ -50,6 +50,23 @@ test.describe("API Keys — CRUD flow", () => {
       .catch(() => {});
   });
 
+  test("a phone shows the first key without scrolling past the explanation", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const first = page.getByTestId("api-key-row").first();
+
+    await expect(first.getByTestId("api-key-revoke-btn")).toBeInViewport({
+      ratio: 1,
+    });
+
+    const example = page.getByText("curl -H");
+    await expect(example).not.toBeVisible();
+    await page.getByText("What a key may do").click();
+    await expect(example).toBeVisible();
+  });
+
   test("opens create key form and cancels", async ({
     page,
     authenticatedPage,
