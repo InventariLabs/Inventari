@@ -141,6 +141,10 @@
       "reason": "axe places the scanner's scrolling panel over the app bar, where nothing covers it. The other screens measure the same bar."
     },
     {
+      "match": "/inventory/scan @1440: unmeasured: span \"#\"",
+      "reason": "axe places the scanner's scrolling panel over the app bar, where nothing covers it. The other screens measure the same bar."
+    },
+    {
       "match": "/equipment/:asset + Check Out @1440: unmeasured: input \"Search people…\"",
       "reason": "The search icon's transparent strip lies across this field, so axe reads the strip and not the field. The field is the shared Input, measured on the other forms."
     },

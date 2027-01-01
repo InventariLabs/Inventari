@@ -8,11 +8,15 @@ import { signInWith, signOut } from "@/test/auth";
 // This screen hides its actions from an account that cannot use them,
 // so a spec about the actions has to say who is looking at them.
 beforeEach(() => {
+  // Mid-year, so the panel's year has months that are over and months to come.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12, 0));
   signInWith(["warehouse:read", "warehouse:write", "warehouse:manage"]);
 });
 
 afterEach(() => {
   signOut();
+  vi.useRealTimers();
 });
 
 const periods = vi.hoisted(() => ({ current: [] as unknown[] }));
@@ -53,7 +57,6 @@ function tileFor(month: number): HTMLElement {
 describe("InventoryPeriodPanel", () => {
   it("offers no button on a month that has not happened yet", () => {
     const currentMonth = new Date().getMonth() + 1;
-    if (currentMonth === 12) return; // December has no future month in its own year
 
     render(<InventoryPeriodPanel />);
 
@@ -76,7 +79,6 @@ describe("InventoryPeriodPanel", () => {
 
   it("keeps the button on a month that is over", () => {
     const currentMonth = new Date().getMonth() + 1;
-    if (currentMonth === 1) return; // January has no past month in its own year
 
     render(<InventoryPeriodPanel />);
 
@@ -96,7 +98,6 @@ describe("InventoryPeriodPanel", () => {
     // Not started yet — and the one that takes documents again showed the
     // name and nothing else, the picture a reader takes for "nothing here".
     const currentMonth = new Date().getMonth() + 1;
-    if (currentMonth === 1) return; // January has no past month in its own year
 
     render(<InventoryPeriodPanel />);
 
@@ -107,7 +108,7 @@ describe("InventoryPeriodPanel", () => {
   it("tells a month that was unlocked apart from one nobody touched", () => {
     // Both would look like an empty cell, although the API sends
     // `reopened_at`, `reopened_by` and the note.
-    const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
+    const month = 1;
     periods.current = [
       {
         id: "p-1",
@@ -169,7 +170,7 @@ describe("InventoryPeriodPanel", () => {
     // has closed the period — which is exactly the path the translated
     // sentence exists for.
     const toastError = vi.spyOn(toast, "error").mockImplementation(() => "");
-    const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
+    const month = 1;
     periods.current = [
       {
         id: "p-9",
@@ -218,7 +219,7 @@ describe("InventoryPeriodPanel", () => {
   });
 
   it("says how many documents closing the month would leave unfinished, and names them", () => {
-    const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
+    const month = 1;
     openDocuments.current = {
       count: 3,
       documents: [
@@ -239,7 +240,7 @@ describe("InventoryPeriodPanel", () => {
   });
 
   it("asks the plain question when nothing in the month is unfinished", () => {
-    const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
+    const month = 1;
     openDocuments.current = { count: 0, documents: [] };
 
     render(<InventoryPeriodPanel />);
@@ -251,7 +252,7 @@ describe("InventoryPeriodPanel", () => {
   it("labels each button with what it does, and names its month", () => {
     // An icon alone leaves open whether the click locks the month or unlocks
     // it. The accessible name starts with the visible words.
-    const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
+    const month = 1;
     periods.current = [
       {
         id: "p-1",
@@ -273,8 +274,8 @@ describe("InventoryPeriodPanel", () => {
       name: new RegExp(`^Reopen period: .+ ${new Date().getFullYear()}$`),
     });
     expect(reopen).toHaveTextContent("Reopen period");
-    const open = within(tileFor(month === 1 ? 2 : 1)).queryByRole("button");
-    if (open) expect(open).toHaveTextContent("Close period");
+    const close = within(tileFor(month + 1)).getByRole("button");
+    expect(close).toHaveTextContent("Close period");
     expect(screen.getByLabelText("Year")).toBeInTheDocument();
   });
 
