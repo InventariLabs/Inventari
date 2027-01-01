@@ -124,6 +124,8 @@
       "potential": "Potential savings",
       "noBulk": "No bulk opportunities identified",
       "noPatterns": "Not enough purchase history",
+      "seasonalityAgainst": "Against the average of the other months with purchases",
+      "seasonalityMore": "{{percent}} more purchases",
       "seasonalityUnknown": "Too few seasons",
       "noBulkHint": "A product shows up here after at least three purchases in small amounts at a high price per kilogram, where a larger pack could cost less."
     }
