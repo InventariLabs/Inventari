@@ -1,5 +1,5 @@
-"""Custom ASGI middleware: body size limit, language detection, performance tracking,
-request ID correlation and the API key's deprecated Bearer form.
+"""Custom ASGI middleware: body size limit, language detection, performance tracking and
+request ID correlation.
 
 All pure ASGI: BaseHTTPMiddleware has event-loop binding issues with async SQLAlchemy
 and asyncpg connections.
@@ -14,7 +14,6 @@ from typing import Any
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core._request_id import generate_request_id, request_id_var
-from app.core.contracts import API_KEY_HEADER, API_KEY_PREFIX
 from app.core.datetimes import set_request_country
 from app.core.logging import redact_path_secrets
 from app.core.performance import get_performance_stats, reset_query_count
@@ -381,40 +380,3 @@ class RequestIDMiddleware:
             return await self.app(scope, receive, send_with_request_id)
         finally:
             request_id_var.reset(token)
-
-
-class ApiKeyBearerDeprecationMiddleware:
-    """Mark a response to an API key sent as ``Authorization: Bearer``.
-
-    A key has its own header; the Bearer form, shared with the session token, is
-    honoured for one more minor release. Every answer to it, a refusal included, carries
-    ``Deprecation`` (RFC 9745). A request that also sends the key's own header is not
-    marked: that client bridges old servers and new.
-    """
-
-    #: 2026-10-23T00:00:00Z, the day keys got their own header.
-    DEPRECATED_SINCE = b'@1792713600'
-    _BEARER_KEY = f'bearer {API_KEY_PREFIX}'.encode()
-    _OWN_HEADER = API_KEY_HEADER.lower().encode()
-
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> Any:
-        if scope['type'] != 'http' or not self._uses_bearer_form(scope):
-            return await self.app(scope, receive, send)
-
-        async def send_with_deprecation(message: MutableMapping[str, Any]) -> None:
-            if message['type'] == 'http.response.start':
-                headers = list(message.get('headers', []))
-                headers.append((b'deprecation', self.DEPRECATED_SINCE))
-                message['headers'] = headers
-            await send(message)
-
-        return await self.app(scope, receive, send_with_deprecation)
-
-    def _uses_bearer_form(self, scope: Scope) -> bool:
-        headers = dict(scope.get('headers', []))
-        if self._OWN_HEADER in headers:
-            return False
-        return headers.get(b'authorization', b'').lower().startswith(self._BEARER_KEY)

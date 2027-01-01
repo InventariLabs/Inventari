@@ -953,6 +953,8 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
+- An API key sent as `Authorization: Bearer` stays supported, and its answers
+  no longer carry `Deprecation`. There is nothing to do.
 - **Breaking.** `PUT /organizations` now merges `settings` and `address` into
   the stored ones field by field, inside blocks such as `smtp` too: what you
   leave out stays, lists are replaced whole. A client that removed something by

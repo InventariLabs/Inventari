@@ -188,13 +188,16 @@ describe("ApiKeysPage", () => {
     await waitFor(() => expect(capabilityReads).toBe(2));
   });
 
-  it("names the key's own header, and says the Bearer form is going", async () => {
+  it("names the key's own header, and offers Bearer to a program with no other", async () => {
     renderPage();
 
     expect(
       await screen.findByText(/Send the key in the X-API-Key header/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Deprecation header/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/can only send Authorization: Bearer may use that/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Deprecation|release/)).toBeNull();
     expect(
       screen.getByText(/curl -H 'X-API-Key: inv_live_…'/),
     ).toBeInTheDocument();

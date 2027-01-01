@@ -110,9 +110,8 @@ async def get_current_user(
 ) -> User:
     """The logged-in user, from the JWT or an API key.
 
-    A key sent as ``Authorization: Bearer``, recognised by its prefix, is still
-    honoured for one minor release with a ``Deprecation`` header
-    (``app._middleware``).
+    A key travels in its own header or as ``Authorization: Bearer``, where its
+    prefix tells it from a session token.
     """
     # Without the key header the scheme already refused a missing bearer token.
     credential = api_key or token or ''

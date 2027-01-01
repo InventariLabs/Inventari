@@ -87,7 +87,7 @@
   },
   "usage": {
     "title": "How to send it",
-    "hint": "Send the key in the {{header}} header. Authorization: Bearer still works until the next minor release, and each answer to it carries a Deprecation header.",
+    "hint": "Send the key in the {{header}} header. A program that can only send Authorization: Bearer may use that.",
     "copy": "Copy the example",
     "copied": "Example copied"
   },

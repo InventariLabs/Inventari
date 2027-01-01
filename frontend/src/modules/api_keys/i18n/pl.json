@@ -87,7 +87,7 @@
   },
   "usage": {
     "title": "Jak go wysłać",
-    "hint": "Wysyłaj klucz w nagłówku {{header}}. Authorization: Bearer działa jeszcze do następnego wydania, a każda odpowiedź na takie żądanie niesie nagłówek Deprecation.",
+    "hint": "Wysyłaj klucz w nagłówku {{header}}. Program, który potrafi wysłać tylko Authorization: Bearer, może użyć tej formy.",
     "copy": "Skopiuj przykład",
     "copied": "Przykład skopiowany"
   },

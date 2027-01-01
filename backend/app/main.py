@@ -17,7 +17,6 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app._lifespan import lifespan
 from app._middleware import (
-    ApiKeyBearerDeprecationMiddleware,
     BodySizeLimitMiddleware,
     LanguageMiddleware,
     PerformanceMiddleware,
@@ -723,9 +722,6 @@ app.add_middleware(RequestIDMiddleware)
 # every dependency and endpoint of its router shares it. Inert for core routes.
 app.add_middleware(ModuleIdentityMiddleware)
 app.add_middleware(RouterAwareSlowAPIMiddleware)
-# Outside the limiter, the outermost layer that answers without reaching a route: a 429
-# to a Bearer key has to carry the deprecation header too.
-app.add_middleware(ApiKeyBearerDeprecationMiddleware)
 
 # Uploads are served ONLY through this router, which verifies organization ownership per
 # file (app/api/uploads.py). Never mount StaticFiles on /uploads: it would serve every

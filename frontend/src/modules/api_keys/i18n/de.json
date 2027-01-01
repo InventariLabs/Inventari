@@ -87,7 +87,7 @@
   },
   "usage": {
     "title": "Wie er gesendet wird",
-    "hint": "Senden Sie den Schlüssel im Header {{header}}. Authorization: Bearer funktioniert noch bis zur nächsten Version, und jede Antwort darauf trägt einen Deprecation-Header.",
+    "hint": "Senden Sie den Schlüssel im Header {{header}}. Ein Programm, das nur Authorization: Bearer senden kann, kann diese Form verwenden.",
     "copy": "Beispiel kopieren",
     "copied": "Beispiel kopiert"
   },
