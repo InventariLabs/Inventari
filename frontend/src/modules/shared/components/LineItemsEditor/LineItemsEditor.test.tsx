@@ -505,7 +505,7 @@ describe("LineItemsEditor (a chosen product still shows its line's error)", () =
 });
 
 describe("LineItemsEditor (which lines open their extra fields)", () => {
-  const lot = { batch_number: "L-7", expiry_date: "2027-09-14" };
+  const lot = { batch_number: "L-7", expiry_date: "2026-09-14" };
   const renderLine = (line: Partial<LineItem>) =>
     render(<LineItemsEditor {...makeProps()} lines={[makeLine(line)]} />);
   const panel = () => screen.queryByTestId("document-line-optional-panel-0");
