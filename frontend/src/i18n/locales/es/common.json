@@ -1876,7 +1876,8 @@
     "nextYear": "Año siguiente",
     "unreadable": "Escriba la fecha como {{example}}.",
     "tooEarly": "Elija el {{date}} o un día posterior.",
-    "tooLate": "Elija el {{date}} o un día anterior."
+    "tooLate": "Elija el {{date}} o un día anterior.",
+    "required": "Indica la fecha"
   },
   "combobox": {
     "searching": "Buscando…",

@@ -131,7 +131,12 @@ export default function WmsLotExpiryDialog({
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}
           </Button>
-          <Button onClick={confirm} disabled={isLoading} className="gap-1">
+          <Button
+            saves
+            onClick={confirm}
+            disabled={isLoading}
+            className="gap-1"
+          >
             {isLoading && <Loader2 size={14} className="animate-spin" />}
             {t("receiving.lotExpiry.confirm")}
           </Button>

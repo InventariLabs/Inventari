@@ -385,6 +385,7 @@ export default function NewOrderPage() {
           />
         ) : null}
         <Button
+          saves
           variant="outline"
           disabled={!ready || create.isPending}
           onClick={() => submit(true)}
@@ -392,6 +393,7 @@ export default function NewOrderPage() {
           {t("new.saveOffer")}
         </Button>
         <Button
+          saves
           variant="primary"
           disabled={!ready || create.isPending}
           onClick={() => submit(false)}

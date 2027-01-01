@@ -65,6 +65,7 @@ export function ReceiveFooter({
         variant: "ghost",
         disabled: busy,
         isLoading: savingDraft,
+        saves: true,
         onClick: onFinishLater,
       }}
       next={{

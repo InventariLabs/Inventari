@@ -1,6 +1,9 @@
 import { render, screen } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
+import { useState } from "react";
+import { DateInput } from "@/components/ui/DateInput";
+import { mockWideViewport } from "@/test/viewport";
 import BulkAddPanel from "./BulkAddPanel";
 
 function renderPanel(onSubmit = vi.fn()) {
@@ -190,5 +193,39 @@ describe("BulkAddPanel — why it cannot create yet", () => {
     await user.type(screen.getByLabelText("Serial numbers"), "SN-1");
 
     expect(screen.queryByText(reason)).not.toBeInTheDocument();
+  });
+});
+
+/** The asset form's date above the panel, optional as the warranty's end is. */
+function PanelUnderADate({ onSubmit }: { onSubmit: () => void }) {
+  const [day, setDay] = useState("2026-08-15");
+  return (
+    <>
+      <DateInput label="Warranty until" value={day} onChange={setDay} />
+      <BulkAddPanel onSubmit={onSubmit} onCancel={vi.fn()} />
+    </>
+  );
+}
+
+describe("BulkAddPanel beside a refused date", () => {
+  it("creates nothing until the date reads", async () => {
+    mockWideViewport();
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<PanelUnderADate onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText("Serial numbers"), "SN-1");
+    const date = screen.getByRole("combobox", { name: "Warranty until" });
+    const create = screen.getByRole("button", { name: /^Create 1/ });
+
+    await user.clear(date);
+    await user.type(date, "soon");
+    await user.click(create);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(date).toHaveFocus();
+
+    await user.clear(date);
+    await user.type(date, "01.09.2026");
+    await user.click(create);
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 });

@@ -294,6 +294,8 @@ function WideAction({
       leftIcon={action.icon}
       disabled={action.disabled}
       isLoading={action.isLoading}
+      // The due step, as in the phone's bar.
+      saves={action.role === "next"}
       onClick={action.opens ? undefined : action.onSelect}
       aria-haspopup={action.opens ? "menu" : undefined}
       aria-label={name}

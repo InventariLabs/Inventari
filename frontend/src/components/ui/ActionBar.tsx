@@ -29,6 +29,8 @@ export interface ActionBarButton {
   testId?: string;
   /** The id of the words that say what a disabled button waits for. */
   describedBy?: string;
+  /** `Button`'s `saves`. The due step has it without asking. */
+  saves?: boolean;
 }
 
 interface BarContent {
@@ -92,7 +94,11 @@ export function PhoneActionBar({ next, second, children, label }: BarContent) {
           {second && (
             <BarButton key={second.id} button={second} variant="outline" />
           )}
-          <BarButton key={next.id} button={next} variant="default" />
+          <BarButton
+            key={next.id}
+            button={{ saves: true, ...next }}
+            variant="default"
+          />
         </div>
       </div>
     </div>,
@@ -116,6 +122,7 @@ function BarButton({
       className="hit-y h-control-lg min-w-0 flex-1 px-2 leading-tight"
       disabled={button.disabled}
       isLoading={button.isLoading}
+      saves={button.saves}
       onClick={button.onClick}
       aria-describedby={button.describedBy}
       data-testid={button.testId}
@@ -175,7 +182,7 @@ export function ActionBar({
   const buttons = (
     <>
       {second && <FlowButton button={second} fallback="outline" />}
-      <FlowButton button={next} fallback="default" />
+      <FlowButton button={{ saves: true, ...next }} fallback="default" />
     </>
   );
   if (inline) {
@@ -228,6 +235,7 @@ function FlowButton({
       leftIcon={button.icon}
       disabled={button.disabled}
       isLoading={button.isLoading}
+      saves={button.saves}
       onClick={button.onClick}
       aria-describedby={button.describedBy}
       data-testid={button.testId}

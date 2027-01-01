@@ -244,6 +244,7 @@ export default function QuickAddModal({
                 {t("common:actions.cancel")}
               </Button>
               <Button
+                saves
                 onClick={handleManualSubmit}
                 disabled={
                   activeTab === "vision" ||

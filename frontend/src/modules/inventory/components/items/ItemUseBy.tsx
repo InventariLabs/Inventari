@@ -38,6 +38,7 @@ export default function ItemUseBy({ item }: { item: Item }) {
         wrapperClassName="w-52"
       />
       <Button
+        saves
         size="sm"
         variant="secondary"
         disabled={mutation.isPending || !draft || draft === current}

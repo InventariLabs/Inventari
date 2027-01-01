@@ -9,6 +9,7 @@ import {
   SheetBody,
   SheetTitle,
 } from "@/components/ui/Sheet";
+import { formatDate } from "@/utils/formatters";
 
 interface CopyPlanModalProps {
   copyStart: string;
@@ -49,6 +50,16 @@ export function CopyPlanModal({
     !!sourceEnd &&
     copyStart <= sourceEnd &&
     copyEnd >= sourceStart;
+  // Both dates are required, so a field refusing typed text hands on none.
+  const startError = copyStart ? undefined : t("common:datePicker.required");
+  let endError: string | undefined;
+  if (!copyEnd) {
+    endError = t("common:datePicker.required");
+  } else if (copyStart && copyEnd < copyStart) {
+    endError = t("common:datePicker.tooEarly", {
+      date: formatDate(copyStart),
+    });
+  }
 
   return (
     <Sheet
@@ -81,19 +92,26 @@ export function CopyPlanModal({
             value={copyStart}
             onChange={(e) => onStartChange(e)}
             min={format(new Date(), "yyyy-MM-dd")}
+            required
+            error={startError}
           />
           <DateInput
             label={t("recipes:meal_planner.end_date")}
             value={copyEnd}
             onChange={(e) => onEndChange(e)}
             min={copyStart || undefined}
+            required
+            error={endError}
           />
         </div>
         <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="outline" onClick={onClose}>
             {t("common:form.cancel")}
           </Button>
-          <Button onClick={onConfirm} disabled={isPending}>
+          <Button
+            onClick={onConfirm}
+            disabled={isPending || !!startError || !!endError}
+          >
             {t("recipes:meal_planner.copy_confirm")}
           </Button>
         </SheetActions>

@@ -55,6 +55,7 @@ export function FormSheetFooter({
         </Button>
         <Button
           type="button"
+          saves
           variant={submitVariant}
           isLoading={isPending}
           disabled={submitDisabled}

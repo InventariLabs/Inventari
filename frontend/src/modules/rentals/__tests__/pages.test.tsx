@@ -264,6 +264,10 @@ function mockBase() {
       ),
     ),
     http.get("/api/v1/rentals/bookings/:id", () => HttpResponse.json(booking)),
+    // Asked 350 ms after a line is chosen, so a slow run reaches it in any test.
+    http.post("/api/v1/rentals/bookings/check", () =>
+      HttpResponse.json({ ok: true, lines: [] }),
+    ),
     http.get("/api/v1/rentals/models", () =>
       HttpResponse.json([{ model: "Projektor 4K", total_units: 3 }]),
     ),

@@ -420,6 +420,7 @@ export default function BulkEditModal({
           {/* Waits for a ticked field; one ticked and left empty still answers on
               press. */}
           <Button
+            saves
             onClick={handleSubmit}
             disabled={bulkMutation.isPending || !applicable}
           >

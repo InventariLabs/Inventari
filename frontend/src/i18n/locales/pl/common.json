@@ -1970,7 +1970,8 @@
     "nextYear": "Następny rok",
     "unreadable": "Wpisz datę w postaci {{example}}.",
     "tooEarly": "Wybierz {{date}} lub późniejszy dzień.",
-    "tooLate": "Wybierz {{date}} lub wcześniejszy dzień."
+    "tooLate": "Wybierz {{date}} lub wcześniejszy dzień.",
+    "required": "Podaj datę"
   },
   "combobox": {
     "searching": "Szukanie…",
