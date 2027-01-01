@@ -14,6 +14,7 @@
   "noPartnersDesc": "Dodaj pierwszego partnera, aby zacząć",
   "noMatches": "Żaden partner nie pasuje",
   "noMatchesDesc": "Zmień szukaną frazę albo wybierz inną zakładkę.",
+  "loadFailed": "Nie udało się wczytać partnerów.",
   "stats": {
     "documents_one": "{{count}} dokument",
     "documents_few": "{{count}} dokumenty",

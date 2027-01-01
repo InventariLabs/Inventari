@@ -120,6 +120,8 @@
     "roleOf": "Was {{name}} tun darf",
     "roleChanged": "Die Rechte des Assistenten wurden geändert",
     "none": "Noch keine Assistenten",
+    "loadFailed": "Die Assistenten konnten nicht geladen werden.",
+    "choicesLoadFailed": "Die Rollen für Assistenten konnten nicht geladen werden; darum kann gerade keiner hinzugefügt werden.",
     "noKey": "Kein aktiver Schlüssel, daher kann nichts als dieser Assistent arbeiten.",
     "withoutEffect": "Seine Rolle gewährt auch, was ein Assistent nie haben kann, deshalb wirkt dies nicht: {{permissions}}",
     "renameNamed": "{{name}} umbenennen",

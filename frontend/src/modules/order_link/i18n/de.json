@@ -231,6 +231,7 @@
     },
     "noMatch": "Kein Link passt",
     "noMatchHint": "Ändern Sie die Suche oder den Status.",
+    "loadFailed": "Die Bestelllinks konnten nicht geladen werden.",
     "empty": "Noch kein Kunde hat einen Link",
     "emptyHint": "Stellen Sie einen Link aus, und der Kunde bestellt selbst zu seinen Preisen; Sie bestätigen jede Bestellung.",
     "footnote": "Gesendet, ersetzt und abgeschaltet wird ein Link auf der Seite des Kunden im Reiter „Bestelllink“. Hier sehen Sie alle auf einmal.",

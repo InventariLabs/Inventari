@@ -120,6 +120,8 @@
     "roleOf": "Co może robić {{name}}",
     "roleChanged": "Zmieniono, co może robić asystent",
     "none": "Nie ma jeszcze asystentów",
+    "loadFailed": "Nie udało się wczytać asystentów.",
+    "choicesLoadFailed": "Nie udało się wczytać ról dla asystentów, więc nie można teraz dodać asystenta.",
     "noKey": "Brak aktywnego klucza, więc nic nie może działać jako ten asystent.",
     "withoutEffect": "Jego rola daje też to, czego asystent nigdy nie może mieć, więc to nie działa: {{permissions}}",
     "renameNamed": "Zmień nazwę: {{name}}",

@@ -320,4 +320,42 @@ describe("AssistantsSection", () => {
       expect(toast.error).toHaveBeenCalledWith("Not for this account"),
     );
   });
+
+  describe("when something cannot be read", () => {
+    const failing = () => new HttpResponse(null, { status: 500 });
+
+    it("says so once, and one retry reads both again", async () => {
+      const user = userEvent.setup();
+      server.use(
+        http.get("/api/v1/api-keys/assistants", failing),
+        http.get("/api/v1/api-keys/assistants/choices", failing),
+      );
+      renderSection();
+
+      expect(
+        await screen.findByText("Could not load the assistants."),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+
+      serve();
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(await row()).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Add assistant" }),
+        ).toBeEnabled(),
+      );
+    });
+
+    it("names the roles when they alone are missing", async () => {
+      server.use(http.get("/api/v1/api-keys/assistants/choices", failing));
+      renderSection();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Could not load the roles an assistant can have, so no assistant can be added.",
+      );
+      expect(await row()).toBeInTheDocument();
+    });
+  });
 });

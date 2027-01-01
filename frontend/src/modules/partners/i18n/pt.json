@@ -14,6 +14,7 @@
   "noPartnersDesc": "Adicione seu primeiro parceiro para começar",
   "noMatches": "Nenhum parceiro corresponde",
   "noMatchesDesc": "Altere a busca ou escolha outra aba.",
+  "loadFailed": "Não foi possível carregar os parceiros.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_few": "{{count}} documentos",

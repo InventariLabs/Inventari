@@ -123,14 +123,17 @@ export function InlineQueryError({
         className,
       )}
     >
-      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>
-        {forbidden
-          ? t("access.denied")
-          : (message ??
-            (isUnreachableError(error)
-              ? t("errors.backendUnavailableTitle")
-              : t("messages.error")))}
+      {/* One item, so a long message wraps beside its icon, not under it. */}
+      <span className="flex min-w-0 items-center gap-2">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          {forbidden
+            ? t("access.denied")
+            : (message ??
+              (isUnreachableError(error)
+                ? t("errors.backendUnavailableTitle")
+                : t("messages.error")))}
+        </span>
       </span>
       {onRetry && !forbidden && (
         <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
@@ -169,6 +172,8 @@ interface QueryResultProps<T> {
   children: (data: NonNullable<T>) => ReactNode;
   loadingFallback?: ReactNode;
   errorFallback?: ReactNode;
+  /** Names what could not be loaded, in the default error state. */
+  errorMessage?: string;
   /** Render even when data is null/undefined (children receives T, caller handles null) */
   renderWhenEmpty?: boolean;
 }
@@ -178,6 +183,7 @@ export function QueryResult<T>({
   children,
   loadingFallback,
   errorFallback,
+  errorMessage,
   renderWhenEmpty = false,
 }: QueryResultProps<T>) {
   if (query.isLoading) {
@@ -187,7 +193,11 @@ export function QueryResult<T>({
     return (
       <>
         {errorFallback ?? (
-          <QueryError error={query.error} onRetry={() => query.refetch()} />
+          <QueryError
+            error={query.error}
+            message={errorMessage}
+            onRetry={() => query.refetch()}
+          />
         )}
       </>
     );

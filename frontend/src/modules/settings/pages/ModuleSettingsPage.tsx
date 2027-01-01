@@ -4,7 +4,7 @@ import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useTranslation } from "react-i18next";
 import { PlugZap, Settings, ShieldAlert, SearchX } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
@@ -85,11 +85,8 @@ export default function ModuleSettingsPage({
   }
 
   const storeCard = `/apps?module=${encodeURIComponent(name)}`;
-  const storeLink = (to = "/apps") => (
-    <Link
-      to={to}
-      className="inline-flex items-center justify-center h-control md:h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
-    >
+  const storeLink = (to = "/apps", variant?: "outline") => (
+    <Link to={to} className={buttonVariants({ variant })}>
       {t("settings.modules.openAppStore", "Open Modules")}
     </Link>
   );
@@ -129,15 +126,11 @@ export default function ModuleSettingsPage({
         )}
         description={t("settings.moduleSettings.loadFailedHint")}
         primaryAction={
-          <Button
-            variant="outline"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-          >
+          <Button onClick={() => void refetch()} disabled={isFetching}>
             {t("actions.retry")}
           </Button>
         }
-        secondaryAction={storeLink()}
+        secondaryAction={storeLink("/apps", "outline")}
       />
     );
   }

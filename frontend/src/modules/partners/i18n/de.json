@@ -14,6 +14,7 @@
   "noPartnersDesc": "Fügen Sie Ihren ersten Partner hinzu, um zu beginnen",
   "noMatches": "Keine passenden Partner",
   "noMatchesDesc": "Ändern Sie die Suche oder wählen Sie einen anderen Reiter.",
+  "loadFailed": "Die Partner konnten nicht geladen werden.",
   "stats": {
     "documents_one": "{{count}} Beleg",
     "documents_other": "{{count}} Belege",

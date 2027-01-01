@@ -120,6 +120,8 @@
     "roleOf": "What {{name}} may do",
     "roleChanged": "What the assistant may do has been changed",
     "none": "No assistants yet",
+    "loadFailed": "Could not load the assistants.",
+    "choicesLoadFailed": "Could not load the roles an assistant can have, so no assistant can be added.",
     "noKey": "No active key, so nothing can work as this assistant.",
     "withoutEffect": "Its role also grants what an assistant can never hold, so this has no effect: {{permissions}}",
     "renameNamed": "Rename {{name}}",
