@@ -14,7 +14,7 @@ so the command refuses to run outside development and staging.
 ``one``, ``many`` and ``blank`` have every module on and hold one, several and no
 records (``blank`` with its locations archived); ``empty`` keeps what its profile
 switched on. A second run changes nothing: organizations are looked up by their
-admin's address and volume is topped up to the target. ``--reset`` deletes the
+admin's address and volume is seeded once. ``--reset`` deletes the
 organization and its accounts first, for state the product cannot undo (a completed
 stock take, an archived location).
 """
@@ -382,14 +382,17 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
 
     Synchronous because the seeder is; a second copy of item creation here would let
     records and ledger drift apart. What gets seeded follows the organization's own
-    modules, not the profile it was provisioned with.
+    modules, not the profile it was provisioned with. An organization holding records
+    is left as it is: the seeder numbers its assets from the same start every time.
     """
     import seed_demo_data as demo  # backend root, not a package
     from app.database import SessionLocal
-    from app.models.organization import Organization
+    from app.models import Item, Organization
 
     db = SessionLocal()
     try:
+        if db.query(Item.id).filter(Item.organization_id == org_id).first():
+            return {}
         org = db.get(Organization, org_id)
         modules = list(org.enabled_modules or []) if org is not None else []
         for needed in ('sales', 'order_link'):
