@@ -563,6 +563,10 @@ under each release's tag:
 
 ### Fixed
 
+- **Deleting several recipes no longer takes ones you cannot see.** Recipes
+  ticked before a search stayed selected when the search hid them, and
+  **Delete** removed them too. A search, filter, tab, sort order or page change
+  now clears the selection, and a recipe that leaves the list leaves it as well.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.
