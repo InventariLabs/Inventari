@@ -309,6 +309,12 @@ under each release's tag:
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.
+- **The Start page of a home on a phone begins with its products**: the ten added
+  last stand under the search field, and a tap opens the same card as on the
+  product list, with **Use** on it. Four small tiles above them switch the list
+  to your locations, the last moves or the shopping list without leaving the
+  page, and what needs attention takes two lines. On a computer and in a company
+  the page is as it was.
 - At home, the product list has one row per product, and its card lists the packs
   with their dates and marks the one to eat first. The product and order forms
   ask only what a person knows and fold the rest away.
@@ -1004,6 +1010,12 @@ under each release's tag:
   workers as copies of that process. A module that opens a connection, starts a
   thread or picks a per-process identifier when it is imported does that in
   `on_startup` instead.
+- **Breaking.** The data of the slot `dashboard_activity_aside` is now
+  `{ layout?: "tile" }`, where it was always empty. A component that declares it
+  as `Record<string, never>` takes `SlotDataMap["dashboard_activity_aside"]`
+  instead. Such a contribution stands under the lists of a home's start page on
+  a phone, and one with a `tab` gets a tile there
+  ([guide](docs/FRONTEND_MODULE_GUIDE.md#a-tile-on-a-homes-start-page)).
 
 ## v0.15.0 - 2026-12-24
 

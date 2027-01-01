@@ -329,5 +329,10 @@
     "openStatsSettings": "Einstellungen der Statistiken öffnen",
     "askAdministrator": "Die Administration Ihrer Organisation kann das aktivieren."
   },
-  "clearFilters": "Filter zurücksetzen"
+  "clearFilters": "Filter zurücksetzen",
+  "home": {
+    "recentlyAdded": "Zuletzt hinzugefügt",
+    "allPlaces": "Alle Lagerorte",
+    "emptyPlace": "leer"
+  }
 }

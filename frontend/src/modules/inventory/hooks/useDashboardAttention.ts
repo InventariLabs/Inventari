@@ -5,6 +5,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { allForbidden } from "@/lib/errors";
 import { storagesApi } from "@/lib/api/storages";
 import { useItems, type ItemsParams } from "@/modules/inventory/hooks/useItems";
+import { productKeyOf } from "@/modules/inventory/lib/packs";
 import {
   attentionCount,
   useAttentionCounts,
@@ -50,7 +51,7 @@ export function mergeAttention(
 
 export interface StorageComposition {
   zoneId: string;
-  /** Records anywhere under the zone — the same count its card shows. */
+  /** Records (or products) anywhere under the zone — the count shown beside it. */
   count: number;
   segments: { bad: number; warn: number; low: number; ok: number };
 }
@@ -73,11 +74,15 @@ export interface PlaceLink {
  *
  * Zones arrive with only the loaded levels, so deeper records climb `parentOf` to a
  * zone.
+ *
+ * With `perProduct` a zone counts products: several packs of one count once, at their
+ * most urgent reason (`records` come most urgent first).
  */
 export function buildStorageComposition(
   zones: readonly StorageLocationNode[],
   records: readonly AttentionRecord[],
   parentOf: ReadonlyMap<string, string | null> = new Map(),
+  perProduct = false,
 ): StorageComposition[] {
   const zoneOf = new Map<string, string>();
   for (const zone of zones) {
@@ -99,9 +104,16 @@ export function buildStorageComposition(
   const segmentsOf = new Map(
     zones.map((zone) => [zone.id, { bad: 0, warn: 0, low: 0, ok: 0 }]),
   );
+  const counted = new Set<string>();
   for (const { item, kind } of records) {
-    const segments = segmentsOf.get(owner(item.location_id) ?? "");
+    const zoneId = owner(item.location_id) ?? "";
+    const segments = segmentsOf.get(zoneId);
     if (!segments) continue;
+    if (perProduct) {
+      const once = `${zoneId}:${productKeyOf(item)}`;
+      if (counted.has(once)) continue;
+      counted.add(once);
+    }
     if (kind === "expired") segments.bad += 1;
     else if (kind === "expiring") segments.warn += 1;
     else segments.low += 1;
@@ -113,7 +125,9 @@ export function buildStorageComposition(
       low: 0,
       ok: 0,
     };
-    const count = zone.subtree_items_count;
+    const count = perProduct
+      ? (zone.subtree_products_count ?? 0)
+      : zone.subtree_items_count;
     segments.ok = Math.max(
       0,
       count - segments.bad - segments.warn - segments.low,
@@ -174,6 +188,8 @@ function useRecordPlaces(locationIds: readonly string[]) {
 interface DashboardAttentionOptions {
   excludeModuleContexts: boolean;
   zones: readonly StorageLocationNode[];
+  /** Count products in each zone, as a home's list does; the tree must carry them. */
+  perProduct?: boolean;
 }
 
 /**
@@ -184,6 +200,7 @@ interface DashboardAttentionOptions {
 export function useDashboardAttention({
   excludeModuleContexts,
   zones,
+  perProduct = false,
 }: DashboardAttentionOptions) {
   const base: ItemsParams = {
     exclude_module_contexts: excludeModuleContexts,
@@ -219,8 +236,9 @@ export function useDashboardAttention({
         zones,
         records,
         new Map([...locations].map(([id, place]) => [id, place.parent_id])),
+        perProduct,
       ),
-    [zones, records, locations],
+    [zones, records, locations, perProduct],
   );
 
   // Counts come from the statistics health card's endpoint (expired + expiring soon +
@@ -241,6 +259,8 @@ export function useDashboardAttention({
     composition: compositionReady ? composition : [],
     isLoading: queries.some((q) => q.isLoading),
     isError: failed,
+    /** The first failure, for a notice that tells a refusal from an outage. */
+    error: queries.find((q) => q.isError)?.error,
     /** Every failed request was refused: the account may not read this. */
     isForbidden: allForbidden(
       queries.filter((q) => q.isError).map((q) => q.error),

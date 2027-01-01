@@ -4,7 +4,7 @@
   "sites": {
     "modules/announcements/components/NotificationTray.tsx :: NotificationTray :: unreadCount>0": 1,
     "modules/inventory/components/labels/PrintQueuePanel.tsx :: PrintQueuePanel :: jobList.length": 1,
-    "modules/inventory/pages/InventoryDashboard.tsx :: InventoryDashboard :: storageZones.length": 1,
+    "modules/inventory/pages/InventoryDashboard.tsx :: Overview :: storageZones.length": 1,
     "modules/inventory/pages/ItemsPage.tsx :: ItemsPage :: total>0": 1,
     "modules/inventory/pages/StockMovesPage.tsx :: StockMovesPage :: total===0": 1,
     "modules/maker/pages/ProductionPlanPage.tsx :: ProductionPlanPage :: toMake.length": 1,

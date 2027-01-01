@@ -249,7 +249,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `routes` | `ModuleRoute[]` | Yes | React Router routes registered by this module. |
 | `readPermission` | `string[]` | No | The permission keys that open the module's screens (`["warranty_tracker:read"]`), any one of them; a role holding none gets the standard refusal, naming the first key, instead of the page. A route sets its own `readPermission` where its endpoints ask for another key, and `[]` where the screen is every role's. The name shown is `<module>:permissions.<action>` from your catalogue. Omitted, the pages open to every role and answer a refusal themselves. |
 | `moduleNav` | `ModuleNavConfig` | No | Navigation tabs: the desktop bar rendered by `ModuleShell`, the phone bar by `AppShell`. |
-| `slots` | `SlotContribution[]` | No | UI components injected into predefined core slots; a contribution to `partner_tab` names its tab in `tab` (`PartnerTab`). |
+| `slots` | `SlotContribution[]` | No | UI components injected into predefined core slots; a contribution to `partner_tab` names its tab in `tab` (`PartnerTab`), one to `dashboard_activity_aside` its tile on a phone (`SlotTab`). |
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
 | `settingsSections` | `SettingsSection[]` | No | Extra pages injected into Settings sidebar. |
 | `navOverrides` | `NavOverride[]` | No | Replace/hide navigation items per organization. |
@@ -373,9 +373,9 @@ moduleRegistry.register({
 | `items_page_header_extra` | Items list page — above the table | `{}` | Render site only (extension point) |
 | `dashboard_widgets` | Dashboard — widget grid | `{ organizationId }` | Render site only (extension point) |
 | `quick_add_product_info` | Quick-add form — product info | `formData`, `storageTypeCode?`, `categoryContextTag?` | Active |
-| `dashboard_replenish_action` | Dashboard — the attention card's actions, beside "view all" | `onOpen` | Active |
+| `dashboard_replenish_action` | Dashboard — the attention card's actions, beside "view all"; not on a home's start page on a phone | `onOpen` | Active |
 | `dashboard_replenish_modal` | Dashboard replenishment modal | `isOpen`, `onClose` | Active |
-| `dashboard_activity_aside` | Dashboard — beside the recent moves | `{}` | Active |
+| `dashboard_activity_aside` | Dashboard — beside the recent moves; on a home's start page on a phone, a tile of its own (see "A tile on a home's start page") | `layout?` (`"tile"`) | Active |
 | `storage_item_edit_modal` | Storage detail — item edit modal | `itemId`, `onClose` | Active |
 | `item_detail_extra` | Product detail page — below the movement history | `item` | Active |
 | `recipe_cook_for_stock` | Recipe detail page — the "cook a batch for stock" sheet | `open`, `onClose`, `recipe` | Active |
@@ -456,6 +456,22 @@ moduleRegistry.register({
   ],
 });
 ```
+
+### A tile on a home's start page
+
+On a phone, `/inventory` of a home opens with small tiles that switch the list
+under them: products, locations, moves, then one for each contribution to
+`dashboard_activity_aside` that carries a `tab`, in `priority` order. The `tab`
+has the fields of a partner tab without `count`: `key` is the address
+(`/inventory?tab=<key>`; `products`, `places` and `moves` are the page's),
+`label` an i18n key of one short word, `icon` a Lucide icon, and `permission`
+the read your list asks for, so a role without it is offered no tile.
+
+Your component is mounted while its tile is open, with `layout: "tile"`. It is
+then all that stands under the tiles, so it draws its own `ListHead`, loading,
+failed and empty state. Without `layout` it is the card beside the recent moves.
+A contribution without a `tab` is drawn as that card under the open list, and so
+is whatever is in `dashboard_widgets`.
 
 ### A slot of your own
 

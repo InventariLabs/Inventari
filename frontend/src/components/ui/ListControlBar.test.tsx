@@ -54,6 +54,16 @@ describe("ListControlBar", () => {
       expect(screen.getByLabelText("Search")).toBeInTheDocument();
     });
 
+    it("takes the focus only where the reader came to search", () => {
+      const field = { value: "", onChange: vi.fn() };
+      const { unmount } = render(<ListControlBar search={field} />);
+      expect(screen.getByLabelText("Search")).not.toHaveFocus();
+      unmount();
+
+      render(<ListControlBar search={{ ...field, autoFocus: true }} />);
+      expect(screen.getByLabelText("Search")).toHaveFocus();
+    });
+
     it("calls onChange when user types", () => {
       const onChange = vi.fn();
       render(

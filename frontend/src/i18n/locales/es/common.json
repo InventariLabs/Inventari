@@ -1533,9 +1533,22 @@
       "unavailable": "No se pudo cargar lo que necesita atención, así que esto no significa que todo esté bien.",
       "summaryInAll": "En total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} posición en esta tarjeta",
-      "cardShown_other": "{{shown}} de {{count}} posiciones en esta tarjeta"
+      "cardShown_other": "{{shown}} de {{count}} posiciones en esta tarjeta",
+      "short": {
+        "expired_one": "{{count}} caducado",
+        "expired_other": "{{count}} caducados",
+        "expiring_one": "{{count}} por caducar",
+        "expiring_other": "{{count}} por caducar",
+        "low_one": "{{count}} con poco stock",
+        "low_other": "{{count}} con poco stock"
+      }
     },
-    "replenishAlreadyListed": "Ya está en tu lista de la compra:"
+    "replenishAlreadyListed": "Ya está en tu lista de la compra:",
+    "allCount": "Todos ({{number}})",
+    "tiles": {
+      "label": "Listas de la página de inicio",
+      "shopping": "Compra"
+    }
   },
   "search": "Buscar",
   "noResults": "Sin resultados",

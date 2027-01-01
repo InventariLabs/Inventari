@@ -259,6 +259,8 @@ export const storagesApi = {
       depth?: number;
       /** False leaves the record counts at zero and skips the aggregate. */
       counts?: boolean;
+      /** Also count distinct products, in `subtree_products_count`. */
+      products?: boolean;
     },
   ): Promise<StorageLocationNode[]> => {
     const params: Record<string, string | number | boolean> = {};
@@ -267,6 +269,7 @@ export const storagesApi = {
     if (options?.parentId) params.parent_id = options.parentId;
     if (options?.depth) params.depth = options.depth;
     if (options?.counts === false) params.counts = false;
+    if (options?.products) params.products = true;
     const response = await api.get<StorageLocationNode[]>("/locations/tree", {
       params: Object.keys(params).length > 0 ? params : undefined,
     });

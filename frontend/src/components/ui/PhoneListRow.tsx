@@ -67,6 +67,9 @@ export type PhoneListRowProps = Omit<
     expanded?: boolean;
     /** What the open row holds, under the row and as wide as it. */
     panel?: React.ReactNode;
+    /** The name's line is all there is, so the row takes the height of one that
+     *  opens something (UI_GUIDELINES §2.2). */
+    oneLine?: boolean;
     /** What a swipe uncovers, and how far the row has moved over it. */
     underlay?: React.ReactNode;
     contentStyle?: React.CSSProperties;
@@ -105,6 +108,25 @@ function RowName({
   return name;
 }
 
+function rowClasses({
+  wraps,
+  oneLine,
+  checked,
+}: {
+  wraps: boolean;
+  oneLine?: boolean;
+  checked?: boolean;
+}) {
+  return cn(
+    "relative flex items-start gap-2 px-3 py-1.5",
+    wraps && "flex-wrap gap-y-1",
+    oneLine && "min-h-record-row",
+    // In a row a status is a word beside the name, not a capital label.
+    "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
+    checked ? "bg-primary-50" : "bg-surface-card",
+  );
+}
+
 /** The ref reaches the `<li>`, for a windowed list to measure it. */
 export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
   function PhoneListRow(
@@ -125,6 +147,7 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
       selection,
       expanded,
       panel,
+      oneLine,
       underlay,
       contentStyle,
       className,
@@ -160,13 +183,11 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
       >
         {underlay}
         <div
-          className={cn(
-            "relative flex items-start gap-2 px-3 py-1.5",
-            below && "flex-wrap gap-y-1",
-            // In a row a status is a word beside the name, not a capital label.
-            "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
-            selection?.checked ? "bg-primary-50" : "bg-surface-card",
-          )}
+          className={rowClasses({
+            wraps: Boolean(below),
+            oneLine,
+            checked: selection?.checked,
+          })}
           style={contentStyle}
         >
           {selection && (
@@ -182,8 +203,9 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
           {leading}
           <div className="min-w-0 flex-1 self-center">
             {aside ? (
-              <div className="flex items-baseline gap-2">
-                <div className="min-w-0 flex-1">{nameLine}</div>
+              // A fact that leaves the name under half the row goes below it.
+              <div className="flex flex-wrap items-baseline justify-end gap-x-2">
+                <div className="min-w-[50%] flex-1">{nameLine}</div>
                 <span className="shrink-0 text-xs text-on-muted">{aside}</span>
               </div>
             ) : (

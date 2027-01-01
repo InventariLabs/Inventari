@@ -171,7 +171,10 @@ export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // Arrow Down past a list's last row, onto the control that adds below it.
 export { focusPanelAction } from "@/components/ui/focusPanelAction";
 // The product profile the organization runs, for wording that follows it.
-export { useActiveProfile } from "@/hooks/useActiveProfile";
+export {
+  useActiveProfile,
+  useActiveProfilePending,
+} from "@/hooks/useActiveProfile";
 export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
 export { useIsHomeProfile } from "@/hooks/useIsHomeProfile";
 // A form holding typed work asks before a tab, the palette or a screen's own
@@ -295,6 +298,11 @@ export {
 } from "@/hooks/useUomPrecision";
 export { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+// Tabs of a phone page as small tiles, and the quiet line over a framed list
+// (UI_GUIDELINES §11.10).
+export { TabTiles } from "@/components/ui/TabTiles";
+export type { TabTile } from "@/components/ui/TabTiles";
+export { ListHead } from "@/components/ui/ListHead";
 export { AccessRefused } from "@/components/ui/AccessRefused";
 export { EmptyState } from "@/components/ui/EmptyState";
 export { QueryResult } from "@/components/ui/QueryResult";

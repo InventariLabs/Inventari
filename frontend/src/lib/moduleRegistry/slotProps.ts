@@ -117,7 +117,8 @@ export interface SlotDataMap {
   /**
    * The inventory dashboard's attention card, beside its "view all" link:
    * ``onOpen`` opens the replenish modal (``dashboard_replenish_modal``). The
-   * contributor draws nothing when there is nothing to replenish.
+   * contributor draws nothing when there is nothing to replenish. Not drawn on a
+   * home's start page on a phone (see ``dashboard_activity_aside``).
    */
   dashboard_replenish_action: {
     onOpen: () => void;
@@ -129,8 +130,14 @@ export interface SlotDataMap {
   /**
    * The inventory dashboard, beside the recent moves: what a module keeps
    * going alongside the stock (the active shopping list).
+   *
+   * On a home's start page on a phone a contribution with a `tab` is a tile, and
+   * is drawn with `layout: "tile"` while that tile is open: it stands alone
+   * there, so it draws its own heading over the card and its loading, failed and
+   * empty states. The page draws no `dashboard_replenish_action` in that layout;
+   * the tile carries what its module offers there.
    */
-  dashboard_activity_aside: Record<string, never>;
+  dashboard_activity_aside: { layout?: "tile" };
   storage_item_edit_modal: {
     itemId: string;
     onClose: () => void;

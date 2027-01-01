@@ -1486,6 +1486,38 @@
                           }
                         }
                       }
+                    },
+                    {
+                      "obj": {
+                        "icon": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "ext": "LucideIcon"
+                              }
+                            ]
+                          }
+                        },
+                        "key": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "label": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "permission": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "string",
+                              "undefined"
+                            ]
+                          }
+                        }
+                      }
                     }
                   ]
                 }
@@ -1613,6 +1645,43 @@
                           "literal": "storages"
                         }
                       ]
+                    }
+                  }
+                ]
+              }
+            },
+            "keepModuleNav": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "undefined",
+                  {
+                    "array": {
+                      "obj": {
+                        "matchPaths": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "array": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "module": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "order": {
+                          "optional": false,
+                          "type": "number"
+                        },
+                        "path": {
+                          "optional": false,
+                          "type": "string"
+                        }
+                      }
                     }
                   }
                 ]
@@ -1956,64 +2025,100 @@
       "tab": {
         "optional": true,
         "type": {
-          "obj": {
-            "count": {
-              "optional": true,
-              "type": {
-                "union": [
-                  "undefined",
-                  {
-                    "fn": {
-                      "params": [
-                        {
-                          "name": "partner",
-                          "optional": false,
-                          "type": {
-                            "schema": "PartnerListItem"
+          "union": [
+            {
+              "obj": {
+                "count": {
+                  "optional": true,
+                  "type": {
+                    "union": [
+                      "undefined",
+                      {
+                        "fn": {
+                          "params": [
+                            {
+                              "name": "partner",
+                              "optional": false,
+                              "type": {
+                                "schema": "PartnerListItem"
+                              }
+                            }
+                          ],
+                          "returns": {
+                            "union": [
+                              "null",
+                              "number",
+                              "undefined"
+                            ]
                           }
                         }
-                      ],
-                      "returns": {
-                        "union": [
-                          "null",
-                          "number",
-                          "undefined"
-                        ]
                       }
-                    }
+                    ]
                   }
-                ]
+                },
+                "icon": {
+                  "optional": true,
+                  "type": {
+                    "union": [
+                      "undefined",
+                      {
+                        "ext": "LucideIcon"
+                      }
+                    ]
+                  }
+                },
+                "key": {
+                  "optional": false,
+                  "type": "string"
+                },
+                "label": {
+                  "optional": false,
+                  "type": "string"
+                },
+                "permission": {
+                  "optional": true,
+                  "type": {
+                    "union": [
+                      "string",
+                      "undefined"
+                    ]
+                  }
+                }
               }
             },
-            "icon": {
-              "optional": true,
-              "type": {
-                "union": [
-                  "undefined",
-                  {
-                    "ext": "LucideIcon"
+            {
+              "obj": {
+                "icon": {
+                  "optional": true,
+                  "type": {
+                    "union": [
+                      "undefined",
+                      {
+                        "ext": "LucideIcon"
+                      }
+                    ]
                   }
-                ]
-              }
-            },
-            "key": {
-              "optional": false,
-              "type": "string"
-            },
-            "label": {
-              "optional": false,
-              "type": "string"
-            },
-            "permission": {
-              "optional": true,
-              "type": {
-                "union": [
-                  "string",
-                  "undefined"
-                ]
+                },
+                "key": {
+                  "optional": false,
+                  "type": "string"
+                },
+                "label": {
+                  "optional": false,
+                  "type": "string"
+                },
+                "permission": {
+                  "optional": true,
+                  "type": {
+                    "union": [
+                      "string",
+                      "undefined"
+                    ]
+                  }
+                }
               }
             }
-          }
+          ]
         }
       }
     }
@@ -2867,11 +2972,19 @@
         }
       },
       "dashboard_activity_aside": {
-        "args": [
-          "string",
-          "never"
-        ],
-        "ext": "Record"
+        "obj": {
+          "layout": {
+            "optional": true,
+            "type": {
+              "union": [
+                "undefined",
+                {
+                  "literal": "tile"
+                }
+              ]
+            }
+          }
+        }
       },
       "dashboard_replenish_action": {
         "obj": {

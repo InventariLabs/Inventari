@@ -14634,6 +14634,18 @@
               "title": "Counts"
             },
             "description": "Count the records in each node. A screen that draws no number passes false: the counts are an aggregate over every record below the nodes answered."
+          },
+          {
+            "name": "products",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once.",
+              "default": false,
+              "title": "Products"
+            },
+            "description": "Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once."
           }
         ],
         "responses": {
@@ -121376,6 +121388,17 @@
             "type": "integer",
             "title": "Subtree Items Count",
             "default": 0
+          },
+          "subtree_products_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtree Products Count"
           },
           "children_count": {
             "type": "integer",

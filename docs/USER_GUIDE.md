@@ -618,6 +618,9 @@ anywhere else.
   one. When Shopping Lists is on and something is low, **Review what to
   reorder** opens the proposals to review; tick what to add to your shopping
   list.
+- In a home, on a phone, **Overview** opens with the products added last. Four
+  tiles above them switch the list to your locations, the last moves or the
+  shopping list, where **Review what to reorder** stands too.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.

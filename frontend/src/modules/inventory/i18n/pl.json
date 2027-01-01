@@ -353,5 +353,10 @@
     "openStatsSettings": "Otwórz ustawienia Statystyk",
     "askAdministrator": "Może to włączyć administrator Twojej organizacji."
   },
-  "clearFilters": "Wyczyść filtry"
+  "clearFilters": "Wyczyść filtry",
+  "home": {
+    "recentlyAdded": "Ostatnio dodane",
+    "allPlaces": "Wszystkie miejsca",
+    "emptyPlace": "pusto"
+  }
 }

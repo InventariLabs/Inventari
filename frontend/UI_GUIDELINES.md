@@ -624,6 +624,7 @@ const [tab, setTab] = useState<"info" | "history">("info");
 - Do NOT mix `TabsContent` with manual `{activeTab === "x" && ...}` — pick one pattern per component.
 - `TabsList` is `inline-flex` by default (sizes to content). Pass `className="w-full"` to force full width on mobile/desktop.
 - Always use `icon` prop on `TabsTrigger` instead of embedding the icon in `children`.
+- The start screen of a phone may draw its tabs as small tiles: `TabTiles` in place of `TabsList` (§11.10).
 
 ---
 
@@ -1979,6 +1980,24 @@ Below `md` the start screens of the modules read the same way:
   arrow where the whole row opens the record. A row's other actions are behind its three dots
   (`ActionMenu`). The filled button stays the screen's one main action.
 - **A section with nothing in it is not drawn.** One sentence says that nothing is due.
+
+**Small tiles that switch a list** are for a start screen with two to four lists of its own, each as
+wanted as the next, where stacked they would push the one people came for off the first screen.
+`/inventory` of a home is one: products, locations, moves, and what modules add.
+
+- **They are the page's tabs** (§2.5), drawn by `TabTiles` inside `Tabs` in place of `TabsList`: icon
+  (20) over one word, all in one row. They switch the list under them and never leave the page; a
+  tile that is a link belongs on the launcher.
+- **The open tile is in the address** (`?tab=`), the first one as no parameter, and switching replaces
+  the address, so Back leaves the page and Back from a record returns to the same list.
+- **Only the open list is mounted**, so only it asks the server, and each has its own loading, failed
+  and empty state.
+- **Over the list stands a `ListHead`**: what the list holds in `text-xs`, and the link to all of it.
+  The rows are the ones of the list's own page (`PhoneList`), so a tap and a swipe do the same.
+- **What needs attention stands above the tiles** as an `AttentionCard variant="compact"`: a heading
+  with the link to all of it, and the counters above zero in short words.
+- A module adds a tile through a slot whose contribution carries a `tab`; a tile whose module is off,
+  or that the role may not read, is not there and the others fill the row.
 
 From `md` up the start screen of the warehouse takes these sizes:
 

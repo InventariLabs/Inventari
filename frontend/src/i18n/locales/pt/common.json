@@ -1535,11 +1535,24 @@
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} posição neste cartão",
-      "cardShown_other": "{{shown}} de {{count}} posições neste cartão"
+      "cardShown_other": "{{shown}} de {{count}} posições neste cartão",
+      "short": {
+        "expired_one": "{{count}} vencido",
+        "expired_other": "{{count}} vencidos",
+        "expiring_one": "{{count}} a vencer",
+        "expiring_other": "{{count}} a vencer",
+        "low_one": "{{count}} com pouco estoque",
+        "low_other": "{{count}} com pouco estoque"
+      }
     },
     "productCount_other": "{{count}} produtos",
     "productCount_one": "{{count}} produto",
-    "replenishAlreadyListed": "Já está na sua lista de compras:"
+    "replenishAlreadyListed": "Já está na sua lista de compras:",
+    "allCount": "Todos ({{number}})",
+    "tiles": {
+      "label": "Listas da página inicial",
+      "shopping": "Compras"
+    }
   },
   "search": "Buscar",
   "noResults": "Nenhum resultado",

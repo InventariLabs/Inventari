@@ -14,12 +14,17 @@ from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.stock_quants_from_records import stock_quants_from_records
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.schemas.storage_location import (
     StorageLocationBreadcrumb,
     StorageLocationNode,
 )
 
 logger = get_logger(__name__)
+
+#: A product as a list with one row per product tells them apart: the template, or
+#: the record when it has none, and the kind of unit.
+ProductRow = tuple[UUID, UUID | None]
 
 
 async def list_storage_ids_async(db: AsyncSession, organization_id: UUID) -> list[UUID]:
@@ -189,6 +194,45 @@ async def item_counts_by_location_async(
         stmt = stmt.where(unclaimed_by_a_module(claimed_tags))
     result = await db.execute(stmt.group_by(where))
     return {row[0]: row[1] for row in result.all()}
+
+
+async def products_by_location_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    storage_ids: list[UUID],
+    *,
+    claimed_tags: set[str] | None = None,
+) -> dict[UUID, set[ProductRow]]:
+    """The products whose records stand in each location.
+
+    Over the records :func:`item_counts_by_location_async` counts, told apart as
+    the items list's rows are with ``per_product``: by template, a record without
+    one on its own, and by the kind of unit.
+    """
+    if not storage_ids:
+        return {}
+    stmt = (
+        select(
+            Item.storage_location_id,
+            func.coalesce(Item.template_id, Item.id),
+            Uom.category_id,
+        )
+        .outerjoin(Uom, Uom.id == Item.uom_id)
+        .where(
+            Item.is_deleted.is_(False),
+            Item.organization_id == organization_id,
+            in_ids(Item.storage_location_id, storage_ids),
+        )
+        .distinct()
+    )
+    if claimed_tags:
+        from app.core.module_ownership import unclaimed_by_a_module
+
+        stmt = stmt.where(unclaimed_by_a_module(claimed_tags))
+    found: dict[UUID, set[ProductRow]] = {}
+    for location_id, product, unit_kind in (await db.execute(stmt)).all():
+        found.setdefault(location_id, set()).add((product, unit_kind))
+    return found
 
 
 async def item_counts_naming_locations_async(
@@ -760,6 +804,24 @@ def build_tree(
 
     _fill_subtree_counts(roots)
     return roots
+
+
+def fill_subtree_products(
+    nodes: list[StorageLocationNode], products: dict[UUID, set[ProductRow]]
+) -> set[ProductRow]:
+    """Set each node's count of distinct products, its own and those below it.
+
+    Counts do not add up here: one product on two shelves of a cupboard is one
+    product of the cupboard. Run before the tree is cut to a depth.
+    """
+    found: set[ProductRow] = set()
+    for node in nodes:
+        held = products.get(node.id, set()) | fill_subtree_products(
+            node.children, products
+        )
+        node.subtree_products_count = len(held)
+        found |= held
+    return found
 
 
 def ids_below(locations: list[StorageLocation], parent_id: UUID | None) -> list[UUID]:
