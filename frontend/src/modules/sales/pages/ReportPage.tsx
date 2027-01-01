@@ -13,7 +13,6 @@ import {
   StatStrip,
   Table,
   Th,
-  downloadBlob,
   formatQuantityLocale,
   formatQuantityLocalized,
   useMediaQuery,
@@ -26,7 +25,7 @@ import {
   type ReportProduct,
   type SalesReport,
 } from "../api/sales";
-import { useReport } from "../hooks/useSales";
+import { useDownloadCsv, useReport } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 import { LAST_TWELVE, periodOf, recentMonths } from "../lib/periods";
 
@@ -40,6 +39,9 @@ export default function ReportPage() {
   const [choice, setChoice] = useState(months[0].value);
   const period = useMemo(() => periodOf(choice, today), [choice, today]);
   const report = useReport(period);
+  const { mutate: downloadCsv } = useDownloadCsv(
+    `sales-${period.date_from}-${period.date_to}.csv`,
+  );
 
   // A phone's header is one row, so the period stands above the figures there.
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -75,11 +77,7 @@ export default function ReportPage() {
             label: t("report.csv"),
             icon: <Download size={16} aria-hidden="true" />,
             variant: "outline",
-            onSelect: async () =>
-              downloadBlob(
-                await salesApi.reportCsv(period),
-                `sales-${period.date_from}-${period.date_to}.csv`,
-              ),
+            onSelect: () => downloadCsv(() => salesApi.reportCsv(period)),
           },
         ]}
       />
@@ -96,7 +94,7 @@ export default function ReportPage() {
         </div>
       ),
     });
-  }, [setHeader, t, isPhone, periodSelect, period]);
+  }, [setHeader, t, isPhone, periodSelect, period, downloadCsv]);
 
   return (
     <div className="flex flex-col gap-3.5 md:gap-5">

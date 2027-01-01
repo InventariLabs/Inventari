@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -212,6 +213,28 @@ describe("the invoice card of an order", () => {
       version: 1,
       shipment: "WZ/2026/0001",
     });
+  });
+
+  it("says which file did not download when the server refuses it", async () => {
+    server.use(
+      http.get("/api/v1/sales/invoice-records/:id/csv", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const user = showOrder([record("WZ/2026/0001", "ready")]);
+
+    await user.click(
+      within(await row("WZ/2026/0001")).getByRole("button", {
+        name: "Download CSV",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not download the file ZK-2026-0001-WZ-2026-0001.csv.",
+      ),
+    );
+    expect(downloadBlob).not.toHaveBeenCalled();
   });
 
   it("settles a record with the number a person types", async () => {

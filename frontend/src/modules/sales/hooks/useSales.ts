@@ -1,4 +1,5 @@
 import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   downloadBlob,
@@ -210,6 +211,17 @@ export function useDownloadConfirmation() {
       ),
     // The order is read, not changed: no list goes stale.
     () => {},
+  );
+}
+
+/** Saves a CSV the server writes; a refusal names the file that did not come. */
+export function useDownloadCsv(filename: string) {
+  const { t } = useTranslation("sales");
+  return useAppMutation(
+    async (read: () => Promise<Blob>) => downloadBlob(await read(), filename),
+    // Nothing is changed: no list goes stale.
+    () => {},
+    { errorFallback: t("downloadFailed", { filename }) },
   );
 }
 

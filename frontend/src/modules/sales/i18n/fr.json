@@ -554,6 +554,7 @@
     },
     "reportCsv": "Colonnes du CSV du rapport : date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Coût et marge restent vides quand le coût est inconnu."
   },
+  "downloadFailed": "Impossible de télécharger le fichier {{filename}}.",
   "guardName": "Le formulaire de commande",
   "supply": {
     "failed": "Le stock n'a pas pu être lu.",

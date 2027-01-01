@@ -21,7 +21,11 @@ import {
 } from "@/module-sdk";
 
 import { salesApi, type InvoiceRecord, type Order } from "../api/sales";
-import { useReopenRecord, useReportOutcome } from "../hooks/useSales";
+import {
+  useDownloadCsv,
+  useReopenRecord,
+  useReportOutcome,
+} from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
 const STATES = {
@@ -112,6 +116,7 @@ function RecordRow({
   const onPhone = useRecordOnPhone();
   const money = useMoney();
   const reopen = useReopenRecord();
+  const csv = useDownloadCsv(fileName(record, "csv"));
   const [copied, setCopied] = useState(false);
   const [dialog, setDialog] = useState<"number" | "reopen" | null>(null);
   const data = record.record;
@@ -160,12 +165,7 @@ function RecordRow({
       </Button>
       <Button
         variant="outline"
-        onClick={async () =>
-          downloadBlob(
-            await salesApi.recordCsv(record.id),
-            fileName(record, "csv"),
-          )
-        }
+        onClick={() => csv.mutate(() => salesApi.recordCsv(record.id))}
       >
         {t("invoice.csv")}
       </Button>
