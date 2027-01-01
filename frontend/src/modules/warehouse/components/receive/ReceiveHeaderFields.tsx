@@ -1,6 +1,7 @@
 import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -220,11 +221,12 @@ export function ReceiveHeaderFields({
   })();
 
   const hasOrderBlock = Boolean(orderNote) || showsUnconfirmed;
+  const noteLeads = openedFromOrder && hasOrderBlock;
 
   const orderNoteBlock = (
     <>
       {orderNote && (
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 sm:flex-nowrap">
           <p
             className={
               orders.chosenNumber
@@ -238,7 +240,7 @@ export function ReceiveHeaderFields({
             <NativeSelect
               label={t("receive.orderSelect")}
               labelClassName="sr-only"
-              wrapperClassName="w-full sm:w-64"
+              wrapperClassName="w-full sm:w-64 sm:shrink-0"
               value={orders.chosenId ?? ""}
               onChange={(event) => orders.onChange(event.target.value)}
               {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
@@ -264,8 +266,14 @@ export function ReceiveHeaderFields({
   );
 
   return (
-    <div className="space-y-4">
-      {openedFromOrder && hasOrderBlock && orderNoteBlock}
+    <div
+      className={cn(
+        "space-y-4",
+        // Under the order's note, a phone held sideways has no height to spare.
+        noteLeads && "sm:[@media(max-height:500px)]:space-y-2",
+      )}
+    >
+      {noteLeads && orderNoteBlock}
       <ChoiceGroup
         label={t("receive.source.label")}
         options={sourceOptions(t)}
@@ -338,7 +346,7 @@ export function ReceiveHeaderFields({
       {partner.error != null && (
         <InlineQueryError error={partner.error} onRetry={partner.onRetry} />
       )}
-      {!(openedFromOrder && hasOrderBlock) && orderNoteBlock}
+      {!noteLeads && orderNoteBlock}
       {orders.error != null && (
         <InlineQueryError error={orders.error} onRetry={orders.onRetry} />
       )}
