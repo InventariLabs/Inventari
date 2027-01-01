@@ -103,25 +103,48 @@ interface ApprovalActionsProps {
   onReject?: (approval: ApprovalRequest, notes: string) => Promise<void>;
 }
 
+/** What is sent for approval, and how. */
+interface RequestTarget {
+  targetType: string;
+  targetId: string;
+  consequence?: string;
+  onRequest?: () => Promise<void>;
+}
+
 /**
  * Confirms first if a consequence is named. A failure is read in the open
  * confirm, or without one in a toast.
  */
 function RequestApprovalButton({
+  targetType,
+  targetId,
   consequence,
-  send,
-  isRequesting,
+  onRequest,
   confirmOpen,
   setConfirmOpen,
-}: {
-  consequence?: string;
-  /** Rejects when the request was not sent. */
-  send: () => Promise<void>;
-  isRequesting: boolean;
+}: RequestTarget & {
   confirmOpen: boolean;
   setConfirmOpen: (open: boolean) => void;
 }) {
   const { t } = useTranslation("approvals");
+  const requestApproval = useRequestApproval();
+  const [isOverrideRequesting, setIsOverrideRequesting] = useState(false);
+  const isRequesting = requestApproval.isPending || isOverrideRequesting;
+
+  /** Rejects when the request was not sent. */
+  const send = async () => {
+    if (onRequest) {
+      setIsOverrideRequesting(true);
+      try {
+        await onRequest();
+      } finally {
+        setIsOverrideRequesting(false);
+      }
+    } else {
+      await requestApproval.mutateAsync({ targetType, targetId });
+    }
+    toast.success(t("request.requested"));
+  };
   const sendUnasked = () =>
     send().catch((err: unknown) =>
       toast.error(extractApiError(err, t("request.requestFailed"))),
@@ -164,18 +187,10 @@ function RequestApprovalButton({
  * configured" blocks: `undefined` (loading, error) leaves it to the API.
  */
 function RequestAffordance({
-  targetType,
   canRequest,
-  consequence,
-  send,
-  isRequesting,
-}: {
-  targetType: string;
-  canRequest: boolean;
-  consequence?: string;
-  send: () => Promise<void>;
-  isRequesting: boolean;
-}) {
+  ...target
+}: RequestTarget & { canRequest: boolean }) {
+  const { targetType, consequence } = target;
   const workflowConfigured = useIsWorkflowConfigured(targetType);
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Without the right there is neither button nor notice: a warning about a
@@ -191,9 +206,7 @@ function RequestAffordance({
   }
   return (
     <RequestApprovalButton
-      consequence={consequence}
-      send={send}
-      isRequesting={isRequesting}
+      {...target}
       confirmOpen={confirmOpen}
       setConfirmOpen={setConfirmOpen}
     />
@@ -330,34 +343,16 @@ export function ApprovalActions({
 }: ApprovalActionsProps) {
   const { t } = useTranslation("approvals");
 
-  const requestApproval = useRequestApproval();
   // The right the endpoint checks: approvals, or the target module for its proxy.
   const canRequest = useCanWrite(requestModule ?? "approvals");
 
-  const [isOverrideRequesting, setIsOverrideRequesting] = useState(false);
-
-  const sendRequest = async () => {
-    if (onRequest) {
-      setIsOverrideRequesting(true);
-      try {
-        await onRequest();
-      } finally {
-        setIsOverrideRequesting(false);
-      }
-    } else {
-      await requestApproval.mutateAsync({ targetType, targetId });
-    }
-    toast.success(t("request.requested"));
-  };
-
-  const isRequesting = requestApproval.isPending || isOverrideRequesting;
   const requestAffordance = (
     <RequestAffordance
       targetType={targetType}
+      targetId={targetId}
       canRequest={canRequest}
       consequence={requestConsequence}
-      send={sendRequest}
-      isRequesting={isRequesting}
+      onRequest={onRequest}
     />
   );
 
