@@ -153,6 +153,10 @@ test.describe("Maker — the batches of a run", () => {
     });
     const picker = dialog.getByTestId("maker-ingredient-batches");
     await expect(picker).toBeVisible({ timeout: 15000 });
+    // The amount that leaves stock is on screen before anyone scrolls.
+    await expect(
+      dialog.getByTestId(`maker-used-${syrupId}`),
+    ).toBeInViewport({ ratio: 1 });
     const select = dialog.getByTestId(`maker-batch-select-${syrupId}`);
     // Left alone, the run takes the default draw: nothing is chosen yet.
     await expect(select).toHaveValue("");

@@ -4906,6 +4906,11 @@ export interface paths {
          *     with the shortage list when ingredients are insufficient, and 422
          *     ``empty_bom`` when the recipe lists none: such a run would produce the
          *     output against zero consumption.
+         *
+         *     With ``allow_shortfall`` a shortage does not refuse the run: what the
+         *     records hold is consumed, the rest is the line's ``shortfall_qty``. 422
+         *     ``insufficient_stock`` then only for a line whose measure cannot be compared
+         *     with its stock.
          */
         post: operations["complete_production_order_api_v1_maker_production_orders__order_id__complete_post"];
         delete?: never;
@@ -30705,12 +30710,16 @@ export interface components {
          *     refused, and more than planned is accepted only with the organization's
          *     ``allow_overproduction``. ``used`` is what ingredients really used where it
          *     differs from what the run takes; the chosen batches add up to it.
+         *     ``allow_shortfall`` records a run that was already made: it takes what the
+         *     records hold and the rest is the line's ``shortfall_qty``.
          */
         ProductionOrderComplete: {
             /** Used */
             used?: components["schemas"]["UsedIngredient"][];
             /** Confirm Difference */
             confirm_difference?: boolean;
+            /** Allow Shortfall */
+            allow_shortfall?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
             /** Made On */

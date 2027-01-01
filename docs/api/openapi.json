@@ -17780,7 +17780,7 @@
           "maker"
         ],
         "summary": "Complete Production Order",
-        "description": "Complete a DRAFT order: consume inputs, produce output, record costs.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Returns 422\nwith the shortage list when ingredients are insufficient, and 422\n``empty_bom`` when the recipe lists none: such a run would produce the\noutput against zero consumption.",
+        "description": "Complete a DRAFT order: consume inputs, produce output, record costs.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Returns 422\nwith the shortage list when ingredients are insufficient, and 422\n``empty_bom`` when the recipe lists none: such a run would produce the\noutput against zero consumption.\n\nWith ``allow_shortfall`` a shortage does not refuse the run: what the\nrecords hold is consumed, the rest is the line's ``shortfall_qty``. 422\n``insufficient_stock`` then only for a line whose measure cannot be compared\nwith its stock.",
         "operationId": "complete_production_order_api_v1_maker_production_orders__order_id__complete_post",
         "security": [
           {
@@ -17810,6 +17810,7 @@
                 "default": {
                   "used": [],
                   "confirm_difference": false,
+                  "allow_shortfall": false,
                   "ingredient_lots": []
                 }
               }
@@ -101853,6 +101854,11 @@
             "title": "Confirm Difference",
             "default": false
           },
+          "allow_shortfall": {
+            "type": "boolean",
+            "title": "Allow Shortfall",
+            "default": false
+          },
           "actual_qty": {
             "anyOf": [
               {
@@ -101915,7 +101921,7 @@
         },
         "type": "object",
         "title": "ProductionOrderComplete",
-        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Zero is\nrefused, and more than planned is accepted only with the organization's\n``allow_overproduction``. ``used`` is what ingredients really used where it\ndiffers from what the run takes; the chosen batches add up to it."
+        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Zero is\nrefused, and more than planned is accepted only with the organization's\n``allow_overproduction``. ``used`` is what ingredients really used where it\ndiffers from what the run takes; the chosen batches add up to it.\n``allow_shortfall`` records a run that was already made: it takes what the\nrecords hold and the rest is the line's ``shortfall_qty``."
       },
       "ProductionOrderCreate": {
         "properties": {

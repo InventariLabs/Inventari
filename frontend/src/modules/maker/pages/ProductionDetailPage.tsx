@@ -35,7 +35,6 @@ import {
 import { ProductionIngredientsTable } from "@/modules/maker/components/ProductionIngredientsTable";
 import { RunCoverageCard } from "@/modules/maker/components/RunCoverageCard";
 import { OrderStockMoves } from "@/modules/maker/components/OrderStockMoves";
-import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { ShortageModal } from "@/modules/maker/components/ShortageModal";
 import { CompleteRunDialog } from "@/modules/maker/components/CompleteRunDialog";
 import { OutputBatchCard } from "@/modules/maker/components/OutputBatchCard";
@@ -198,7 +197,6 @@ export default function ProductionDetailPage() {
     setShowConfirm: setShowCompleteConfirm,
     shortages: completeShortages,
     setShortages: setCompleteShortages,
-    shortAtCreate,
   } = completeRun;
 
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -369,19 +367,7 @@ export default function ProductionDetailPage() {
         variant="danger"
         shortages={completeShortages ?? []}
         canConfirm={false}
-        title={t("availability.completeShortage")}
-        // One refusal, two facts: the run was short when created (the order
-        // recorded it), or the stock has moved since. Each has its own
-        // sentence, or readers look for a theft that never happened. It also
-        // says why a batch recorded as already made meets the same shortage.
-        hint={[
-          shortAtCreate
-            ? t("availability.completeShortageHintNever")
-            : t("availability.completeShortageHint"),
-          t("availability.completeNeedsStock"),
-        ].join(" ")}
         onCancel={() => setCompleteShortages(null)}
-        action={<OrderMissingButton scope={{ order_id: order.id }} />}
       />
 
       <ConfirmDialog

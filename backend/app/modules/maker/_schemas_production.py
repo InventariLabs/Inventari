@@ -381,8 +381,11 @@ class ProductionOrderComplete(UsedAtClosing):
     refused, and more than planned is accepted only with the organization's
     ``allow_overproduction``. ``used`` is what ingredients really used where it
     differs from what the run takes; the chosen batches add up to it.
+    ``allow_shortfall`` records a run that was already made: it takes what the
+    records hold and the rest is the line's ``shortfall_qty``.
     """
 
+    allow_shortfall: bool = False
     actual_qty: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=3)
     #: The day the goods were made; the organization's today when omitted,
     #: never the planned day.

@@ -626,6 +626,11 @@ async def complete_production_order(
     with the shortage list when ingredients are insufficient, and 422
     ``empty_bom`` when the recipe lists none: such a run would produce the
     output against zero consumption.
+
+    With ``allow_shortfall`` a shortage does not refuse the run: what the
+    records hold is consumed, the rest is the line's ``shortfall_qty``. 422
+    ``insufficient_stock`` then only for a line whose measure cannot be compared
+    with its stock.
     """
     try:
         order = await production_service.complete_production(
@@ -634,6 +639,7 @@ async def complete_production_order(
             order_id,
             current_user,
             actual_qty=data.actual_qty,
+            record_shortfall=data.allow_shortfall,
             best_before=data.best_before,
             ingredient_lots=data.ingredient_lots,
             made_on=data.made_on,
@@ -644,6 +650,11 @@ async def complete_production_order(
         raise _shortage_refusal(
             'insufficient_stock',
             exc,
+            message_key=(
+                'production_ingredient_unmeasurable'
+                if data.allow_shortfall
+                else 'production_short_of_stock'
+            ),
             # Lets the dialog tell "never enough" from "ran out since the draft
             # was created".
             short_at_create=exc.short_at_create,

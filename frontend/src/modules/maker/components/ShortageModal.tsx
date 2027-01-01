@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useMediaQuery } from "@/module-sdk";
@@ -12,13 +11,8 @@ interface ShortageModalProps {
   shortages: ShortageEntry[];
   /** True shows a confirm button (WARN flow), false only close (BLOCK). */
   canConfirm: boolean;
-  /** Overrides for the default title/hint (e.g. complete-time shortage). */
-  title?: string;
-  hint?: string;
   onConfirm?: () => void;
   onCancel: () => void;
-  /** A way out offered under the list (ordering what is missing). */
-  action?: ReactNode;
 }
 
 export function ShortageModal({
@@ -26,11 +20,8 @@ export function ShortageModal({
   variant,
   shortages,
   canConfirm,
-  title,
-  hint,
   onConfirm,
   onCancel,
-  action,
 }: ShortageModalProps) {
   const { t } = useTranslation("maker");
   // On a phone four columns would push the missing amount behind a sideways
@@ -53,18 +44,16 @@ export function ShortageModal({
       title={
         unitMismatchOnly
           ? t("availability.unitMismatchTitle")
-          : (title ??
-            (variant === "danger"
-              ? t("availability.blocked")
-              : t("availability.warnTitle")))
+          : variant === "danger"
+            ? t("availability.blocked")
+            : t("availability.warnTitle")
       }
       message={
         unitMismatchOnly
           ? t("availability.unitMismatchHint")
-          : (hint ??
-            (variant === "danger"
-              ? t("availability.blockedHint")
-              : t("availability.warnHint")))
+          : variant === "danger"
+            ? t("availability.blockedHint")
+            : t("availability.warnHint")
       }
       confirmLabel={t("availability.warnConfirm")}
       cancelLabel={t("create.cancel", { defaultValue: "Cancel" })}
@@ -201,7 +190,6 @@ export function ShortageModal({
           </div>
         )}
       </div>
-      {action}
     </ConfirmDialog>
   );
 }

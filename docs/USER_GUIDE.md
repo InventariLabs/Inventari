@@ -2515,7 +2515,8 @@ shows all planned batches together.
 
 Recording a planned batch as finished (**Already made** on its page) takes the
 materials off the shelves and puts the product into stock at the target
-location. It asks **How much came out**, and the batch is not finished until
+location. A shortage does not stop it, because the batch exists already: what is
+there is taken and the rest is recorded as missing. It asks **How much came out**, and the batch is not finished until
 you say. Unless the batch was sized by what goes in, a quantity above the plan
 is refused when **Allow overproduction** is off in the Production settings.
 Under **Ingredients used** every ingredient is filled in with what the batch

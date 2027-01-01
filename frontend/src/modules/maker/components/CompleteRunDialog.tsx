@@ -98,9 +98,11 @@ export function CompleteRunDialog({
       {bomIsEmpty && (
         <EmptyBomNotice recipeId={order.recipe_id} className="mt-2" />
       )}
-      {/* The run's fields scroll between the title and the buttons. What the
+      {/* The run's fields scroll between the title and the buttons. A wide
+          dialog's title and buttons keep their height, so a tall screen there
+          gives the fields the rest; a narrow one's text runs longer. What the
           confirm button waits for stays beside it, or it would be out of view. */}
-      <div className="flex max-h-[55vh] flex-col gap-4 py-2">
+      <div className="flex max-h-[55dvh] flex-col gap-4 py-2 sm:max-h-[max(55dvh,calc(100dvh-20rem))]">
         <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
           <div className="space-y-2">
             <Input
@@ -125,6 +127,9 @@ export function CompleteRunDialog({
             </p>
             {overproduction.notice}
           </div>
+          {/* Second, so what leaves stock is seen before the fields that
+              already have their value. */}
+          <UsedIngredientsFields used={run.used} confirmationElsewhere />
           <DateInput
             label={t("detail.completeConfirm.madeOnLabel")}
             value={run.madeOn}
@@ -147,7 +152,6 @@ export function CompleteRunDialog({
             min={run.madeOn || undefined}
             shelfLifeDays={order.shelf_life_days}
           />
-          <UsedIngredientsFields used={run.used} confirmationElsewhere />
           <IngredientBatchPicker choice={run.batches} />
         </div>
         {heldBatch && (
