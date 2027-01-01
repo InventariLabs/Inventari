@@ -226,13 +226,13 @@ export function ApprovalRoute({
                   className={cn(
                     "text-sm",
                     node.state === "current" ? "font-semibold" : "font-medium",
-                    node.state === "upcoming" ? "text-on-muted" : "text-on",
+                    node.state === "upcoming" ? "text-on-secondary" : "text-on",
                   )}
                 >
                   {node.title}
                 </p>
                 {node.detail && (
-                  <p className="text-xs text-on-muted">{node.detail}</p>
+                  <p className="text-xs text-on-secondary">{node.detail}</p>
                 )}
                 {node.note && (
                   <p className="mt-1 text-xs text-on-secondary">{node.note}</p>
