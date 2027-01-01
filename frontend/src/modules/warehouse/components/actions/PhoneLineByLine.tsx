@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -321,9 +322,10 @@ export function PhoneLineByLine({
       const field = fieldRef.current;
       if (scannedCode(typed) !== code || !field || field.value) return false;
       sent.current = "";
-      setQuery(typed);
+      // At once: a key pressed between the two would join the old text.
+      flushSync(() => setQuery(typed));
+      field.select();
       void search(typed);
-      requestAnimationFrame(() => field.select());
       return true;
     },
   });

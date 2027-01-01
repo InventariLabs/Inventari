@@ -710,12 +710,11 @@ describe("PhoneLineByLine", () => {
     const { user, field } = await enter("rice");
 
     await waitFor(() => expect(field).toHaveValue("rice"));
+    // It comes back selected, not a moment later: the next code replaces it.
+    const { selectionStart, selectionEnd } = field as HTMLInputElement;
+    expect([selectionStart, selectionEnd]).toEqual([0, 4]);
     expect(await screen.findByText("in Shelf B")).toBeInTheDocument();
     expect(toast).not.toHaveBeenCalled();
-    // The kept text is selected: the next code replaces it, not extends it.
-    await waitFor(() =>
-      expect((field as HTMLInputElement).selectionEnd).toBe(4),
-    );
     await user.keyboard("5901234123457");
     expect(field).toHaveValue("5901234123457");
   });
