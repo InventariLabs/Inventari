@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { SearchElsewhere } from "./SearchElsewhere";
 import type { LineItemProduct, LineItemSearchScope } from "./types";
 import { formatDate, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -44,6 +45,11 @@ interface LineItemSearchDropdownProps {
    * would clip an inline `absolute` list. Without it the list is inline.
    */
   anchorId?: string;
+  /**
+   * The message the anchor holds. It changes the anchor's height, so the list
+   * is placed again clear of it.
+   */
+  anchorError?: string;
   /**
    * Called when a scroll moves the input while the portal list is open: the
    * parent should close it, because the fixed list cannot follow.
@@ -158,6 +164,7 @@ export function LineItemSearchDropdown({
   offersBesideMatches,
   onSelect,
   anchorId,
+  anchorError,
   onRequestClose,
   listboxId,
   optionId,
@@ -205,7 +212,7 @@ export function LineItemSearchDropdown({
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [showDropdown, results.length, offersBesideMatches, anchor]);
+  }, [showDropdown, results.length, offersBesideMatches, anchor, anchorError]);
 
   // A fixed list must not stay behind when a scroll carries its input away. It
   // closes only if the scrolled element holds the input and the input really
@@ -373,36 +380,13 @@ export function LineItemSearchDropdown({
       <CreateOffer {...offer} />
       {scope && elsewhere.length > 0 && (
         <div className="border-t border-border px-3 py-2">
-          {/* Information, not options: a line for a product the source location
-              does not hold could not be carried out. */}
-          <ul className="space-y-1 text-sm text-on">
-            {elsewhere.map((product, idx) => (
-              <li
-                key={product.item_id ?? product.product_template_id ?? idx}
-                className="truncate"
-              >
-                <span className="font-medium">{product.name}</span>
-                {product.location_name && (
-                  <span className="text-on-secondary">
-                    {" — "}
-                    <span>{scope.elsewhereLabel(product.location_name)}</span>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="mt-1"
-            onClick={() => {
+          <SearchElsewhere
+            scope={scope}
+            onChange={() => {
               scope.onChange();
               onRequestClose?.();
             }}
-          >
-            {scope.changeLabel}
-          </Button>
+          />
         </div>
       )}
     </>

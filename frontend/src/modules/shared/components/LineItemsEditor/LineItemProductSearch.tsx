@@ -29,10 +29,12 @@ export function LineItemProductSearch({
 }) {
   const optionId = (optionIndex: number) =>
     `${ids.listboxId}-option-${optionIndex}`;
+  const fieldBoxId = `${ids.nameFieldId}-box`;
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div className="relative min-w-0 flex-1">
+      {/* The list hangs under the whole field, so its message stays in sight. */}
+      <div id={fieldBoxId} className="relative min-w-0 flex-1">
         {(line.sku || line.barcode) && (
           <div className="absolute -top-[22px] right-2 z-10 flex items-center gap-1.5">
             <span className="rounded border border-border bg-surface-raised px-1 py-px text-[10px] font-mono font-bold text-on-secondary tracking-tight">
@@ -76,7 +78,8 @@ export function LineItemProductSearch({
             expiryLabel={labels.expiryLabel}
             storageLabel={labels.storageLabel}
             addedLabel={labels.addedLabel}
-            anchorId={ids.nameFieldId}
+            anchorId={fieldBoxId}
+            anchorError={error}
             listboxId={ids.listboxId}
             optionId={optionId}
           />

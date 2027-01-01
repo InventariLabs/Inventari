@@ -1,5 +1,5 @@
 import { Suspense, useEffect, type RefObject } from "react";
-import { lazyPart } from "@/module-sdk";
+import { lazyPart, useLocationsById } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShared";
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
@@ -21,6 +21,8 @@ interface ActionLinesProps {
   phone: boolean;
   /** A picked record starts at all it holds (a move) rather than at one. */
   wholeRecord?: boolean;
+  /** The screen's source field, which a search that found nothing opens. */
+  sourceFieldId: string;
   /** A location label scanned where a product was expected. */
   onLocationScanned?: (locationId: string, name: string) => void;
   /**
@@ -49,6 +51,7 @@ export function ActionLines({
   draft,
   phone,
   wholeRecord = false,
+  sourceFieldId,
   onLocationScanned,
   extendedAs,
   entry,
@@ -56,6 +59,9 @@ export function ActionLines({
   const { t } = useTranslation("warehouse");
   const { workspace } = draft;
   const { removeBlankLines } = workspace;
+  const { byId: sourcePlace } = useLocationsById([workspace.sourceLocationId]);
+  const sourceName = sourcePlace.get(workspace.sourceLocationId)?.name;
+  const changeSource = () => document.getElementById(sourceFieldId)?.click();
   // Blank rows added on a wider screen have no place in the phone's list.
   useEffect(() => {
     if (phone) removeBlankLines();
@@ -65,6 +71,8 @@ export function ActionLines({
       <Suspense fallback={null}>
         <DesktopActionLines
           draft={draft}
+          sourceName={sourceName}
+          onChangeSource={changeSource}
           onLocationScanned={onLocationScanned}
           renderLineExtra={extendedAs ? lineExtras(draft) : undefined}
           wholeRecord={wholeRecord}
@@ -76,6 +84,8 @@ export function ActionLines({
       entry={entry}
       lines={listedLines(workspace.lines)}
       stockLocationId={workspace.sourceLocationId || null}
+      stockLocationName={sourceName}
+      onChangeSource={changeSource}
       partnerId={workspace.partnerId}
       merge={workspace.splitsAcrossRecords}
       writeOff={workspace.docType === "SCRAP"}

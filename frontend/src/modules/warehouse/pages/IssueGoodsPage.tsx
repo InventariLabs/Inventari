@@ -215,6 +215,7 @@ function IssueForm({
           phone={phone}
           entry={entry}
           extendedAs="issue"
+          sourceFieldId="issue-source"
           onLocationScanned={(id, name) => {
             workspace.setSourceLocationId(id);
             toast.success(

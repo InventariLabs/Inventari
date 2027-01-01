@@ -1,4 +1,4 @@
-import { createRef, type ReactNode } from "react";
+import { createRef, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -10,6 +10,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
@@ -74,13 +76,16 @@ function renderEntry(
   onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
   onChangeQuantity: (key: string, quantity: number) => void = vi.fn(),
   merge = false,
+  place: Partial<ComponentProps<typeof PhoneLineByLine>> = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   // What the screen's pinned bar holds on to.
   const entry = createRef<LineEntryHandle>();
-  render(
+  const entryOn = (
+    changed: Partial<ComponentProps<typeof PhoneLineByLine>>,
+  ) => (
     <PhoneLineByLine
       entry={entry}
       lines={lines}
@@ -92,16 +97,57 @@ function renderEntry(
       onAdd={onAdd}
       onRemove={vi.fn()}
       onChangeQuantity={onChangeQuantity}
-    />,
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>{children}</BrowserRouter>
-        </QueryClientProvider>
-      ),
-    },
+      {...changed}
+    />
   );
-  return { onAdd, entry };
+  const view = render(entryOn(place), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>{children}</BrowserRouter>
+      </QueryClientProvider>
+    ),
+  });
+  return {
+    onAdd,
+    entry,
+    moveTo: (changed: Partial<ComponentProps<typeof PhoneLineByLine>>) =>
+      view.rerender(entryOn(changed)),
+  };
+}
+
+/** Rice stands on Shelf B and nowhere else. */
+function riceOnShelfB() {
+  server.use(
+    http.get("/api/v1/warehouse/product-search", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const place = params.get("location_id");
+      return HttpResponse.json(
+        params.get("reserved") || place === "shelf-a"
+          ? []
+          : [{ item_id: "item-9", name: "Rice", location_name: "Shelf B" }],
+      );
+    }),
+  );
+}
+
+const ON_SHELF_A = { stockLocationId: "shelf-a", stockLocationName: "Shelf A" };
+
+/** The field's Enter, as a person or a hardware scanner sends it. */
+async function enter(value: string) {
+  const user = userEvent.setup();
+  const field = screen.getByRole("textbox", { name: "Scan or type a name" });
+  await user.type(field, `${value}{Enter}`);
+  return { user, field };
+}
+
+function noSuchCode() {
+  scan.mockRejectedValue({
+    isAxiosError: true,
+    response: {
+      status: 404,
+      data: { detail: { code: "SCAN_UNRECOGNIZED" } },
+    },
+  });
 }
 
 describe("PhoneLineByLine", () => {
@@ -605,5 +651,83 @@ describe("PhoneLineByLine", () => {
         meta_data: { warehouse: { merged_stock_row: true } },
       }),
     );
+  });
+
+  it("says the search covers the chosen place and where else the product stands", async () => {
+    riceOnShelfB();
+    const onChangeSource = vi.fn();
+    renderEntry([], vi.fn(), vi.fn(), false, {
+      ...ON_SHELF_A,
+      onChangeSource,
+    });
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "rice" },
+    });
+
+    expect(await screen.findByText("No items found")).toBeInTheDocument();
+    expect(screen.getByText("Products in Shelf A")).toBeInTheDocument();
+    expect(screen.getByText("in Shelf B")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change source location" }),
+    );
+    expect(onChangeSource).toHaveBeenCalledOnce();
+  });
+
+  it("asks the typed name again when another place is chosen", async () => {
+    riceOnShelfB();
+    const onChangeSource = vi.fn();
+    const { moveTo } = renderEntry([], vi.fn(), vi.fn(), false, {
+      ...ON_SHELF_A,
+      onChangeSource,
+    });
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "rice" },
+    });
+    await screen.findByText("No items found");
+
+    moveTo({
+      stockLocationId: "shelf-b",
+      stockLocationName: "Shelf B",
+      onChangeSource,
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /Rice/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No items found")).not.toBeInTheDocument();
+  });
+
+  it("keeps a typed name that Enter finds no code for, and calls it no code", async () => {
+    riceOnShelfB();
+    noSuchCode();
+    vi.mocked(toast).mockClear();
+    renderEntry([], vi.fn(), vi.fn(), false, {
+      ...ON_SHELF_A,
+      onChangeSource: vi.fn(),
+    });
+
+    const { user, field } = await enter("rice");
+
+    await waitFor(() => expect(field).toHaveValue("rice"));
+    expect(await screen.findByText("in Shelf B")).toBeInTheDocument();
+    expect(toast).not.toHaveBeenCalled();
+    // The kept text is selected: the next code replaces it, not extends it.
+    await waitFor(() =>
+      expect((field as HTMLInputElement).selectionEnd).toBe(4),
+    );
+    await user.keyboard("5901234123457");
+    expect(field).toHaveValue("5901234123457");
+  });
+
+  it("still calls a code the camera reads unknown", async () => {
+    noSuchCode();
+    vi.mocked(toast).mockClear();
+    renderEntry();
+
+    act(() => camera.onCode("999000"));
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Unknown code"));
+    expect(screen.getByLabelText("Scan or type a name")).toHaveValue("");
   });
 });

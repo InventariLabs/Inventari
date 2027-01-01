@@ -861,3 +861,37 @@ describe("LineItemRow — a search that failed", () => {
     expect(input).toHaveFocus();
   });
 });
+
+describe("LineItemRow — a refused name", () => {
+  it("keeps the suggestion panel clear of the message under the field", () => {
+    // The field's box grows by the message; the input alone does not.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const height = this.querySelector('[role="alert"]') ? 60 : 40;
+        return new DOMRect(0, 100, 300, height);
+      });
+    const props = makeProps();
+    const line = makeLine({ sku: undefined, barcode: undefined });
+    const { rerender } = render(<LineItemRow {...props} line={line} />);
+    fireEvent.focus(screen.getByRole("combobox"));
+    const panelTop = () =>
+      Number.parseFloat(
+        document.querySelector<HTMLElement>("[data-line-item-dropdown]")!.style
+          .top,
+      );
+    expect(panelTop()).toBeLessThan(160);
+
+    // A refused press puts the message under a panel that is already open.
+    rerender(
+      <LineItemRow
+        {...props}
+        line={line}
+        error={{ name: "Pick from stock" }}
+      />,
+    );
+
+    expect(panelTop()).toBeGreaterThanOrEqual(160);
+    rect.mockRestore();
+  });
+});

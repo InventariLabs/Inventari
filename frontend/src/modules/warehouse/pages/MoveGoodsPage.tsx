@@ -169,6 +169,7 @@ function MoveForm({
           {t("move.linesTitle")}
         </h2>
         <ActionLines
+          sourceFieldId="move-source"
           draft={draft}
           phone={phone}
           entry={entry}
