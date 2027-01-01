@@ -639,7 +639,7 @@ ERRORS_PT: ErrorMessages = {
     'rental_return_not_picked_up': 'Só se devolve uma reserva entregue',
     'rental_return_needs_every_unit': 'A devolução inclui todos os equipamentos da reserva',
     'rental_extend_not_active': 'Só se prolonga uma reserva ativa',
-    'rental_extend_not_later': 'A nova devolução é posterior à atual',
+    'rental_extend_not_later': 'A nova devolução tem de ser posterior à atual',
     'rental_move_needs_same_model': 'Uma reserva só se move para um equipamento do mesmo modelo',
     'rental_move_target_taken': 'O equipamento escolhido não está livre para essa reserva',
     'rental_block_not_found': 'Bloqueio de serviço não encontrado',

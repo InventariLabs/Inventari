@@ -780,7 +780,7 @@ ERRORS_FR: ErrorMessages = {
     'rental_return_not_picked_up': 'Seule une réservation remise peut être retournée',
     'rental_return_needs_every_unit': 'Le retour liste chaque bien de la réservation',
     'rental_extend_not_active': 'Seule une réservation active peut être prolongée',
-    'rental_extend_not_later': 'Le nouveau retour est plus tard que l’actuel',
+    'rental_extend_not_later': 'Le nouveau retour doit être postérieur à l’actuel',
     'rental_move_needs_same_model': 'Une réservation ne se déplace que vers un bien du même modèle',
     'rental_move_target_taken': 'Le bien choisi n’est pas libre pour cette réservation',
     'rental_block_not_found': 'Blocage de service introuvable',

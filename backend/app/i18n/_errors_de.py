@@ -784,7 +784,7 @@ ERRORS_DE: ErrorMessages = {
     'rental_return_not_picked_up': 'Nur eine ausgegebene Buchung kann zurückgenommen werden',
     'rental_return_needs_every_unit': 'Die Rückgabe nennt jedes Gerät der Buchung',
     'rental_extend_not_active': 'Nur eine reservierte oder ausgegebene Buchung kann verlängert werden',
-    'rental_extend_not_later': 'Die neue Rückgabe liegt später als die aktuelle',
+    'rental_extend_not_later': 'Die neue Rückgabe muss nach der aktuellen liegen',
     'rental_move_needs_same_model': 'Eine Buchung wechselt nur auf ein Gerät desselben Modells',
     'rental_move_target_taken': 'Das gewählte Gerät ist für diese Buchung nicht frei',
     'rental_block_not_found': 'Servicesperre nicht gefunden',
