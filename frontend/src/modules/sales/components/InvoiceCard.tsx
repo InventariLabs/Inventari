@@ -116,7 +116,7 @@ function RecordRow({
   const onPhone = useRecordOnPhone();
   const money = useMoney();
   const reopen = useReopenRecord();
-  const csv = useDownloadCsv(fileName(record, "csv"));
+  const downloadCsv = useDownloadCsv(fileName(record, "csv"));
   const [copied, setCopied] = useState(false);
   const [dialog, setDialog] = useState<"number" | "reopen" | null>(null);
   const data = record.record;
@@ -165,7 +165,7 @@ function RecordRow({
       </Button>
       <Button
         variant="outline"
-        onClick={() => csv.mutate(() => salesApi.recordCsv(record.id))}
+        onClick={() => downloadCsv(() => salesApi.recordCsv(record.id))}
       >
         {t("invoice.csv")}
       </Button>

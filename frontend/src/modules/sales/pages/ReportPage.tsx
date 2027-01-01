@@ -39,7 +39,7 @@ export default function ReportPage() {
   const [choice, setChoice] = useState(months[0].value);
   const period = useMemo(() => periodOf(choice, today), [choice, today]);
   const report = useReport(period);
-  const { mutate: downloadCsv } = useDownloadCsv(
+  const downloadCsv = useDownloadCsv(
     `sales-${period.date_from}-${period.date_to}.csv`,
   );
 

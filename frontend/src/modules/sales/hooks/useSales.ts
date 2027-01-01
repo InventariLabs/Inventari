@@ -1,5 +1,7 @@
+import { useCallback } from "react";
 import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import {
   downloadBlob,
@@ -214,14 +216,21 @@ export function useDownloadConfirmation() {
   );
 }
 
-/** Saves a CSV the server writes; a refusal names the file that did not come. */
+/**
+ * Saves a CSV the server writes; a failure names the file that did not come.
+ * Not a mutation: it only reads, so an account that may not write has it too.
+ */
 export function useDownloadCsv(filename: string) {
   const { t } = useTranslation("sales");
-  return useAppMutation(
-    async (read: () => Promise<Blob>) => downloadBlob(await read(), filename),
-    // Nothing is changed: no list goes stale.
-    () => {},
-    { errorFallback: t("downloadFailed", { filename }) },
+  return useCallback(
+    async (read: () => Promise<Blob>) => {
+      try {
+        downloadBlob(await read(), filename);
+      } catch {
+        toast.error(t("downloadFailed", { filename }));
+      }
+    },
+    [t, filename],
   );
 }
 
