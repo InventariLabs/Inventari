@@ -16,6 +16,7 @@ Each test reads a freshly seeded and dressed organization.
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Generator
 
 import pytest
@@ -105,11 +106,17 @@ class TestDocumentNumbersFollowTheirDates:
         self, db_session: Session, sandbox
     ) -> None:
         org_id, _visitor_id = sandbox
-        receipts = sorted(
-            doc.number for doc in _documents(db_session, org_id) if doc.type == 'IN'
-        )
-        sequence = [int(number.rsplit('/', 1)[1]) for number in receipts]
-        assert sequence == list(range(1, len(sequence) + 1))
+        # The count starts again with each year, and a demo seeded in January
+        # reaches back into the year before.
+        sequences: dict[str, list[int]] = defaultdict(list)
+        for doc in _documents(db_session, org_id):
+            if doc.type == 'IN':
+                prefix, _, sequence = doc.number.rpartition('/')
+                sequences[prefix].append(int(sequence))
+
+        assert sequences
+        for prefix, numbers in sequences.items():
+            assert sorted(numbers) == list(range(1, len(numbers) + 1)), prefix
 
 
 class TestEntriesAreNotAllStampedAtTheSameMinute:

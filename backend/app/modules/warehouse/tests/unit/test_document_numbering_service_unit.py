@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
+import time_machine
 from sqlalchemy.dialects.postgresql import Insert
 
 from app.modules.warehouse.document_numbering_service import (
@@ -148,6 +149,11 @@ def _make_profile(format_str: str, padding: int) -> MagicMock:
 
 @pytest.mark.unit
 class TestGenerateNumber:
+    @pytest.fixture(autouse=True)
+    def _a_day_in_2026(self, frozen_clock: time_machine.Traveller) -> None:
+        """The numbers below are written out with their year."""
+        frozen_clock.move_to(datetime(2026, 6, 15, 12, tzinfo=UTC))
+
     @pytest.mark.asyncio
     async def test_first_document_starts_at_1(self) -> None:
         db = MagicMock()
