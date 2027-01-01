@@ -1,7 +1,11 @@
 /** What the contrast rule reads the palettes from and how it reports a text. */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { contrastFaults, lightPalettes } from "./screen-contrast.mjs";
+import {
+  contrastFaults,
+  lightPalettes,
+  measureContrast,
+} from "./screen-contrast.mjs";
 import { faultKey } from "./screen-layout.mjs";
 
 const finding = (palette, over = {}) => ({
@@ -73,5 +77,65 @@ describe("contrastFaults", () => {
         finding("warehouse", { element: 'a "More"' }),
       ]),
     ).toHaveLength(2);
+  });
+});
+
+describe("measureContrast", () => {
+  const { scrollTo, scrollIntoView } = Element.prototype;
+
+  afterEach(() => {
+    Object.assign(Element.prototype, { scrollTo, scrollIntoView });
+    delete window.axe;
+    document.body.innerHTML = "";
+  });
+
+  /**
+   * A name in a track scrolled sideways, which axe cannot decide until the
+   * track is at its start.
+   */
+  const scrolledTrack = (style) => {
+    document.body.innerHTML = `<div><div style="${style}">Drill</div></div>`;
+    const track = document.body.firstElementChild;
+    const name = track.firstElementChild;
+    Object.defineProperty(track, "scrollLeft", {
+      writable: true,
+      value: 300,
+    });
+    Element.prototype.scrollIntoView = () => {};
+    Element.prototype.scrollTo = function ({ left }) {
+      if (this === track) track.scrollLeft = left;
+    };
+    const undecided = {
+      element: name,
+      none: [],
+      any: [{ data: { messageKey: "elmPartiallyObscuring" } }],
+    };
+    window.axe = {
+      _audit: { checks: { "color-contrast": { options: {} } } },
+      configure: () => {},
+      run: async () => ({
+        violations: [],
+        incomplete:
+          track.scrollLeft === 0 ? [] : [{ nodes: [{ ...undecided }] }],
+      }),
+    };
+    return track;
+  };
+  const page = { evaluate: async (run, argument) => run(argument) };
+  const palettes = [["warehouse", {}]];
+
+  it("reads a text on a column that stays put with its track at the start", async () => {
+    const track = scrolledTrack("position: sticky; left: 0px");
+
+    expect(await measureContrast(page, palettes)).toEqual([]);
+    expect(track.scrollLeft).toBe(300);
+  });
+
+  it("leaves a text that would scroll away with its track undecided", async () => {
+    scrolledTrack("");
+
+    const faults = await measureContrast(page, palettes);
+
+    expect(faults.map(({ kind }) => kind)).toEqual(["unmeasured"]);
   });
 });
