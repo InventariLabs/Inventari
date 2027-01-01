@@ -164,7 +164,9 @@ export function StorageDetailPane({
   };
 
   const canOrganize = canWriteStorage && !isVirtual;
+  const canAddProduct = canWriteItems && !isArchived && !isVirtual;
   const addProductPath = `/inventory/items/add?location_id=${storage.id}`;
+  const addProduct = () => onLeave(() => navigate(addProductPath));
   const actions: PageAction[] = [
     canOrganize && {
       id: "add-inside",
@@ -172,16 +174,12 @@ export function StorageDetailPane({
       icon: <Plus size={16} />,
       onSelect: onAddInside,
     },
-    canWriteItems &&
-      !isArchived &&
-      !isVirtual && {
-        id: "add-product",
-        label: t("locations:detail.addProductHere"),
-        icon: <PackagePlus size={16} />,
-        ...exitTo(addProductPath, isPhone, () =>
-          onLeave(() => navigate(addProductPath)),
-        ),
-      },
+    canAddProduct && {
+      id: "add-product",
+      label: t("locations:detail.addProductHere"),
+      icon: <PackagePlus size={16} />,
+      ...exitTo(addProductPath, isPhone, addProduct),
+    },
     // A location without a short code has no label to print.
     Boolean(storage.short_code) && {
       id: "download-label",
@@ -370,10 +368,11 @@ export function StorageDetailPane({
           <StorageContentsTab
             parent={node}
             excludeModuleContexts={excludeModuleContexts}
-            canWrite={canWriteStorage && !isVirtual}
+            canWrite={canOrganize}
             onSelect={onSelect}
             onMove={(ids) => onMove(ids)}
             onShowProducts={() => setTab("products")}
+            onAddProduct={canAddProduct ? addProduct : undefined}
           />
         </TabsContent>
         <TabsContent value="products" className="pt-4">

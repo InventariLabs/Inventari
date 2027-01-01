@@ -304,7 +304,7 @@ export function DocumentFormFields({
           onChange={(e) => onExternalReferenceChange(e.target.value)}
         />
       </div>
-      {docType === "SCRAP" && scrapReason ? (
+      {docType === "SCRAP" && scrapReason && (
         <ReasonCodeField
           testId="scrap-reason"
           label={t("reasons.scrap.label")}
@@ -316,15 +316,29 @@ export function DocumentFormFields({
           onNoteChange={onNotesChange}
           showErrors={errors.reason_code !== undefined}
         />
-      ) : (
-        <Textarea
-          label={t("fields.notes")}
-          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on placeholder:text-on-muted focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
-          rows={3}
-          value={notes}
-          onChange={(e) => onNotesChange(e.target.value)}
-        />
       )}
     </div>
+  );
+}
+
+/**
+ * The free note, kept apart from the fields above so the form can put it under
+ * the lines. A scrap has none: its note goes with the reason.
+ */
+export function DocumentNotesField({
+  docType,
+  notes,
+  onNotesChange,
+}: Pick<DocumentFormFieldsProps, "docType" | "notes" | "onNotesChange">) {
+  const { t } = useTranslation("warehouse");
+  if (docType === "SCRAP") return null;
+  return (
+    <Textarea
+      label={t("fields.notes")}
+      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on placeholder:text-on-muted focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+      rows={3}
+      value={notes}
+      onChange={(e) => onNotesChange(e.target.value)}
+    />
   );
 }

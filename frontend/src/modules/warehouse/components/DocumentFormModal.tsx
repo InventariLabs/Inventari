@@ -23,6 +23,7 @@ import { parseApiValidationErrors } from "@/lib/validationErrors";
 import { useDocumentPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
   DocumentFormFields,
+  DocumentNotesField,
   FIELD_IDS,
 } from "@/modules/warehouse/components/DocumentFormFields";
 import { DocumentFormHeader } from "@/modules/warehouse/components/DocumentFormHeader";
@@ -742,19 +743,14 @@ export default function DocumentFormModal({
             className="flex-1 space-y-3.5 md:space-y-5 overflow-y-auto bg-surface-card p-5"
           >
             <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
-              <div className="mb-4 space-y-1">
-                <p
-                  className={cn(
-                    "text-[10px] font-medium uppercase tracking-widest text-on-muted",
-                    PHONE_FORM_SECTION_TITLE,
-                  )}
-                >
-                  {t("form.documentSectionEyebrow")}
-                </p>
-                <p className="text-sm text-on-secondary">
-                  {t("form.documentSectionHint")}
-                </p>
-              </div>
+              <p
+                className={cn(
+                  "mb-4 text-[10px] font-medium uppercase tracking-widest text-on-muted",
+                  PHONE_FORM_SECTION_TITLE,
+                )}
+              >
+                {t("form.documentSectionEyebrow")}
+              </p>
 
               <DocumentFormFields
                 docType={docType}
@@ -803,7 +799,7 @@ export default function DocumentFormModal({
             </section>
 
             <section className="rounded-2xl border border-border bg-surface-card shadow-sm shadow-primary-100/20 overflow-visible">
-              <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 sm:px-5">
                 <p
                   className={cn(
                     "text-[10px] font-medium uppercase tracking-widest text-on-muted",
@@ -812,22 +808,17 @@ export default function DocumentFormModal({
                 >
                   {t("form.linesSectionEyebrow")}
                 </p>
-                <p className="mt-1 text-sm text-on-secondary">
-                  {t("form.linesSectionHint")}
-                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={lineImport.openImport}
+                >
+                  {t("import.title")}
+                </Button>
               </div>
 
               <div className="p-4 sm:p-5">
-                <div className="mb-3 flex justify-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={lineImport.openImport}
-                  >
-                    {t("import.title")}
-                  </Button>
-                </div>
                 <DocumentLinesEditor
                   lines={lines}
                   {...quickAdd.editorProps}
@@ -873,6 +864,12 @@ export default function DocumentFormModal({
                 {showValueFields && <MissingValueWarning lines={lines} />}
               </div>
             </section>
+
+            <DocumentNotesField
+              docType={docType}
+              notes={notes}
+              onNotesChange={setNotes}
+            />
           </form>
 
           <FormSheetFooter

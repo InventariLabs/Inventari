@@ -510,6 +510,39 @@ describe("DocumentFormModal", () => {
     },
   );
 
+  /** Whether `later` stands below `earlier` in the form. */
+  const follows = (earlier: HTMLElement, later: HTMLElement) =>
+    Boolean(
+      earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+  it("puts the note under the lines, so the goods come first", async () => {
+    await act(async () => {
+      render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
+    });
+
+    expect(
+      follows(
+        screen.getAllByPlaceholderText("Item")[0],
+        screen.getByRole("textbox", { name: "Notes" }),
+      ),
+    ).toBe(true);
+  });
+
+  it("asks for a scrap's reason above the lines, with no second note below", async () => {
+    await act(async () => {
+      render(<DocumentFormModal initialType="SCRAP" onClose={vi.fn()} />);
+    });
+
+    const reason = screen.getByTestId("scrap-reason-code");
+    expect(follows(reason, screen.getAllByPlaceholderText("Item")[0])).toBe(
+      true,
+    );
+    expect(
+      screen.queryByRole("textbox", { name: "Notes" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("submits a receipt payload with selected partner, target, and line", async () => {
     const user = userEvent.setup();
     offerWidget();

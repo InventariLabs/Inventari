@@ -175,4 +175,21 @@ test.describe("Locations — tree and selected location", () => {
       false,
     );
   });
+
+  test("an empty location offers adding a product where it says it is empty", async ({
+    page,
+  }) => {
+    const id = await makeStorage(`Empty Shelf ${uniqueId()}`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/inventory/locations/${id}`);
+
+    await page
+      .getByTestId("empty-state")
+      .getByRole("button", { name: "Add product here" })
+      .click();
+
+    await expect(page).toHaveURL(
+      new RegExp(`/inventory/items/add\\?location_id=${id}`),
+    );
+  });
 });
