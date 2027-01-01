@@ -1,10 +1,19 @@
+import { useState, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@/test/utils";
 import { ImportPastePanel } from "./ImportPastePanel";
 
+/** The panel with its text held by the caller, as the import sheet holds it. */
+function Panel(
+  props: Omit<ComponentProps<typeof ImportPastePanel>, "text" | "onTextChange">,
+) {
+  const [text, setText] = useState("");
+  return <ImportPastePanel text={text} onTextChange={setText} {...props} />;
+}
+
 describe("ImportPastePanel", () => {
   it("renders textarea and parse button", () => {
-    render(<ImportPastePanel onParse={vi.fn()} isParsing={false} />);
+    render(<Panel onParse={vi.fn()} isParsing={false} />);
     expect(
       screen.getByPlaceholderText(/name.*quantity.*barcode/s),
     ).toBeInTheDocument();
@@ -12,12 +21,12 @@ describe("ImportPastePanel", () => {
   });
 
   it("disables parse button when textarea is empty", () => {
-    render(<ImportPastePanel onParse={vi.fn()} isParsing={false} />);
+    render(<Panel onParse={vi.fn()} isParsing={false} />);
     expect(screen.getByRole("button", { name: /Parse/i })).toBeDisabled();
   });
 
   it("enables parse button when text is entered", () => {
-    render(<ImportPastePanel onParse={vi.fn()} isParsing={false} />);
+    render(<Panel onParse={vi.fn()} isParsing={false} />);
     const textarea = screen.getByPlaceholderText(/name/s);
     fireEvent.change(textarea, {
       target: { value: "name\tqty\nWidget\t10" },
@@ -27,7 +36,7 @@ describe("ImportPastePanel", () => {
 
   it("calls onParse with text when parse is clicked", async () => {
     const onParse = vi.fn().mockResolvedValue(undefined);
-    render(<ImportPastePanel onParse={onParse} isParsing={false} />);
+    render(<Panel onParse={onParse} isParsing={false} />);
     const textarea = screen.getByPlaceholderText(/name/s);
     const text = "name\tqty\nWidget\t10";
     fireEvent.change(textarea, { target: { value: text } });
@@ -39,14 +48,14 @@ describe("ImportPastePanel", () => {
 
   it("does not call onParse for whitespace-only text", async () => {
     const onParse = vi.fn().mockResolvedValue(undefined);
-    render(<ImportPastePanel onParse={onParse} isParsing={false} />);
+    render(<Panel onParse={onParse} isParsing={false} />);
     const textarea = screen.getByPlaceholderText(/name/s);
     fireEvent.change(textarea, { target: { value: "   \n  " } });
     expect(screen.getByRole("button", { name: /Parse/i })).toBeDisabled();
   });
 
   it("shows parsing label when isParsing is true", () => {
-    render(<ImportPastePanel onParse={vi.fn()} isParsing={true} />);
+    render(<Panel onParse={vi.fn()} isParsing={true} />);
     expect(screen.getByRole("button", { name: /Parsing/i })).toBeDisabled();
   });
 });

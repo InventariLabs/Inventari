@@ -13,6 +13,7 @@ import {
   TabsPanels,
 } from "@/components/ui/Tabs";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { api } from "@/lib/api/client";
 import { invalidation } from "@/lib/api/invalidation";
 import { validateFileSize } from "@/utils/fileValidation";
@@ -89,6 +90,9 @@ const EMPTY_ANALYSIS: AnalyzeResponse = {
   preview_rows_as_written: [],
   total_rows: 0,
 };
+
+/** One id, so the reading that succeeds takes this refusal off the screen. */
+const NO_ROWS_TOAST = "document-import-no-rows";
 
 /** Header names spreadsheets use for each field, in several languages. */
 const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
@@ -260,6 +264,81 @@ function importReadsOnly(target: ImportTarget, stubs: boolean): boolean {
   return !stubs && !("holdsUnsavedWork" in target && target.holdsUnsavedWork);
 }
 
+/** Where a sheet is dropped or picked; the text names what the pointer can do. */
+function FileZone({
+  onChange,
+}: {
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  // A finger can neither drop a file on the zone nor click it.
+  const touch = useMediaQuery("(pointer: coarse)");
+
+  const handleDrop = useCallback(
+    async (event: React.DragEvent<HTMLElement>) => {
+      event.preventDefault();
+      const droppedFile = event.dataTransfer.files?.[0];
+      if (!droppedFile) return;
+      const input = document.getElementById(
+        "document-import-file-input",
+      ) as HTMLInputElement;
+      if (input) {
+        const dt = new DataTransfer();
+        dt.items.add(droppedFile);
+        input.files = dt.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    },
+    [],
+  );
+
+  return (
+    <label
+      htmlFor="document-import-file-input"
+      className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring block border border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary-300 transition-colors"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+    >
+      <Upload size={48} className="mx-auto text-on-muted mb-4" />
+      <span className="block text-on-secondary">
+        {t(touch ? "import.chooseFile" : "import.dropFile")}
+      </span>
+      <input
+        id="document-import-file-input"
+        type="file"
+        accept=".csv,.xlsx,.xls"
+        className="sr-only"
+        onChange={onChange}
+      />
+    </label>
+  );
+}
+
+interface LeaveButtonProps {
+  /** Set once a sheet was read: the way back to the file or the pasted text. */
+  onBack?: () => void;
+  onClose: () => void;
+  isDone: boolean;
+  /** While a request runs, which going back would leave behind. */
+  disabled: boolean;
+}
+
+function LeaveButton({ onBack, onClose, isDone, disabled }: LeaveButtonProps) {
+  const { t } = useTranslation(["warehouse", "common"]);
+  if (onBack && !isDone) {
+    return (
+      <Button variant="outline" onClick={onBack} disabled={disabled}>
+        {t("common:actions.back")}
+      </Button>
+    );
+  }
+  return (
+    <Button variant="outline" onClick={onClose}>
+      {isDone ? t("import.close") : t("common:form.cancel")}
+    </Button>
+  );
+}
+
 export function DocumentImportModal(props: DocumentImportModalProps) {
   const { onClose, onImported } = props;
   const documentId = "documentId" in props ? props.documentId : undefined;
@@ -269,6 +348,8 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
     props.initialSource ?? "file",
   );
   const [file, setFile] = useState<File | null>(null);
+  // The paste box's text, held here so it is still there after going back.
+  const [draft, setDraft] = useState("");
   const [pasteText, setPasteText] = useState<string>("");
   // Kept whole, so the headers, the rows in both readings and the count always
   // come from one response.
@@ -282,6 +363,7 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
   const [mapping, setMapping] = useState<ColumnMapping>(EMPTY_MAPPING);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const isBusy = isAnalyzing || isImporting;
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [createStubsForUnmatched, setCreateStubsForUnmatched] = useState(false);
   // Creating templates needs items:write; the backend refuses the flag without
@@ -294,10 +376,29 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
     setImportResult(null);
   };
 
-  const showAnalysis = (data: AnalyzeResponse) => {
-    setAnalysis(data);
-    setMapping(guessMapping(data.headers));
-    setImportResult(null);
+  /**
+   * False, with the reason said, when there is no row under the column names:
+   * the mapping step would have nothing to map or import.
+   */
+  const showAnalysis = useCallback(
+    (data: AnalyzeResponse): boolean => {
+      if (data.total_rows === 0) {
+        toast.error(t("import.noRows"), { id: NO_ROWS_TOAST });
+        return false;
+      }
+      toast.dismiss(NO_ROWS_TOAST);
+      setAnalysis(data);
+      setMapping(guessMapping(data.headers));
+      setImportResult(null);
+      return true;
+    },
+    [t],
+  );
+
+  const backToSource = () => {
+    setFile(null);
+    setPasteText("");
+    clearAnalysis();
   };
 
   const handleFileChange = useCallback(
@@ -316,7 +417,7 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
           `/warehouse/import/analyze`,
           formData,
         );
-        showAnalysis(response.data);
+        if (!showAnalysis(response.data)) setFile(null);
       } catch (error) {
         // The file was not read: dropping it keeps "<name> — 0 rows" from
         // passing for an analysis of an empty file.
@@ -326,7 +427,7 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
         setIsAnalyzing(false);
       }
     },
-    [t],
+    [t, showAnalysis],
   );
 
   const handleParsePaste = useCallback(
@@ -343,33 +444,14 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
         // Only once the text has been read: setting it earlier swaps the tabs
         // for the preview mid-request and unmounts the paste panel, taking a
         // refused sheet with it.
-        setPasteText(text);
-        showAnalysis(response.data);
+        if (showAnalysis(response.data)) setPasteText(text);
       } catch (error) {
         toast.error(extractApiError(error, t("import.parseError")));
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [t],
-  );
-
-  const handleDrop = useCallback(
-    async (event: React.DragEvent<HTMLElement>) => {
-      event.preventDefault();
-      const droppedFile = event.dataTransfer.files?.[0];
-      if (!droppedFile) return;
-      const input = document.getElementById(
-        "document-import-file-input",
-      ) as HTMLInputElement;
-      if (input) {
-        const dt = new DataTransfer();
-        dt.items.add(droppedFile);
-        input.files = dt.files;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    },
-    [],
+    [t, showAnalysis],
   );
 
   const handleMappingChange = (field: keyof ColumnMapping, value: string) => {
@@ -499,13 +581,15 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
             value={sourceMode}
             onValueChange={(v) => setSourceMode(v as SourceMode)}
           >
+            {/* On a phone a tab is as wide as its label needs: an equal half
+                would take the missing room from the icon. */}
             <TabsList className="w-full">
-              <TabsTrigger value="file" className="flex-1">
-                <Upload size={16} className="mr-2" />
+              <TabsTrigger value="file" className="flex-[1_0_auto] md:flex-1">
+                <Upload size={16} />
                 {t("import.fileTab")}
               </TabsTrigger>
-              <TabsTrigger value="paste" className="flex-1">
-                <ClipboardPaste size={16} className="mr-2" />
+              <TabsTrigger value="paste" className="flex-[1_0_auto] md:flex-1">
+                <ClipboardPaste size={16} />
                 {t("import.pasteTab")}
               </TabsTrigger>
             </TabsList>
@@ -513,27 +597,12 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
                 sheet would jump on every switch. */}
             <TabsPanels className="mt-4">
               <TabsContent value="file" stacked className="mt-0">
-                <label
-                  htmlFor="document-import-file-input"
-                  className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring block border border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary-300 transition-colors"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={handleDrop}
-                >
-                  <Upload size={48} className="mx-auto text-on-muted mb-4" />
-                  <span className="block text-on-secondary">
-                    {t("import.dropFile")}
-                  </span>
-                  <input
-                    id="document-import-file-input"
-                    type="file"
-                    accept=".csv,.xlsx,.xls"
-                    className="sr-only"
-                    onChange={handleFileChange}
-                  />
-                </label>
+                <FileZone onChange={handleFileChange} />
               </TabsContent>
               <TabsContent value="paste" stacked className="mt-0">
                 <ImportPastePanel
+                  text={draft}
+                  onTextChange={setDraft}
                   onParse={handleParsePaste}
                   isParsing={isAnalyzing}
                 />
@@ -551,6 +620,9 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
             previewRows={previewRows}
             previewRowsAsWritten={previewRowsAsWritten}
             onChangeMapping={handleMappingChange}
+            headersUnknown={Object.values(guessMapping(headers)).every(
+              (column) => !column,
+            )}
             columnMappingForm={
               <ColumnMappingForm
                 mapping={mapping}
@@ -567,17 +639,19 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
       </div>
 
       <div className="bar-controls flex items-center justify-end gap-2 p-4 border-t border-border">
-        <Button variant="outline" onClick={onClose}>
-          {importResult ? t("import.close") : t("common:form.cancel")}
-        </Button>
+        <LeaveButton
+          onBack={hasSource ? backToSource : undefined}
+          onClose={onClose}
+          isDone={!!importResult}
+          disabled={isBusy}
+        />
         {!importResult && (
           <Button
             onClick={handleImport}
             disabled={
               !hasSource ||
               !(mapping.name || mapping.sku || mapping.barcode) ||
-              isAnalyzing ||
-              isImporting
+              isBusy
             }
             isLoading={isImporting}
           >
