@@ -634,6 +634,49 @@ describe("ApprovalActions with no active workflow", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a refused confirm open when the workflow was switched off meanwhile", async () => {
+    // The 409 refreshes every read, and the new answer alone would take the
+    // button away, the open question and its reason with it.
+    withWriteButNoRead();
+    let configured = true;
+    server.use(
+      http.get("/api/v1/approvals/workflows/configured", () =>
+        HttpResponse.json({ configured }),
+      ),
+      http.post("/api/v1/approvals/requests", () => {
+        configured = false;
+        return HttpResponse.json(
+          { detail: "No active workflow" },
+          { status: 409 },
+        );
+      }),
+    );
+
+    render(
+      <ApprovalActions
+        targetType="document"
+        targetId="doc-1"
+        approval={null}
+        requestConsequence="Requesting approval moves this document back."
+      />,
+      { wrapper: createWrapper() },
+    );
+    fireEvent.click(await screen.findByText("Request Approval"));
+    fireEvent.click(screen.getByText("Send for approval"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No active workflow",
+    );
+    await settle();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    // Closed, there is nothing left to offer.
+    fireEvent.click(screen.getByText("Cancel"));
+    await waitFor(() =>
+      expect(screen.queryByText("Request Approval")).not.toBeInTheDocument(),
+    );
+  });
+
   it("keeps the button when the answer cannot be had", async () => {
     // Unanswered (a failed read, a still-open request): the API keeps the
     // last word, exactly as it did before the door learned to ask.
@@ -994,6 +1037,52 @@ describe("ApprovalActions naming what a request does", () => {
 
     fireEvent.click(screen.getByText("Send for approval"));
     await waitFor(() => expect(onRequest).toHaveBeenCalled());
+  });
+
+  it("keeps the confirm open with the reason when sending fails", async () => {
+    const { toast } = await import("sonner");
+    const onRequest = vi.fn().mockRejectedValue(new Error("boom"));
+    render(
+      <ApprovalActions
+        targetType="document"
+        targetId="doc-1"
+        approval={null}
+        requestConsequence={CONSEQUENCE}
+        onRequest={onRequest}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    fireEvent.click(screen.getByText("Request Approval"));
+    fireEvent.click(screen.getByText("Send for approval"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to request approval",
+    );
+    expect(screen.getByText(CONSEQUENCE)).toBeInTheDocument();
+    // Said once, where the person is looking.
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("closes the confirm once the request is sent", async () => {
+    const onRequest = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ApprovalActions
+        targetType="document"
+        targetId="doc-1"
+        approval={null}
+        requestConsequence={CONSEQUENCE}
+        onRequest={onRequest}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    fireEvent.click(screen.getByText("Request Approval"));
+    fireEvent.click(screen.getByText("Send for approval"));
+
+    await waitFor(() =>
+      expect(screen.queryByText(CONSEQUENCE)).not.toBeInTheDocument(),
+    );
   });
 
   it("lets the user back out without requesting", async () => {
