@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
+import { makeStorageSummary } from "@/test/factories/storage";
 import { signInWith, signOut } from "@/test/auth";
 import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import ProductFormContent from "./ProductFormContent";
@@ -36,7 +37,7 @@ function renderForm({
       fieldDefinitions={computeFieldDefinitions({
         selectedCategory: undefined,
         selectedStorage: tracksOnly.length
-          ? ({ id: "loc-1", context_schema: tracksOnly } as never)
+          ? makeStorageSummary({ id: "loc-1", context_schema: tracksOnly })
           : undefined,
         uomCategoryName: null,
         warehouseWorkspace: warehouse,

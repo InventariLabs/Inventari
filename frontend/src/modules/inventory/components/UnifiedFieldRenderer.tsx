@@ -164,6 +164,9 @@ export default function UnifiedFieldRenderer({
     ) : null;
   };
 
+  const changesStoredPrice = (field: FieldDefinition) =>
+    field.key === "purchase_price" && !newProduct;
+
   // Group quantity with unit.
   const hasQuantity = visibleFields.some((f) => f.key === "quantity");
   const hasUnit = visibleFields.some((f) => f.key === "unit");
@@ -468,7 +471,7 @@ export default function UnifiedFieldRenderer({
               </p>
             )}
 
-            {field.key === "purchase_price" && !newProduct && (
+            {changesStoredPrice(field) && (
               <p
                 className="text-xs text-on-muted"
                 data-testid="purchase-price-stock-hint"
