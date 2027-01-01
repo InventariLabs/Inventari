@@ -190,6 +190,17 @@ describe("Button", () => {
     ).not.toContain("md:h-10");
   });
 
+  it("writes a large label as an ordinary one, and larger under a finger alone", () => {
+    render(<Button size="lg">Save</Button>);
+    const cls = screen.getByRole("button").className.split(" ");
+
+    expect(cls).toContain("h-control-lg");
+    expect(cls.filter((name) => /text-(xs|sm|base|lg)$/.test(name))).toEqual([
+      "text-sm",
+      "md:touch:text-base",
+    ]);
+  });
+
   it("lets a row take its height from its content, at every width", () => {
     render(<Button size="row">row</Button>);
     const cls = screen.getByRole("button").className;

@@ -49,6 +49,7 @@ const mediaOf = (rule: Rule): string[] => {
 };
 
 const PHONE = "(max-width: 767.98px)";
+const TABLET = "(min-width: 768px) and (pointer: coarse)";
 
 /** The declarations of the rules for `selector`, one record per media query. */
 const declared = (selector: string): Record<string, Record<string, string>> => {
@@ -69,7 +70,7 @@ describe("the size of a control", () => {
     expect(root[""]).toMatchObject({
       "--control": "2.75rem",
       "--control-sm": "2.75rem",
-      "--control-lg": "3rem",
+      "--control-lg": "2.5rem",
       "--record-row": "3.5rem",
       "--touch": "2.75rem",
     });
@@ -80,6 +81,20 @@ describe("the size of a control", () => {
       "--record-row": "3rem",
     });
     expect(root[PHONE]).not.toHaveProperty("--touch");
+  });
+
+  it("is large above a phone for a finger alone, not for a mouse", () => {
+    expect(declared(":root")[TABLET]).toEqual({ "--control-lg": "3rem" });
+
+    const [floor, ...others] = rules((r) =>
+      r.selector.includes('[class~="h-control-lg"]'),
+    );
+    expect(others).toEqual([]);
+    expect(mediaOf(floor)).toEqual(["(pointer: coarse)"]);
+    // `:root` in front outranks the `md:` step a field carries.
+    expect(floor.selector).toMatch(/^:root\s/);
+    expect(floor.selector).toContain('[class~="min-h-control-lg"]');
+    expect(floor.toString()).toContain("min-height: var(--control-lg)");
   });
 
   it("is a step up in a bar at the foot of a sheet, on a phone", () => {
@@ -112,9 +127,7 @@ describe("styles on a touch screen", () => {
   it("leaves the button of a list or a date at its own size on a phone", () => {
     const sized = rules((r) => r.selector.includes('button[role="combobox"]'));
 
-    expect(sized.map(mediaOf)).toEqual([
-      ["(min-width: 768px) and (pointer: coarse)"],
-    ]);
+    expect(sized.map(mediaOf)).toEqual([[TABLET]]);
     expect(sized[0].toString()).toContain("font-size: 1rem");
   });
 

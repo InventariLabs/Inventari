@@ -185,7 +185,6 @@ export default function ScanCameraView({
             data-keep-clear=""
             size="lg"
             onClick={onStartCamera}
-            className="h-16 px-12 text-xl"
             leftIcon={<Camera size={20} />}
           >
             {tScan("startCamera")}

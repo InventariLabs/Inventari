@@ -112,10 +112,12 @@ function DayStrip({
             )}
             onClick={() => onPick(day)}
           >
-            <span className="text-[10px] font-medium">
+            <span className="text-[10px] font-medium leading-3">
               {short.format(date)}
             </span>
-            <span className="text-sm font-semibold">{date.getUTCDate()}</span>
+            <span className="text-sm font-semibold leading-4">
+              {date.getUTCDate()}
+            </span>
             {/* The name starts with what the key shows, then the whole date. */}
             <span className="sr-only">{full.format(date)}</span>
           </Button>

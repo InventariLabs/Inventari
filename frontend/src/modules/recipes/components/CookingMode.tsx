@@ -661,15 +661,15 @@ export default function CookingMode({
         )}
       </div>
 
-      {/* 48px touch targets, clear of the home indicator and the Safari bottom
+      {/* Large touch targets, clear of the home indicator and the Safari bottom
           bar. */}
       <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border bg-surface-card flex items-center gap-2 flex-shrink-0">
         <Button
-          size="content"
+          size="lg"
           variant="ghost"
           onClick={goPrev}
           disabled={isFirst}
-          className="gap-1 h-control-lg px-5 text-sm md:text-base"
+          className="gap-1 rounded-lg px-5"
         >
           <ChevronLeft size={16} />
           {t("cooking_mode.prev")}
@@ -677,19 +677,19 @@ export default function CookingMode({
         <div className="flex-1" />
         {isLast ? (
           <Button
-            size="content"
+            size="lg"
             onClick={handleFinish}
-            className="gap-1.5 h-control-lg px-5 text-sm md:text-base"
+            className="gap-1.5 rounded-lg px-5"
           >
             <ChefHat size={16} />
             {t("cooking_mode.finish")}
           </Button>
         ) : (
           <Button
-            size="content"
+            size="lg"
             variant="ghost"
             onClick={goNext}
-            className="gap-1 h-control-lg px-5 text-sm md:text-base"
+            className="gap-1 rounded-lg px-5"
           >
             {t("cooking_mode.next")}
             <ChevronRight size={16} />
