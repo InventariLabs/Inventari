@@ -103,21 +103,29 @@ interface ApprovalActionsProps {
   onReject?: (approval: ApprovalRequest, notes: string) => Promise<void>;
 }
 
-/** Renders nothing if the endpoint would refuse; confirms first if a consequence is named. */
+/**
+ * Confirms first if a consequence is named. A failure is read in the open
+ * confirm, or without one in a toast.
+ */
 function RequestApprovalButton({
-  canRequest,
   consequence,
-  onClick,
+  send,
   isRequesting,
+  confirmOpen,
+  setConfirmOpen,
 }: {
-  canRequest: boolean;
   consequence?: string;
-  onClick: () => void;
+  /** Rejects when the request was not sent. */
+  send: () => Promise<void>;
   isRequesting: boolean;
+  confirmOpen: boolean;
+  setConfirmOpen: (open: boolean) => void;
 }) {
   const { t } = useTranslation("approvals");
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  if (!canRequest) return null;
+  const sendUnasked = () =>
+    send().catch((err: unknown) =>
+      toast.error(extractApiError(err, t("request.requestFailed"))),
+    );
   return (
     <div className="flex items-center gap-2">
       {/* Outline: the document's action bar owns the primary, and approval is
@@ -126,7 +134,9 @@ function RequestApprovalButton({
         variant="outline"
         size="sm"
         leftIcon={<Send size={16} />}
-        onClick={() => (consequence ? setConfirmOpen(true) : onClick())}
+        onClick={() =>
+          consequence ? setConfirmOpen(true) : void sendUnasked()
+        }
         isLoading={isRequesting}
       >
         {t("request.requestApproval")}
@@ -137,7 +147,11 @@ function RequestApprovalButton({
           title={t("request.requestConfirmTitle")}
           message={consequence}
           confirmLabel={t("request.requestConfirmLabel")}
-          onConfirm={onClick}
+          errorFallback={t("request.requestFailed")}
+          onConfirm={async () => {
+            await send();
+            setConfirmOpen(false);
+          }}
           onCancel={() => setConfirmOpen(false)}
         />
       )}
@@ -153,20 +167,23 @@ function RequestAffordance({
   targetType,
   canRequest,
   consequence,
-  onClick,
+  send,
   isRequesting,
 }: {
   targetType: string;
   canRequest: boolean;
   consequence?: string;
-  onClick: () => void;
+  send: () => Promise<void>;
   isRequesting: boolean;
 }) {
   const workflowConfigured = useIsWorkflowConfigured(targetType);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   // Without the right there is neither button nor notice: a warning about a
   // request this reader cannot make is noise.
   if (!canRequest) return null;
-  if (workflowConfigured === false) {
+  // An open confirm stays: a refusal refreshes this answer, and the reason is
+  // read there.
+  if (workflowConfigured === false && !confirmOpen) {
     // A state-changing request (reopening a confirmed document) is not the next
     // step, so with no workflow there is nothing to warn about.
     if (consequence) return null;
@@ -174,10 +191,11 @@ function RequestAffordance({
   }
   return (
     <RequestApprovalButton
-      canRequest={canRequest}
       consequence={consequence}
-      onClick={onClick}
+      send={send}
       isRequesting={isRequesting}
+      confirmOpen={confirmOpen}
+      setConfirmOpen={setConfirmOpen}
     />
   );
 }
@@ -318,25 +336,18 @@ export function ApprovalActions({
 
   const [isOverrideRequesting, setIsOverrideRequesting] = useState(false);
 
-  const handleRequestApproval = async () => {
+  const sendRequest = async () => {
     if (onRequest) {
       setIsOverrideRequesting(true);
       try {
         await onRequest();
-        toast.success(t("request.requested"));
-      } catch (err) {
-        toast.error(extractApiError(err, t("request.requestFailed")));
       } finally {
         setIsOverrideRequesting(false);
       }
-      return;
-    }
-    try {
+    } else {
       await requestApproval.mutateAsync({ targetType, targetId });
-      toast.success(t("request.requested"));
-    } catch (err) {
-      toast.error(extractApiError(err, t("request.requestFailed")));
     }
+    toast.success(t("request.requested"));
   };
 
   const isRequesting = requestApproval.isPending || isOverrideRequesting;
@@ -345,7 +356,7 @@ export function ApprovalActions({
       targetType={targetType}
       canRequest={canRequest}
       consequence={requestConsequence}
-      onClick={handleRequestApproval}
+      send={sendRequest}
       isRequesting={isRequesting}
     />
   );
