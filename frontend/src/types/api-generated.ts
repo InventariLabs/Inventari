@@ -34445,6 +34445,11 @@ export interface components {
              * @default 0
              */
             on_its_way_quantity: number;
+            /**
+             * Unconfirmed Quantity
+             * @default 0
+             */
+            unconfirmed_quantity: number;
             /** Remaining To Buy */
             remaining_to_buy?: number | null;
             /** Preferred Partner Id */

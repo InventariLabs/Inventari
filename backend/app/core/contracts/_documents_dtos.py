@@ -119,6 +119,9 @@ class ReplenishmentAlertDTO(BaseModel):
     #: expect of a bought product, what unfinished runs will make of a made one. They
     #: name no shelf, so this is the rule's share of it, after reserve.
     on_its_way_quantity: float = 0
+    #: The part of ``on_its_way_quantity`` on purchase orders not confirmed yet (draft
+    #: or awaiting approval): nothing arrives unless someone confirms them.
+    unconfirmed_quantity: float = 0
     #: The part of ``suggested_reorder_quantity`` that neither this rule's share of
     #: reserve nor what is on its way covers: what a draft purchase order (or a run) is
     #: for.

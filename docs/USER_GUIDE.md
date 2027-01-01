@@ -2380,7 +2380,10 @@ the transfer with its lines prepared; posting it moves the stock like any other
 **Create draft POs** then covers only what neither the reserve nor what is
 already on its way — open purchase orders, drafts included — will cover, one
 draft order per supplier and currency, for the quantity that brings stock back
-to the maximum. For a product you make, unfinished batches count the same way.
+to the maximum. The alert shows what stands on draft orders and orders waiting
+for approval as unconfirmed, apart from what is already ordered: it does not
+arrive until someone confirms the order. For a product you make, unfinished
+batches count the same way.
 Reserve is counted once: when two pick faces of the same product are short,
 they share what the racks hold, so the same carton is never promised to both
 and never bought twice. A move that has not posted yet — still waiting for a

@@ -166,7 +166,8 @@ export function ReorderAlertsCard({
 
 /**
  * What is on its way (ordered, or planned production) is not proposed again, so
- * show how much; a shortage it covers whole is not "covered by reserve".
+ * show how much, apart from what stands on orders still to be confirmed; a
+ * shortage it covers whole is not "covered by reserve".
  */
 function ShortageCoverage({
   alert,
@@ -177,7 +178,9 @@ function ShortageCoverage({
 }) {
   const { t } = useTranslation("purchase_orders");
   const onItsWay = alert.on_its_way_quantity;
-  const coming = { quantity: amount(onItsWay) };
+  const unconfirmed = alert.unconfirmed_quantity;
+  const certain = onItsWay - unconfirmed;
+  const coming = { quantity: amount(certain) };
   const remaining = alert.remaining_to_buy;
   let toBuy: string | null = null;
   if (!alert.make_instead && remaining != null) {
@@ -191,11 +194,18 @@ function ShortageCoverage({
   }
   return (
     <>
-      {onItsWay > 0 && (
+      {certain > 0 && (
         <span className="text-xs text-on-secondary">
           {alert.make_instead
             ? t("reorderRules.alreadyPlanned", coming)
             : t("reorderRules.alreadyOrdered", coming)}
+        </span>
+      )}
+      {unconfirmed > 0 && (
+        <span className="text-xs text-on-secondary">
+          {t("reorderRules.onUnconfirmedOrders", {
+            quantity: amount(unconfirmed),
+          })}
         </span>
       )}
       {toBuy && <span className="text-xs text-on-secondary">{toBuy}</span>}

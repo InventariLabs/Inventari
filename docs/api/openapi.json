@@ -113041,6 +113041,11 @@
             "title": "On Its Way Quantity",
             "default": 0
           },
+          "unconfirmed_quantity": {
+            "type": "number",
+            "title": "Unconfirmed Quantity",
+            "default": 0
+          },
           "remaining_to_buy": {
             "anyOf": [
               {
