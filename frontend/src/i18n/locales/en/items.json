@@ -515,6 +515,7 @@
     "notesLabel": "Note",
     "notesPlaceholder": "What was it?",
     "aboveAvailable": "There is only {{max}} on the shelf.",
+    "aboveFree": "Only {{max}} is free, the rest is reserved.",
     "confirmNoAmount": "Remove",
     "notHeld": "{{amount}} is not a whole number of steps of {{step}}, the smallest this record counts."
   },

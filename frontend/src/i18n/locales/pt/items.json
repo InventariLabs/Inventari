@@ -518,6 +518,7 @@
     "notesLabel": "Observação",
     "notesPlaceholder": "O que aconteceu?",
     "aboveAvailable": "Há apenas {{max}} na prateleira.",
+    "aboveFree": "Livre: {{max}}, o resto está reservado.",
     "confirmNoAmount": "Retirar",
     "notHeld": "{{amount}} não é um múltiplo de {{step}}, a menor quantidade que este estoque conta."
   },

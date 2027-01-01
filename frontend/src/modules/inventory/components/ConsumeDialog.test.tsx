@@ -316,4 +316,41 @@ describe("ConsumeDialog", () => {
 
     expect(onConfirm).toHaveBeenCalledWith(0.5, "USED", undefined);
   });
+
+  it("offers only what no document holds", async () => {
+    const user = userEvent.setup();
+    render(
+      <ConsumeDialog
+        open
+        item={{ ...item, available_quantity: "2" }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/\(2\s+available\)/)).toBeVisible();
+
+    const field = screen.getByLabelText("Quantity to remove");
+    await user.clear(field);
+    await user.type(field, "3");
+
+    expect(
+      screen.getByText("Only 2 is free, the rest is reserved."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove 3" })).toBeDisabled();
+  });
+
+  it("lets nothing leave a record that is all reserved", () => {
+    render(
+      <ConsumeDialog
+        open
+        item={{ ...item, available_quantity: "0" }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Only 0 is free, the rest is reserved."),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove 1" })).toBeDisabled();
+  });
 });

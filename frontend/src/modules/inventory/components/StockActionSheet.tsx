@@ -27,6 +27,12 @@ import { keepsUntil, StatFigure } from "@/module-sdk";
 import PartlyUsedSheet, { type LeftAmount } from "./PartlyUsedSheet";
 import { asksForRemoveAmount } from "../lib/removeAmount";
 import {
+  firstToUse,
+  freeOf,
+  inUseOrder,
+  type ScannedRecord,
+} from "../lib/scannedStock";
+import {
   partialPackageSentence,
   type PartialPackage,
   type PieceMeasure,
@@ -39,8 +45,19 @@ import {
 const asksAmountIn = (unit: string) =>
   asksForRemoveAmount({ uom: { symbol: unit } });
 
-/** The words of the button under the list. */
-function takeFirstLabel(t: TFunction<["labels", "common"]>, unit: string) {
+/** The words of the button under the list, which takes from `first`. */
+function takeFirstLabel(
+  t: TFunction<["labels", "common", "items"]>,
+  unit: string,
+  first: ScannedRecord,
+) {
+  if (!first.opened_at) {
+    return asksAmountIn(unit)
+      ? t("items:actions.consume")
+      : t("items:actions.consume1unit", {
+          amount: formatQuantityLocalized(t, 1, unit),
+        });
+  }
   return asksAmountIn(unit)
     ? t("labels:stockActions.consumeAsk")
     : t("labels:stockActions.consume", {
@@ -85,6 +102,8 @@ interface Props {
   addsPack?: boolean;
   /** Open the card of a record the window lists. */
   onOpenRecord: (itemId: string) => void;
+  /** Open the product itself, where it has no record to show. */
+  onOpenProduct?: (templateId: string) => void;
   onAddToShoppingList?: () => void;
   /** Open a package, or say how much of an open one is left. */
   onUsePartially?: (itemId: string, amount: LeftAmount) => Promise<void>;
@@ -98,18 +117,7 @@ interface Props {
 }
 
 interface StockItemRowProps {
-  item: {
-    id: string;
-    location: string;
-    location_path?: string;
-    location_code?: string | null;
-    lot?: string | null;
-    expiry_date: string | null;
-    opened_at?: string | null;
-    quantity: number;
-    reserved_quantity?: number;
-    available_quantity?: number;
-  };
+  item: ScannedRecord;
   partial: PartialPackage | null;
   /** The unit the stock is counted in, so no figure reads as a bare number. */
   unit: string;
@@ -240,6 +248,7 @@ function StockItemRow({
             type="button"
             onClick={() => onConsume(item.id)}
             aria-label={consumeName}
+            disabled={freeOf(item) <= 0}
             variant="ghost"
             size="icon"
             className="rounded-md text-on-muted hover:bg-red-50 hover:text-red-500"
@@ -315,37 +324,82 @@ function AddStockButton({
 /** Taking stock and adding it, the main one of the two first. */
 function StockButtons({
   unit,
+  first,
   addsPack,
   onConsume,
   onAdd,
 }: {
   unit: string;
+  /** The record taking starts from; none where nothing is free. */
+  first: ScannedRecord | undefined;
   addsPack: boolean;
-  /** Left out where there is nothing to take, or no right to. */
+  /** Left out where the reader has no right to. */
   onConsume?: () => void;
   onAdd?: () => void;
 }) {
-  const { t } = useTranslation(["labels", "common"]);
-  const addsFirst = !!onAdd && (addsPack || !onConsume);
+  const { t } = useTranslation(["labels", "common", "items"]);
+  const takes = first && onConsume;
+  const addsFirst = !!onAdd && (addsPack || !takes);
   const add = onAdd && (
     <AddStockButton main={addsFirst} addsPack={addsPack} onAdd={onAdd} />
   );
   return (
     <>
       {addsFirst && add}
-      {onConsume && (
+      {takes && (
         <Button
-          onClick={() => onConsume()}
+          onClick={() => takes()}
           variant={addsFirst ? "outline" : "primary"}
           size="lg"
           className="w-full rounded-2xl font-semibold"
           leftIcon={<Minus size={20} />}
         >
-          {takeFirstLabel(t, unit)}
+          {takeFirstLabel(t, unit, first)}
         </Button>
       )}
       {!addsFirst && add}
     </>
+  );
+}
+
+/**
+ * The way to everything about the product: its records, or the product itself where it
+ * never had one. A used-up product still has the page of its last record; a definition
+ * is a form, offered to those who may change products.
+ */
+function ViewDetails({
+  data,
+  records,
+  canWrite,
+  onOpenProduct,
+  onClose,
+}: Pick<Props, "data" | "onOpenProduct" | "onClose"> & {
+  /** The records standing on a shelf. */
+  records: ScannedRecord[];
+  canWrite: boolean;
+}) {
+  const { t } = useTranslation("labels");
+  const navigate = useNavigate();
+  const goTo = (path: string) => {
+    navigate(path);
+    onClose();
+  };
+  const record = records[0] ?? data.stock_summary?.items?.[0];
+  const templateId = data.stock_summary?.template?.id;
+  let open: (() => void) | undefined;
+  if (records.length > 1) {
+    open = () =>
+      goTo(`/inventory/items?search=${encodeURIComponent(data.label_code)}`);
+  } else if (record) {
+    open = () => goTo(`/inventory/items/${encodeURIComponent(record.id)}`);
+  } else if (templateId && canWrite && onOpenProduct) {
+    open = () => onOpenProduct(templateId);
+  }
+  if (!open) return null;
+  return (
+    <Button onClick={open} variant="link" className="w-full">
+      {t("stockActions.viewDetails")}
+    </Button>
   );
 }
 
@@ -357,13 +411,13 @@ export default function StockActionSheet({
   onAdd,
   addsPack = false,
   onOpenRecord,
+  onOpenProduct,
   onAddToShoppingList,
   onUsePartially,
   canWrite = true,
   canAddProduct = canWrite,
 }: Props) {
   const { t } = useTranslation(["labels", "common"]);
-  const navigate = useNavigate();
   const partialOf = usePartialPackage();
   const partlyUsableOf = usePartlyUsable();
 
@@ -388,26 +442,18 @@ export default function StockActionSheet({
   const partialFor = (quantity: number) =>
     partialOf({ quantity, uomId: template?.uom_id, template });
 
-  // Real stock only, not virtual or consumed.
-  const realItems = (items ?? []).filter(
-    (it) => !it.location.toLowerCase().includes("virtual") && it.quantity > 0,
-  );
+  const realItems = inUseOrder(items ?? []);
   const realTotal = realItems.reduce((acc, it) => acc + it.quantity, 0);
   const isEmpty = realTotal === 0;
   const totalPartial = partialFor(realTotal);
 
-  const nextExpiringItem = [...realItems].sort((a, b) => {
-    if (!a.expiry_date) return 1;
-    if (!b.expiry_date) return -1;
-    return (
-      new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime()
+  // An opened pack leads the list whatever its date, so the badge looks for its own.
+  const firstExpiry = realItems
+    .flatMap((it) => it.expiry_date ?? [])
+    .reduce<string | null>(
+      (least, day) => (least === null || day < least ? day : least),
+      null,
     );
-  })[0];
-
-  const openRecord = (itemId: string) => {
-    navigate(`/inventory/items/${encodeURIComponent(itemId)}`);
-    onClose();
-  };
 
   // The template's name when the scan matched a product, else the server's message
   // param.
@@ -482,12 +528,12 @@ export default function StockActionSheet({
             </div>
             <TotalPartialNote pack={totalPartial} />
 
-            {nextExpiringItem?.expiry_date && (
+            {firstExpiry && (
               <div className="flex items-center gap-2 text-[10px] text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-100 w-fit mb-3">
                 <Calendar size={12} />
                 <span className="font-medium uppercase tracking-tight">
                   {t("stockActions.firstExpiry", {
-                    date: formatDate(nextExpiringItem.expiry_date),
+                    date: formatDate(firstExpiry),
                   })}
                 </span>
               </div>
@@ -524,7 +570,8 @@ export default function StockActionSheet({
           <StockButtons
             unit={unit}
             addsPack={addsPack}
-            onConsume={!isEmpty && canWrite ? onConsume : undefined}
+            first={firstToUse(realItems)}
+            onConsume={canWrite ? onConsume : undefined}
             onAdd={canAddProduct ? onAdd : undefined}
           />
 
@@ -540,20 +587,13 @@ export default function StockActionSheet({
             </Button>
           )}
 
-          <Button
-            onClick={() => {
-              if (realItems.length === 1) {
-                openRecord(realItems[0].id);
-                return;
-              }
-              navigate(`/inventory/items?search=${data.label_code}`);
-              onClose();
-            }}
-            variant="link"
-            className="w-full"
-          >
-            {t("stockActions.viewDetails")}
-          </Button>
+          <ViewDetails
+            data={data}
+            records={realItems}
+            canWrite={canWrite}
+            onOpenProduct={onOpenProduct}
+            onClose={onClose}
+          />
         </div>
       </div>
     </Sheet>

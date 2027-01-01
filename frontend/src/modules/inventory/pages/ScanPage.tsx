@@ -19,6 +19,7 @@ import { useScanAddPack } from "@/modules/inventory/hooks/useScanAddPack";
 import { useScanStockConsume } from "@/modules/inventory/hooks/useScanStockConsume";
 import QuickAddModal from "@/modules/inventory/components/QuickAddModal";
 import ProductCard from "@/modules/inventory/components/ProductCard";
+import { withScannedFree } from "@/modules/inventory/lib/scannedStock";
 import { useScanPickedRecord } from "@/modules/inventory/hooks/useScanPickedRecord";
 import ArchivedItemSheet from "../components/ArchivedItemSheet";
 import StockActionSheet from "../components/StockActionSheet";
@@ -27,6 +28,7 @@ import ScanCameraView, {
   type LookupFailure,
 } from "../components/ScanCameraView";
 import { LocationContentsSheet } from "@/modules/shared/components/LocationContentsSheet";
+import { ProductDefinitionSheet } from "@/modules/shared/components/ProductDefinitionSheet";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { useScanStore } from "@/store/scanStore";
@@ -126,6 +128,19 @@ function ScannedLocationSheet({
   );
 }
 
+/** The definition of a product with no record, once the person asks to see it. */
+function OpenedProduct({
+  templateId,
+  onClose,
+}: {
+  templateId: string | null;
+  onClose: () => void;
+}) {
+  return templateId ? (
+    <ProductDefinitionSheet templateId={templateId} onClose={onClose} />
+  ) : null;
+}
+
 export default function ScanPage() {
   const { t: tScan } = useTranslation("scan");
   const { t: tCommon } = useTranslation("common");
@@ -173,6 +188,8 @@ export default function ScanPage() {
   const [showStockActions, setShowStockActions] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  /** The product with no record whose definition stands over the stock window. */
+  const [openProductId, setOpenProductId] = useState<string | null>(null);
   const [selectedStorageId, setSelectedStorageId] = useState<string>("");
 
   // Asks the same offer as the form's pickers and `StorageRequired` below, so banner
@@ -391,14 +408,14 @@ export default function ScanPage() {
   /**
    * Re-reads the label after a quantity change: the server redistributes reserved and
    * free across the hold's records, so a local patch would be stale. An empty label
-   * closes the sheet.
+   * closes the sheet; a product with no record stays, as it opened.
    */
   const refreshStockSheet = useCallback(async () => {
     if (!scannedLabelData) return;
     const data = await labelsApi.scan(scannedLabelData.label_code);
     if (
-      data.action === "show_stock_actions" &&
-      data.stock_summary?.items.length
+      data.message_key === "scan:result.notInStock" ||
+      (data.action === "show_stock_actions" && data.stock_summary?.items.length)
     ) {
       showReread(data);
     } else {
@@ -600,13 +617,21 @@ export default function ScanPage() {
             canAddToShoppingList ? handleAddToShoppingList : undefined
           }
           onOpenRecord={(itemId) => void pickRecord(itemId)}
+          onOpenProduct={setOpenProductId}
         />
       )}
       {pack.form}
+      <OpenedProduct
+        templateId={openProductId}
+        onClose={() => {
+          setOpenProductId(null);
+          rereadStockSheet();
+        }}
+      />
       {/* After the stock window, so the card stands over it. */}
       {picked && (
         <ProductCard
-          item={picked}
+          item={withScannedFree(picked, scannedLabelData)}
           onClose={() => {
             dropPicked();
             rereadStockSheet();

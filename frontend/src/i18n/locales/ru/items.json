@@ -349,6 +349,7 @@
     "notesLabel": "Примечание",
     "notesPlaceholder": "Что произошло?",
     "aboveAvailable": "Только {{max}} на полке.",
+    "aboveFree": "Свободно: {{max}}, остальное зарезервировано.",
     "confirmNoAmount": "Списать"
   },
   "messages": {

@@ -191,9 +191,13 @@ vi.mock("../components/StockActionSheet", () => ({
     onConsume: (id?: string) => void;
     onAddToShoppingList?: () => void;
     onOpenRecord: (id: string) => void;
+    onOpenProduct: (id: string) => void;
   }) => (
     <div role="dialog" aria-label="stock">
       <button onClick={() => props.onOpenRecord("item-1")}>tap record</button>
+      <button onClick={() => props.onOpenProduct("template-1")}>
+        open product
+      </button>
       <button onClick={props.onClose}>close stock</button>
       {(props.canAddProduct ?? props.canWrite) && (
         <button onClick={props.onAdd}>add more</button>
@@ -877,5 +881,44 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
       expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
       expect(mocks.camera.resumeCamera).not.toHaveBeenCalled();
     });
+  });
+
+  it("opens a product with no record over the window, and closes back to it", async () => {
+    server.use(
+      http.get("*/product-templates/template-1", () =>
+        HttpResponse.json({
+          id: "template-1",
+          name: "Gouda",
+          organization_id: "org-1",
+        }),
+      ),
+      http.get("*/product-templates/template-1/stock", () =>
+        HttpResponse.json({ has_records: false, total_quantity: "0" }),
+      ),
+    );
+    scanAnswers({
+      action: "show_quick_add",
+      status: "unassigned",
+      message_key: "scan:result.notInStock",
+      stock_summary: {
+        total_quantity: 0,
+        unit: "pcs",
+        template: { id: "template-1", name: "Gouda" },
+        items: [],
+      } as LabelScanView["stock_summary"],
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    await user.click(
+      await screen.findByRole("button", { name: "open product" }),
+    );
+
+    expect(await screen.findByText("Gouda")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByText("Gouda")).toBeNull());
+    await waitFor(() => expect(labelsApi.scan).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
   });
 });

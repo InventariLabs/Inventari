@@ -515,6 +515,7 @@
     "notesLabel": "Notiz",
     "notesPlaceholder": "Was war es?",
     "aboveAvailable": "Nur {{max}} im Regal.",
+    "aboveFree": "Nur {{max}} frei, der Rest ist reserviert.",
     "confirmNoAmount": "Entfernen",
     "notHeld": "{{amount}} ist kein Vielfaches von {{step}}, der kleinsten Menge, die dieser Bestand zählt."
   },

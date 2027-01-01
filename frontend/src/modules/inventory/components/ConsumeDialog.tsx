@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { MapPin } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
@@ -22,6 +24,8 @@ import { asksForRemoveAmount, type SaidAmount } from "../lib/removeAmount";
 interface ConsumeDialogProps {
   open: boolean;
   item: Item | null;
+  /** Which record the amount leaves, where the screen behind lists several. */
+  takenFrom?: { place: string; details: string };
   /**
    * A returned promise keeps the dialog open until it settles, keeping quantity and
    * reason on failure (see ConfirmDialog).
@@ -39,9 +43,46 @@ interface ConsumeDialogProps {
   onCancel: () => void;
 }
 
+/** What may leave: stock a document holds is not offered, where the record states it. */
+const freeQuantity = (item: Item | null) =>
+  Number(item?.available_quantity ?? item?.quantity);
+
+/** The most one removal takes, in the entry unit: nothing where nothing is free. */
+const mostOf = (free: number, step: number) =>
+  free > 0 ? Math.max(free, step) : 0;
+
+/** Why more than `max` cannot leave: the shelf holds no more, or the rest is reserved. */
+const aboveMessage = (
+  t: TFunction<["items", "common"]>,
+  item: Item,
+  max: string,
+) =>
+  freeQuantity(item) < Number(item.quantity)
+    ? t("items:consumeDialog.aboveFree", { max })
+    : t("items:consumeDialog.aboveAvailable", { max });
+
+/** The shelf the amount leaves, and what tells its record from the others. */
+function TakenFrom({ from }: { from: ConsumeDialogProps["takenFrom"] }) {
+  if (!from) return null;
+  return (
+    <div className="flex items-start gap-1.5 text-sm text-on">
+      <MapPin
+        size={14}
+        className="mt-1 shrink-0 text-on-muted"
+        aria-hidden="true"
+      />
+      <div className="min-w-0 break-words">
+        <p className="font-medium">{from.place}</p>
+        {from.details && <p className="text-on-secondary">{from.details}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function ConsumeDialog({
   open,
   item,
+  takenFrom,
   onConfirm,
   onCancel,
 }: ConsumeDialogProps) {
@@ -51,7 +92,7 @@ export function ConsumeDialog({
   // record would open on an error); grams and millilitres open empty, as one is not an
   // amount anybody takes.
   const [quantity, setQuantity] = useState<number | "">(() => {
-    const available = Number(item?.quantity);
+    const available = freeQuantity(item);
     if (available > 0 && available < 1) return available;
     return asksForRemoveAmount(item) ? "" : 1;
   });
@@ -71,8 +112,8 @@ export function ConsumeDialog({
   const needsNote = reason === "OTHER";
   const canConfirm = !needsNote || notes.trim() !== "";
 
-  const available = Number(item.quantity);
-  const maxQuantity = Math.max(unit.fromRecord(available), precision.min);
+  const available = freeQuantity(item);
+  const maxQuantity = mostOf(unit.fromRecord(available), precision.min);
   // Send what was typed, never clamped: an impossible value is said aloud and the
   // button disabled.
   const requested = typeof quantity === "number" ? quantity : NaN;
@@ -89,9 +130,7 @@ export function ConsumeDialog({
     quantityStepMessage(leaving, recordPrecision, t) !== "";
   let rangeError = "";
   if (aboveAvailable) {
-    rangeError = t("items:consumeDialog.aboveAvailable", {
-      max: amount(maxQuantity),
-    });
+    rangeError = aboveMessage(t, item, amount(maxQuantity));
   } else if (notHeld) {
     rangeError = t("items:consumeDialog.notHeld", {
       amount: amount(requested),
@@ -127,7 +166,7 @@ export function ConsumeDialog({
         name: item.name,
         // The wire sends exact text ("6.600") that i18next would print as is, so format
         // it and resolve the unit word.
-        quantity: formatQuantityValue(item.quantity, item.uom?.rounding),
+        quantity: formatQuantityValue(available, item.uom?.rounding),
         uom: unitLabel(t, item.uom?.symbol),
       })}
       confirmLabel={
@@ -146,6 +185,7 @@ export function ConsumeDialog({
       onCancel={onCancel}
     >
       <div className="space-y-3">
+        <TakenFrom from={takenFrom} />
         <div className="flex items-start gap-2">
           <QuantityInput
             wrapperClassName="flex-1"
