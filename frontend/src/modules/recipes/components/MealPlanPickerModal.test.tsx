@@ -73,6 +73,16 @@ function renderInRouter(node: ReactNode) {
   );
 }
 
+// The plans below run in August 2026; the picker offers no day already past.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 7, 1, 12, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const renderModal = (onClose = vi.fn()) =>
   renderInRouter(
     <MealPlanPickerModal open onClose={onClose} recipe={recipe} />,
@@ -315,7 +325,6 @@ describe("MealPlanPickerModal — it answers what it can before asking", () => {
     // opened west of Greenwich after 17:00 highlighted tomorrow's row.
     const original = process.env.TZ;
     process.env.TZ = "America/Los_Angeles";
-    vi.useFakeTimers();
     // 20:00 on 11 August local is already 03:00 on the 12th in UTC.
     vi.setSystemTime(new Date(2026, 7, 11, 20, 0));
     try {
@@ -327,7 +336,6 @@ describe("MealPlanPickerModal — it answers what it can before asking", () => {
         screen.getByTestId<HTMLSelectElement>("meal-plan-picker-day").value,
       ).toBe("2026-08-11");
     } finally {
-      vi.useRealTimers();
       process.env.TZ = original;
     }
   });
@@ -389,13 +397,8 @@ describe("MealPlanPickerModal — which plans it offers", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 7, 13, 12, 0));
     mocks.useAddMealPlanEntry.mockReturnValue({ mutateAsync: vi.fn() });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it("asks only for plans that have not ended", () => {
@@ -423,6 +426,25 @@ describe("MealPlanPickerModal — which plans it offers", () => {
     expect(
       screen.getByTestId<HTMLSelectElement>("meal-plan-picker-day").value,
     ).toBe("2026-08-13");
+  });
+
+  it("offers no day of a running plan that is already past", () => {
+    mocks.useMealPlans.mockReturnValue({ data: plans });
+    renderModal();
+
+    const day = screen.getByTestId<HTMLSelectElement>("meal-plan-picker-day");
+    expect(
+      Array.from(day.options)
+        .map((o) => o.value)
+        .filter(Boolean),
+    ).toEqual([
+      "2026-08-13",
+      "2026-08-14",
+      "2026-08-15",
+      "2026-08-16",
+      "2026-08-17",
+    ]);
+    expect(day.value).toBe("2026-08-13");
   });
 
   it("writes the chosen plan out in full under the list", () => {

@@ -72,6 +72,8 @@ const DialogContent = React.forwardRef<
         <DialogOverlay />
         <DialogPrimitive.Content
           ref={ref}
+          // Radix sets no `aria-modal`; `refusedDate` finds the dialog by this.
+          data-modal-dialog=""
           onOpenAutoFocus={(event) => {
             const active = document.activeElement;
             opener.current =
