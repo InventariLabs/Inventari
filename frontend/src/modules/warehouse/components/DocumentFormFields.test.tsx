@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/utils";
 import { signInWith, signOut } from "@/test/auth";
-import { DocumentFormFields } from "./DocumentFormFields";
+import { DocumentFormFields, DocumentNotesField } from "./DocumentFormFields";
 import { serveLocations } from "@/test/serveLocations";
 import type { DocumentType } from "@/modules/warehouse/types";
 
@@ -229,9 +229,11 @@ describe("DocumentFormFields", () => {
     expect(label.textContent).toContain("*");
   });
 
-  it("renders notes textarea", () => {
-    render(<DocumentFormFields {...baseProps} />);
-    expect(screen.getByText("Notes")).toBeInTheDocument();
+  it("takes the note in a field of its own", async () => {
+    const onNotesChange = vi.fn();
+    render(<DocumentNotesField {...baseProps} onNotesChange={onNotesChange} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Notes" }), "x");
+    expect(onNotesChange).toHaveBeenCalledWith("x");
   });
 
   it("renders scheduled date input", () => {
