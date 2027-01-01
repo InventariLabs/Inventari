@@ -419,9 +419,15 @@ async def _equipment(seed: _Seed) -> None:
     if seed.several:
         member = (
             await seed.db.scalars(
-                select(User).where(
-                    User.organization_id == seed.org_id, User.role == 'user'
+                select(User)
+                .where(
+                    User.organization_id == seed.org_id,
+                    User.role == 'user',
+                    # Assistants hold an ordinary role too, but their placeholder
+                    # address cannot be issued an asset.
+                    User.is_assistant.is_(False),
                 )
+                .order_by(User.id)
             )
         ).first()
         holders = [seed.user, seed.user, seed.user, *([member] if member else [])]
