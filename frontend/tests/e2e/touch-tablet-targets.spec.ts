@@ -306,43 +306,52 @@ for (const viewport of [
       });
     }
 
-    test("nothing lies over it on a receipt opened from an order, in any language", async ({
-      page,
-      authenticatedPage,
-      playwright,
-      baseURL,
-    }, testInfo) => {
-      void authenticatedPage;
-      const seed = await startSeed({ playwright }, baseURL, testInfo);
-      const supplier = await seed.partner("Supplier", "SUPPLIER");
-      const product = await seed.product("Tea");
-      const order = await seed.order(supplier, [{ product, quantity: 2 }]);
-      for (const [language, officeGets] of Object.entries(OFFICE_GETS)) {
-        await page.unrouteAll({ behavior: "wait" });
-        await readIn(page, language);
-        await page.goto(`/warehouse/receive?order=${order.id}`);
-        // The note over the choice pushes it down, so it is waited for.
-        await expect(
-          page.getByText(new RegExp(`${order.number}.*1`)),
-        ).toBeVisible({ timeout: 30000 });
-        // The order's line is on the sheet once the footer counts it.
-        await expect(page.getByTestId("action-bar")).toContainText(/\b1 /);
-        const choices = page.getByRole("radio");
-        await expect
-          .poll(() => coveredAtFoot(choices), `the choice in ${language}`)
-          .toHaveLength(0);
-        const line = page.getByText(officeGets);
-        await expect
-          .poll(() => coveredAtFoot(line), `"${officeGets}"`)
-          .toHaveLength(0);
-        // Over the options, where a taller card cannot push it under the bar.
-        const [said, card] = [
-          await line.boundingBox(),
-          await choices.first().boundingBox(),
-        ];
-        expect(said!.y + said!.height).toBeLessThanOrEqual(card!.y);
-      }
-    });
+    // With a second order waiting, the note over the choice takes a picker too.
+    for (const [opened, waiting] of [
+      ["a receipt opened from an order", 1],
+      ["a receipt with two orders waiting", 2],
+    ] as const) {
+      test(`nothing lies over it on ${opened}, in any language`, async ({
+        page,
+        authenticatedPage,
+        playwright,
+        baseURL,
+      }, testInfo) => {
+        void authenticatedPage;
+        const seed = await startSeed({ playwright }, baseURL, testInfo);
+        const supplier = await seed.partner("Supplier", "SUPPLIER");
+        const product = await seed.product("Tea");
+        const order = await seed.order(supplier, [{ product, quantity: 2 }]);
+        if (waiting > 1) {
+          await seed.order(supplier, [{ product, quantity: 3 }]);
+        }
+        for (const [language, officeGets] of Object.entries(OFFICE_GETS)) {
+          await page.unrouteAll({ behavior: "wait" });
+          await readIn(page, language);
+          await page.goto(`/warehouse/receive?order=${order.id}`);
+          // The note over the choice pushes it down, so it is waited for.
+          await expect(
+            page.getByRole("paragraph").filter({ hasText: order.number }),
+          ).toBeVisible({ timeout: 30000 });
+          // The order's line is on the sheet once the footer counts it.
+          await expect(page.getByTestId("action-bar")).toContainText(/\b1 /);
+          const choices = page.getByRole("radio");
+          await expect
+            .poll(() => coveredAtFoot(choices), `the choice in ${language}`)
+            .toHaveLength(0);
+          const line = page.getByText(officeGets);
+          await expect
+            .poll(() => coveredAtFoot(line), `"${officeGets}"`)
+            .toHaveLength(0);
+          // Over the options, where a taller card cannot push it under the bar.
+          const [said, card] = [
+            await line.boundingBox(),
+            await choices.first().boundingBox(),
+          ];
+          expect(said!.y + said!.height).toBeLessThanOrEqual(card!.y);
+        }
+      });
+    }
 
     // The line that says what comes of the choice, or the next heading.
     for (const [screen, next] of [
