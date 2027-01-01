@@ -8,7 +8,7 @@ export const REFUSED_DATE = "data-date-refused";
  */
 export function stoppedAtRefusedDate(): boolean {
   const dialogs = document.querySelectorAll(
-    '[role="alertdialog"], [aria-modal="true"]',
+    '[role="alertdialog"], [aria-modal="true"], [data-modal-dialog]',
   );
   const scope = dialogs[dialogs.length - 1] ?? document;
   const field = scope.querySelector<HTMLElement>(`[${REFUSED_DATE}]`);

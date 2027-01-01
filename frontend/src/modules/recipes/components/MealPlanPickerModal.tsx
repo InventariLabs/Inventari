@@ -25,9 +25,11 @@ const SLOT_KEYS: Record<MealSlot, string> = {
   SNACK: "snack",
 };
 
-function daysBetween(start: string, end: string): string[] {
+/** The plan's days still to come: a past day takes no new meal. */
+function daysLeft(start: string, end: string): string[] {
   const days: string[] = [];
-  const cursor = new Date(`${start}T00:00:00Z`);
+  const today = todayIso();
+  const cursor = new Date(`${start < today ? today : start}T00:00:00Z`);
   const last = new Date(`${end}T00:00:00Z`);
   while (cursor.getTime() <= last.getTime()) {
     days.push(cursor.toISOString().slice(0, 10));
@@ -74,14 +76,14 @@ export function MealPlanPickerModal({
       p.end_date,
     )}`;
   const days = useMemo(
-    () => (plan ? daysBetween(plan.start_date, plan.end_date) : []),
+    () => (plan ? daysLeft(plan.start_date, plan.end_date) : []),
     [plan],
   );
 
   /**
    * Answer what can be answered before asking: the plan running today or the
-   * only one there is, then today if the plan covers it, and the meal of a plan
-   * that runs just one.
+   * only one there is, then its first day to come, and the meal of a plan that
+   * runs just one.
    */
   useEffect(() => {
     if (!open || planId) return;
@@ -96,11 +98,7 @@ export function MealPlanPickerModal({
 
   useEffect(() => {
     if (!plan || date) return;
-    // The day list is calendar days, so "today" is read as one too:
-    // `toISOString()` answers in UTC, which in the evening is tomorrow for
-    // anyone west of Greenwich.
-    const today = todayIso();
-    setDate(days.includes(today) ? today : (days[0] ?? ""));
+    setDate(days[0] ?? "");
   }, [plan, date, days]);
 
   useEffect(() => {
