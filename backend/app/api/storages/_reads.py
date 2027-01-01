@@ -31,13 +31,13 @@ from app.services.storage._labels import (
 )
 from app.services.storage._queries import (
     build_tree,
-    fill_subtree_products,
     get_breadcrumb_async,
     ids_below,
     item_counts_by_location_async,
     list_for_org_with_filters_async,
     products_by_location_async,
     tree_level,
+    with_subtree_products,
 )
 from app.services.storage_query_service import (
     list_archived_with_details_async,
@@ -297,7 +297,7 @@ async def get_storage_tree(
 
     tree = build_tree(locations, counts_map)
     if products:
-        fill_subtree_products(
+        tree, _ = with_subtree_products(
             tree,
             await products_by_location_async(
                 db, org_id, counted, claimed_tags=claimed_tags

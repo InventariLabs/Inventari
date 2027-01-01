@@ -808,22 +808,26 @@ def build_tree(
     return roots
 
 
-def fill_subtree_products(
+def with_subtree_products(
     nodes: list[StorageLocationNode], products: dict[UUID, set[ProductRow]]
-) -> set[ProductRow]:
-    """Set each node's count of distinct products, its own and those below it.
+) -> tuple[list[StorageLocationNode], set[ProductRow]]:
+    """The nodes with their count of distinct products, own and below, and those products.
 
     Counts do not add up here: one product on two shelves of a cupboard is one
     product of the cupboard. Run before the tree is cut to a depth.
     """
+    counted: list[StorageLocationNode] = []
     found: set[ProductRow] = set()
     for node in nodes:
-        held = products.get(node.id, set()) | fill_subtree_products(
-            node.children, products
+        children, below = with_subtree_products(node.children, products)
+        held = products.get(node.id, set()) | below
+        counted.append(
+            node.model_copy(
+                update={'children': children, 'subtree_products_count': len(held)}
+            )
         )
-        node.subtree_products_count = len(held)
         found |= held
-    return found
+    return counted, found
 
 
 def ids_below(locations: list[StorageLocation], parent_id: UUID | None) -> list[UUID]:
