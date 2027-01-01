@@ -582,7 +582,9 @@ export function useDocumentWorkspaceState({
       }
 
       lines.forEach((line) => {
-        if (requiresItemId && !line.item_id) {
+        // A blank line lacks a product, whatever its type asks of a filled one.
+        const blank = !line.item_id && !line.name.trim();
+        if (requiresItemId && !line.item_id && !blank) {
           errors[`line.${line._key}.item_id`] =
             "errors.itemIdRequiredForDispatch";
           return;
@@ -595,8 +597,8 @@ export function useDocumentWorkspaceState({
           // place; sending now would save what the answer may refuse.
           errors[`line.${line._key}.item_id`] = "errors.recordPlaceChecking";
         }
-        if (!line.item_id && !line.name.trim()) {
-          errors[`line.${line._key}.name`] = "errors.lineNameRequired";
+        if (blank) {
+          errors[`line.${line._key}.name`] = "errors.lineProductRequired";
         } else if (
           linesNameAProduct &&
           !line.item_id &&

@@ -369,7 +369,7 @@
     "supplierRequired": "Le fournisseur est requis pour ce type de document",
     "sourceLocationRequired": "L'emplacement source est requis pour ce type de document",
     "targetLocationRequired": "L'emplacement cible est requis pour ce type de document",
-    "lineNameRequired": "Chaque ligne manuelle nécessite un nom d'article",
+    "lineProductRequired": "Choisissez un produit",
     "itemIdRequiredForDispatch": "Cette ligne doit nommer le stock d’où elle sort — choisissez-le dans l’emplacement source",
     "recordStandsElsewhere": "Ce stock se trouve dans un autre emplacement que celui choisi — choisissez de nouveau la ligne dans l’emplacement choisi ou changez d’emplacement",
     "recordPlaceChecking": "Vérification en cours de l’emplacement de ce stock — réessayez dans un instant",

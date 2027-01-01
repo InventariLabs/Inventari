@@ -369,7 +369,7 @@
     "supplierRequired": "El proveedor es obligatorio para este tipo de documento",
     "sourceLocationRequired": "La ubicación origen es obligatoria para este tipo de documento",
     "targetLocationRequired": "La ubicación destino es obligatoria para este tipo de documento",
-    "lineNameRequired": "Cada línea manual requiere un nombre de artículo",
+    "lineProductRequired": "Elija un producto",
     "itemIdRequiredForDispatch": "Esta línea debe indicar el stock del que sale: elígelo en la ubicación de origen",
     "recordStandsElsewhere": "Este stock está en una ubicación distinta de la elegida: vuelve a elegir la línea en la ubicación elegida o cambia la ubicación",
     "recordPlaceChecking": "Aún se está comprobando dónde está este stock: inténtalo de nuevo en un momento",

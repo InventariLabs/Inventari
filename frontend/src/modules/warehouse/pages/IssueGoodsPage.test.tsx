@@ -499,6 +499,12 @@ describe("IssueGoodsPage", () => {
       screen.queryByText("From location is required for this document type"),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", {
+        name: /Item/,
+        description: "Choose a product",
+      }),
+    ).toHaveAttribute("aria-invalid", "true");
   });
 
   it("counts the blank rows added to the list and says what each one lacks", async () => {
