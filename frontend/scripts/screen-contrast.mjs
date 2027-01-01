@@ -49,8 +49,10 @@ export function contrastFaults(findings) {
  * Runs in the page: axe in each palette, on the open form where `inForm` says
  * there is one, since the page beneath it is covered. A text axe cannot decide
  * is measured again in the middle of the window, clear of a bar over the page,
- * and at either side of it, clear of a column that stays put. The palette and
- * the scroll go back afterwards.
+ * and at either side of it, clear of a column that stays put. A text on such a
+ * column is measured with its track scrolled back to the start: axe weighs what
+ * has scrolled under the column, hidden as it is, and there nothing lies under
+ * it. The palette and the scroll go back afterwards.
  */
 async function runAxe({ palettes, inForm }) {
   const page = document.documentElement;
@@ -117,6 +119,13 @@ async function runAxe({ palettes, inForm }) {
   };
 
   const isOpen = (found) => found.some(({ undecided }) => undecided);
+  const staysAtTheLeft = (element) => {
+    for (let box = element; box; box = box.parentElement) {
+      const { position, left } = getComputedStyle(box);
+      if (position === "sticky" && left !== "auto") return true;
+    }
+    return false;
+  };
   const readInView = async (element) => {
     const scrolled = [];
     for (let box = element.parentElement; box; box = box.parentElement) {
@@ -136,6 +145,14 @@ async function runAxe({ palettes, inForm }) {
         place = `${x} ${y}`;
         found = (await read(element)).get(element) ?? [];
         if (!isOpen(found)) break;
+      }
+      // Only such a text is sure to stay in view: one that scrolled out would
+      // be left out by axe and pass unread.
+      if (isOpen(found) && staysAtTheLeft(element)) {
+        for (const [box] of scrolled) {
+          box.scrollTo({ left: 0, behavior: "instant" });
+        }
+        found = (await read(element)).get(element) ?? [];
       }
       return found;
     } finally {
