@@ -534,6 +534,135 @@ describe("DocumentImportModal", () => {
     expect(post.mock.calls[1][1]).toEqual({ text });
   });
 
+  function parse(text: string, data: Record<string, unknown>) {
+    fireEvent.mouseDown(
+      screen.getByRole("tab", { name: /paste from clipboard/i }),
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+      { target: { value: text } },
+    );
+    post.mockResolvedValueOnce({ data });
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+  }
+
+  it("keeps a paste with no row under its column names in the box, and says why", async () => {
+    // One pasted row is read as the column names, which leaves nothing to map.
+    renderModal();
+    parse("Flour\t2", { headers: [], preview_rows: [], total_rows: 0 });
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(en.import.noRows, {
+        id: "document-import-no-rows",
+      }),
+    );
+    expect(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+    ).toHaveValue("Flour\t2");
+    expect(
+      screen.queryByRole("button", { name: "map name" }),
+    ).not.toBeInTheDocument();
+
+    // The corrected paste takes the refusal off the screen.
+    const dismiss = vi.spyOn(toast, "dismiss");
+    parse("name\nFlour", {
+      headers: ["name"],
+      preview_rows: [{ name: "Flour" }],
+      total_rows: 1,
+    });
+    await screen.findByRole("button", { name: "map name" });
+    expect(dismiss).toHaveBeenCalledWith("document-import-no-rows");
+  });
+
+  it("stays on the drop zone for a file with no row to import", async () => {
+    renderModal();
+    post.mockResolvedValueOnce({
+      data: { headers: ["name"], preview_rows: [], total_rows: 0 },
+    });
+    fireEvent.change(
+      document.getElementById("document-import-file-input") as HTMLInputElement,
+      { target: { files: [new File(["name"], "linie.csv")] } },
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(en.import.noRows, {
+        id: "document-import-no-rows",
+      }),
+    );
+    expect(screen.getByText(en.import.dropFile)).toBeInTheDocument();
+    expect(screen.queryByText("linie.csv")).not.toBeInTheDocument();
+  });
+
+  it("goes back from the column matching to the pasted text", async () => {
+    renderModal();
+    const text = "Flour\t2\nSugar\t3";
+    parse(text, {
+      headers: ["Flour", "2"],
+      preview_rows: [{ Flour: "Sugar", "2": "3" }],
+      total_rows: 1,
+    });
+
+    // No column is a known name, so the first row was probably goods.
+    expect(
+      await screen.findByText(en.import.firstLineNote),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+    ).toHaveValue(text);
+  });
+
+  it("says nothing about the first line when it holds known column names", async () => {
+    renderModal();
+    parse("name\tquantity\nFlour\t2", {
+      headers: ["name", "quantity"],
+      preview_rows: [{ name: "Flour", quantity: "2" }],
+      total_rows: 1,
+    });
+
+    await screen.findByRole("button", { name: "map name" });
+    expect(screen.queryByText(en.import.firstLineNote)).not.toBeInTheDocument();
+  });
+
+  it("shows no success mark and no empty table when every row was refused", async () => {
+    renderModal();
+    await reachMapping();
+    post.mockResolvedValueOnce({
+      data: {
+        imported: 0,
+        matched: 0,
+        unmatched: 0,
+        stubs_created: 0,
+        failed: 1,
+        errors: [{ row: 1, error: "Not a number" }],
+        no_stock: [],
+        lines: [],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Import/i }));
+
+    const heading = await screen.findByText("0 lines imported");
+    expect(heading.previousElementSibling).toHaveClass("text-red-600");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 matched,/)).not.toBeInTheDocument();
+  });
+
+  it("asks a touch screen to tap, not to drop or click", () => {
+    const mouse = window.matchMedia;
+    window.matchMedia = (query) => ({
+      ...mouse(query),
+      matches: query === "(pointer: coarse)",
+    });
+    try {
+      renderModal();
+      expect(screen.getByText(en.import.chooseFile)).toBeInTheDocument();
+      expect(screen.queryByText(en.import.dropFile)).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = mouse;
+    }
+  });
+
   it("hides the stub offer from an account without items:write", async () => {
     // Founding templates is items:write work; the modal does not offer a
     // checkbox the backend would refuse.

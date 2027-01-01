@@ -1,21 +1,22 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { ClipboardPaste, Loader2 } from "lucide-react";
 
 interface ImportPastePanelProps {
+  text: string;
+  onTextChange: (text: string) => void;
   onParse: (text: string) => Promise<void>;
   isParsing: boolean;
 }
 
 export function ImportPastePanel({
+  text,
+  onTextChange,
   onParse,
   isParsing,
 }: ImportPastePanelProps) {
   const { t } = useTranslation("warehouse");
-  const [text, setText] = useState("");
-
   const handleParse = async () => {
     if (!text.trim()) return;
     await onParse(text);
@@ -23,15 +24,15 @@ export function ImportPastePanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 text-sm text-on-secondary">
-        <ClipboardPaste size={16} />
+      <div className="flex items-start gap-2 text-sm text-on-secondary">
+        <ClipboardPaste size={16} className="mt-0.5 shrink-0" />
         <span>{t("import.pasteHint")}</span>
       </div>
       <Textarea
         className="w-full h-48 p-3 border border-border rounded-lg font-mono text-xs resize-y focus:outline-none focus:ring-2 focus:ring-ring"
         placeholder={t("import.pastePlaceholder")}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onTextChange(e.target.value)}
         spellCheck={false}
         aria-label={t("import.pasteTab")}
       />

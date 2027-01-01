@@ -37,6 +37,8 @@ interface PreviewViewProps {
   /** The same rows as the file writes them, for every other column. */
   previewRowsAsWritten?: PreviewRow[];
   onChangeMapping: (field: keyof ColumnMapping, value: string) => void;
+  /** No column name is one a sheet usually carries. */
+  headersUnknown?: boolean;
   columnMappingForm: React.ReactNode;
   createStubsForUnmatched: boolean;
   /**
@@ -56,6 +58,7 @@ export function ImportPreviewView({
   previewRowsAsWritten,
   onChangeMapping: _onChangeMapping,
   columnMappingForm,
+  headersUnknown,
   createStubsForUnmatched,
   canCreateStubs,
   onToggleCreateStubs,
@@ -75,6 +78,11 @@ export function ImportPreviewView({
         <h3 className="text-sm font-semibold">
           {t("warehouse:import.columnMapping")}
         </h3>
+        {headersUnknown && (
+          <p role="status" className="text-xs text-on-warning">
+            {t("warehouse:import.firstLineNote")}
+          </p>
+        )}
         {columnMappingForm}
       </div>
 
@@ -208,27 +216,34 @@ function MatchedProducts({
 
 export function ImportResultView({ result, t }: ResultViewProps) {
   const listed = result.errors.slice(0, LISTED_ERRORS);
+  const nothingImported = result.imported === 0;
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4 p-4 bg-surface-raised rounded-lg">
         <div className="flex items-center gap-2">
-          <CheckCircle size={20} className="text-accent-600" />
+          {nothingImported ? (
+            <AlertCircle size={20} className="shrink-0 text-red-600" />
+          ) : (
+            <CheckCircle size={20} className="shrink-0 text-accent-600" />
+          )}
           <span className="text-sm font-medium">
             {t("warehouse:import.linesImported", { count: result.imported })}
           </span>
         </div>
-        <div className="text-xs text-on-muted">
-          {t("warehouse:import.matched", { count: result.matched })},{" "}
-          {t("warehouse:import.unmatched", { count: result.unmatched })}
-          {result.stubs_created > 0 && (
-            <span className="ml-1 text-on-primary">
-              ·{" "}
-              {t("warehouse:import.stubsCreated", {
-                count: result.stubs_created,
-              })}
-            </span>
-          )}
-        </div>
+        {!nothingImported && (
+          <div className="text-xs text-on-muted">
+            {t("warehouse:import.matched", { count: result.matched })},{" "}
+            {t("warehouse:import.unmatched", { count: result.unmatched })}
+            {result.stubs_created > 0 && (
+              <span className="ml-1 text-on-primary">
+                ·{" "}
+                {t("warehouse:import.stubsCreated", {
+                  count: result.stubs_created,
+                })}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <MatchedProducts lines={result.lines} t={t} />
@@ -284,52 +299,54 @@ export function ImportResultView({ result, t }: ResultViewProps) {
         </div>
       )}
 
-      <div className="border border-border rounded-lg overflow-hidden">
-        <table className="w-full text-xs">
-          <thead className="bg-surface-raised">
-            <tr>
-              <th scope="col" className="px-2 py-1 text-left">
-                #
-              </th>
-              <th scope="col" className="px-2 py-1 text-left">
-                {t("warehouse:import.name")}
-              </th>
-              <th scope="col" className="px-2 py-1 text-left">
-                {t("warehouse:import.brand")}
-              </th>
-              <th scope="col" className="px-2 py-1 text-left">
-                {t("warehouse:import.barcode")}
-              </th>
-              <th scope="col" className="px-2 py-1 text-left">
-                {t("warehouse:import.quantity")}
-              </th>
-              <th scope="col" className="px-2 py-1 text-left">
-                {t("warehouse:import.template")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.lines.map((line, idx) => (
-              <tr key={line.id} className="border-t border-border">
-                <td className="px-2 py-1">{idx + 1}</td>
-                <td className="px-2 py-1">{line.name}</td>
-                <td className="px-2 py-1">{line.brand || "—"}</td>
-                <td className="px-2 py-1 font-mono">{line.barcode || "—"}</td>
-                <td className="px-2 py-1">
-                  {formatQuantityValue(line.quantity)}
-                </td>
-                <td className="px-2 py-1">
-                  {line.product_template_id ? (
-                    <CheckCircle size={12} className="text-accent-600" />
-                  ) : (
-                    <span className="text-yellow-600">—</span>
-                  )}
-                </td>
+      {!nothingImported && (
+        <div className="border border-border rounded-lg overflow-hidden">
+          <table className="w-full text-xs">
+            <thead className="bg-surface-raised">
+              <tr>
+                <th scope="col" className="px-2 py-1 text-left">
+                  #
+                </th>
+                <th scope="col" className="px-2 py-1 text-left">
+                  {t("warehouse:import.name")}
+                </th>
+                <th scope="col" className="px-2 py-1 text-left">
+                  {t("warehouse:import.brand")}
+                </th>
+                <th scope="col" className="px-2 py-1 text-left">
+                  {t("warehouse:import.barcode")}
+                </th>
+                <th scope="col" className="px-2 py-1 text-left">
+                  {t("warehouse:import.quantity")}
+                </th>
+                <th scope="col" className="px-2 py-1 text-left">
+                  {t("warehouse:import.template")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {result.lines.map((line, idx) => (
+                <tr key={line.id} className="border-t border-border">
+                  <td className="px-2 py-1">{idx + 1}</td>
+                  <td className="px-2 py-1">{line.name}</td>
+                  <td className="px-2 py-1">{line.brand || "—"}</td>
+                  <td className="px-2 py-1 font-mono">{line.barcode || "—"}</td>
+                  <td className="px-2 py-1">
+                    {formatQuantityValue(line.quantity)}
+                  </td>
+                  <td className="px-2 py-1">
+                    {line.product_template_id ? (
+                      <CheckCircle size={12} className="text-accent-600" />
+                    ) : (
+                      <span className="text-yellow-600">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
