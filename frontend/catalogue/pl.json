@@ -1,0 +1,283 @@
+{
+  "groups": [
+    {
+      "name": "Podstawy",
+      "elements": [
+        {
+          "id": "base",
+          "name": "Kolory i litery",
+          "sentence": "Z nich zbudowane są wszystkie ekrany."
+        }
+      ]
+    },
+    {
+      "name": "Sterowanie",
+      "elements": [
+        {
+          "id": "buttons",
+          "name": "Przyciski",
+          "sentence": "Używane w {Button} programu."
+        },
+        {
+          "id": "fields",
+          "name": "Pola",
+          "sentence": "Pole tekstowe jest używane w {Input} programu, data w {DateInput}."
+        },
+        {
+          "id": "choices",
+          "name": "Zaznaczanie i wybór",
+          "sentence": "Kratka jest używana w {Checkbox} programu, kafelki w {ChoiceGroup}."
+        }
+      ]
+    },
+    {
+      "name": "Treść",
+      "elements": [
+        {
+          "id": "badges",
+          "name": "Plakietki",
+          "sentence": "Używane w {Badge} programu."
+        },
+        {
+          "id": "layout",
+          "name": "Karty, liczniki, zakładki",
+          "sentence": "Karta jest używana w {Card} programu, zakładki w {Tabs}."
+        },
+        {
+          "id": "empty",
+          "name": "Pusty ekran",
+          "sentence": "Używany w {EmptyState} programu."
+        }
+      ]
+    },
+    {
+      "name": "Okna",
+      "elements": [
+        {
+          "id": "panel",
+          "name": "Okno z formularzem",
+          "sentence": "Używane w {Sheet} programu.",
+          "window": true
+        },
+        {
+          "id": "confirm",
+          "name": "Pytanie o potwierdzenie",
+          "sentence": "Używane w {ConfirmDialog} programu.",
+          "window": true
+        }
+      ]
+    }
+  ],
+  "headings": {
+    "colors": "Kolory",
+    "letters": "Litery",
+    "kinds": "Rodzaje",
+    "heights": "Wysokości",
+    "states": "Stany",
+    "textField": "Pole tekstowe",
+    "otherFields": "Lista, data, dłuższy tekst",
+    "ticking": "Zaznaczanie",
+    "choosing": "Wybór jednej z kilku",
+    "badges": "Plakietki",
+    "figures": "Pasek liczników",
+    "tabs": "Zakładki",
+    "cards": "Karta",
+    "paging": "Strony listy",
+    "empty": "Gdy nic nie ma"
+  },
+  "specimens": {
+    "brand": { "name": "Marka", "when": "Główne przyciski, odnośniki." },
+    "success": { "name": "Dobrze", "when": "Dostępny, gotowe." },
+    "warning": { "name": "Uwaga", "when": "Kończy się." },
+    "danger": { "name": "Źle", "when": "Błąd, usuwanie." },
+    "info": { "name": "Informacja", "when": "Wydany, w toku." },
+    "text": { "name": "Tekst", "when": "Nazwy i liczby." },
+    "secondaryText": { "name": "Tekst poboczny", "when": "Opisy." },
+    "border": { "name": "Ramka", "when": "Pola i karty." },
+    "primary": {
+      "name": "Główny",
+      "when": "Jedna najważniejsza czynność na ekranie."
+    },
+    "outline": { "name": "Z obramowaniem", "when": "Pozostałe czynności." },
+    "secondary": { "name": "Szary", "when": "Anulowanie, wycofanie się." },
+    "ghost": { "name": "Bez ramki", "when": "Czynność poboczna." },
+    "ghostDanger": {
+      "name": "Usuwanie w wierszu",
+      "when": "Czerwony napis, bez tła."
+    },
+    "filledDanger": {
+      "name": "Usuwanie w pytaniu",
+      "when": "Tylko w oknie z potwierdzeniem."
+    },
+    "chosen": {
+      "name": "Wybrany",
+      "when": "Zaznacza, co wybrano w zestawie. Nie służy do uruchamiania."
+    },
+    "link": { "name": "Odnośnik", "when": "Czynność pisana jak tekst." },
+    "normalHeight": {
+      "name": "Zwykły",
+      "when": "Komputer 40 px, telefon 36 px."
+    },
+    "smallHeight": {
+      "name": "Mały",
+      "when": "Karta i wiersz listy. Komputer i telefon 32 px."
+    },
+    "largeHeight": { "name": "Duży", "when": "Komputer 48 px, telefon 40 px." },
+    "iconOnly": {
+      "name": "Sama ikona",
+      "when": "Ma podpis dla czytnika ekranu."
+    },
+    "inline": {
+      "name": "Ikona w treści",
+      "when": "Tylko obok większego celu, bo sama jest mała."
+    },
+    "row": {
+      "name": "Cały wiersz",
+      "when": "Na całą szerokość, wysoki jak jego treść."
+    },
+    "content": {
+      "name": "Wysokość z treści",
+      "when": "Gdy napis może zająć dwa wiersze."
+    },
+    "withIcon": { "name": "Z ikoną" },
+    "busy": { "name": "W trakcie" },
+    "disabled": { "name": "Niedostępny" },
+    "outlineDisabled": { "name": "Z obramowaniem, niedostępny" },
+    "plainInput": { "name": "Zwykłe" },
+    "requiredInput": { "name": "Wymagane, puste" },
+    "wrongInput": { "name": "Z błędem" },
+    "unitInput": { "name": "Z jednostką" },
+    "searchInput": { "name": "Szukanie" },
+    "disabledInput": { "name": "Niedostępne" },
+    "list": { "name": "Lista", "when": "Kilka stałych pozycji." },
+    "iconList": {
+      "name": "Lista z ikoną lub kolorem",
+      "when": "Wybór ikony albo koloru."
+    },
+    "searchList": {
+      "name": "Lista z szukaniem",
+      "when": "Długa lista, można dopisać nową pozycję."
+    },
+    "date": { "name": "Data", "when": "Jedyne pole daty w programie." },
+    "longText": { "name": "Dłuższy tekst" },
+    "checked": {
+      "name": "Kratka",
+      "when": "Pole formularza, zapisuje się z całością."
+    },
+    "unchecked": { "name": "Kratka pusta" },
+    "disabledCheckbox": { "name": "Kratka niedostępna" },
+    "switch": {
+      "name": "Przełącznik",
+      "when": "Ustawienie widoku, działa od razu."
+    },
+    "choice": {
+      "name": "Kafelki",
+      "when": "Kilka możliwości, wszystkie widać naraz, wybrana jest jedna."
+    },
+    "badgeSuccess": { "name": "Dobrze" },
+    "badgeWarning": { "name": "Uwaga" },
+    "badgeDanger": { "name": "Źle" },
+    "badgeInfo": { "name": "Informacja" },
+    "badgeSecondary": { "name": "Szkic, neutralna" },
+    "badgeOutline": { "name": "Własna etykieta" },
+    "badgeBrand": { "name": "Kolor marki" },
+    "figures": {
+      "name": "Na górze modułu",
+      "when": "Kilka liczb w jednej ramce."
+    },
+    "tabs": { "name": "Podział jednego ekranu" },
+    "card": { "name": "Zwykła" },
+    "rowMenu": {
+      "name": "Menu czynności",
+      "when": "Pozostałe czynności wiersza, pod trzema kropkami."
+    },
+    "paging": { "name": "Pod listą" },
+    "empty": {
+      "name": "Pusty ekran",
+      "when": "Mówi, czego brakuje, i daje pierwszą czynność."
+    }
+  },
+  "letters": {
+    "pageTitle": { "size": "20 px, telefon 18", "use": "Tytuł strony" },
+    "windowTitle": { "size": "18 px, telefon 16", "use": "Tytuł okna" },
+    "sectionTitle": { "size": "16 px, telefon 14", "use": "Tytuł sekcji" },
+    "recordName": { "size": "14 px", "use": "Nazwa rekordu" },
+    "body": { "size": "14 px", "use": "Zwykły tekst i przyciski" },
+    "label": { "size": "12 px", "use": "Etykiety pól i małe przyciski" },
+    "badge": { "size": "10 px", "use": "Plakietki" }
+  },
+  "sample": {
+    "issue": "Wydaj",
+    "filter": "Filtruj",
+    "cancel": "Anuluj",
+    "more": "Pokaż więcej",
+    "deactivate": "Wyłącz",
+    "delete": "Usuń",
+    "chosen": "Wybrany",
+    "details": "Zobacz szczegóły",
+    "save": "Zapisz",
+    "saving": "Zapisuję…",
+    "edit": "Edytuj",
+    "close": "Zamknij",
+    "favourite": "Dodaj do ulubionych",
+    "openPlace": "Regał 3, półka górna",
+    "longAction": "Dodaj do listy zakupów",
+    "addProduct": "Dodaj produkt",
+    "name": "Nazwa",
+    "drill": "Wiertarka udarowa",
+    "grinder": "Szlifierka kątowa",
+    "serial": "Numer seryjny",
+    "serialExample": "np. SN-2041",
+    "quantity": "Ilość",
+    "negative": "-3",
+    "negativeError": "Ilość nie może być ujemna",
+    "weight": "Waga",
+    "weightValue": "2,5",
+    "weightUnit": "kg",
+    "search": "Szukaj",
+    "searchProduct": "Szukaj produktu",
+    "code": "Kod",
+    "codeValue": "A-118",
+    "place": "Miejsce",
+    "category": "Kategoria",
+    "mainStore": "Magazyn główny",
+    "shelf": "Regał 3",
+    "coldRoom": "Chłodnia",
+    "returnBy": "Termin zwrotu",
+    "notes": "Uwagi",
+    "notesValue": "Klient odbierze po 15:00.",
+    "deposit": "Wymaga kaucji",
+    "archived": "Zarchiwizowany",
+    "adminOnly": "Tylko dla administratora",
+    "showEmpty": "Pokaż puste miejsca",
+    "billing": "Rozliczenie",
+    "perHour": "Za godzinę",
+    "perDay": "Za dzień",
+    "perWeek": "Za tydzień",
+    "available": "Dostępny",
+    "runningOut": "Kończy się",
+    "overdue": "Po terminie",
+    "issued": "Wydany",
+    "draft": "Szkic",
+    "workshop": "Warsztat",
+    "new": "Nowe",
+    "total": "Razem",
+    "allIssued": "Wydane",
+    "all": "Wszystkie",
+    "cardDetail": "Regał 3, 2 sztuki",
+    "order": "Zamów",
+    "moreActions": "Więcej",
+    "duplicate": "Powiel",
+    "archive": "Archiwizuj",
+    "noProducts": "Nie ma jeszcze produktów",
+    "noProductsDetail": "Dodaj pierwszy produkt albo wczytaj listę z pliku.",
+    "fromFile": "Wczytaj z pliku",
+    "issueTitle": "Wydanie sprzętu",
+    "receiver": "Kto odbiera",
+    "receiverValue": "Anna Lis",
+    "one": "1",
+    "pieces": "szt.",
+    "deleteTitle": "Usunąć produkt?",
+    "deleteMessage": "Wiertarka udarowa zniknie z listy. Historia wydań zostanie."
+  }
+}

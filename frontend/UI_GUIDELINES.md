@@ -381,6 +381,11 @@ box never takes focus itself).
 | `<ListControlBar>`     | `components/ui/ListControlBar`     | Controls of a list page (§2.7)  |
 | `<HelpField>`          | `components/ui/HelpField`          | A rare field's "?" (§2.13d)     |
 
+`make component-catalogue OUT=<folder>` builds one HTML page that shows these controls live, from
+`frontend/catalogue/`. A new shared control, or a new variant or size of one, gets its specimen in
+`catalogue/specimens.tsx` and its Polish name in `catalogue/pl.json`; `check:component-catalogue`
+fails on a `<Button>` or `<Badge>` one that has none.
+
 ### 2.2 Button variants
 
 ```tsx
