@@ -43,7 +43,7 @@ function Covered({ terms }: { terms: readonly InspectionTerm[] }) {
           <p className="break-words text-sm font-semibold text-on">
             {term.plan_name}
           </p>
-          <p className="break-words text-xs text-on-muted">
+          <p className="break-words text-xs text-on-secondary">
             {[
               asset(term),
               t("inspections.term_on", { date: formatDate(term.due_date) }),
@@ -65,7 +65,7 @@ function Covered({ terms }: { terms: readonly InspectionTerm[] }) {
         {terms.map((term) => (
           <li
             key={`${term.plan_id}:${term.item_id}`}
-            className="break-words text-xs text-on-muted"
+            className="break-words text-xs text-on-secondary"
           >
             {assetAndPlan(term)}
           </li>

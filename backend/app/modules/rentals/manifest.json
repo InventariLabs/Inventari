@@ -5,7 +5,7 @@
   "category": "business",
   "display_name": "Rentals",
   "description": "Reserve equipment for a window, hand it out and take it back.",
-  "icon": "Package",
+  "icon": "calendar-clock",
   "module_type": "official",
   "requires": [
     "equipment"

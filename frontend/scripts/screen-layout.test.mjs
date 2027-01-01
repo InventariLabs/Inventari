@@ -90,7 +90,7 @@ describe("the screens the check opens", () => {
     "/public/example-widgets/picture": "the example module's public page",
     "/public/order": "opened from an issued link, by the check itself",
   };
-  const shape = (path) => path.replace(/:\w+/g, ":");
+  const shape = (path) => path.replace(/\?.*/, "").replace(/:\w+/g, ":");
 
   const routesOf = () => {
     const modules = join(import.meta.dirname, "..", "src", "modules");
@@ -124,8 +124,9 @@ describe("the screens the check opens", () => {
   });
 
   it("open each form from a screen that is opened", () => {
-    const opened = new Set(SCREENS);
-    expect(DIALOGS.filter(([path]) => !opened.has(path))).toEqual([]);
+    // By shape: `:offer` is the screen of `:order` on a record in another state.
+    const opened = new Set(SCREENS.map(shape));
+    expect(DIALOGS.filter(({ path }) => !opened.has(shape(path)))).toEqual([]);
   });
 });
 

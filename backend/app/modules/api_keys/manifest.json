@@ -5,7 +5,7 @@
   "category": "integrations",
   "display_name": "API Keys",
   "description": "Personal access tokens for machine-to-machine authentication (Home Assistant, Make, n8n, Zapier, custom scripts).",
-  "icon": "key",
+  "icon": "key-round",
   "module_type": "core",
   "requires": [],
   "capabilities": [

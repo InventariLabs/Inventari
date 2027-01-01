@@ -38,7 +38,7 @@ export function AttachmentField({
           <span className="min-w-0 flex-1 truncate text-sm text-on">
             {file.name}
           </span>
-          <span className="shrink-0 text-xs text-on-muted tabular-nums">
+          <span className="shrink-0 text-xs text-on-secondary tabular-nums">
             {formatBytes(file.size)}
           </span>
           <Button

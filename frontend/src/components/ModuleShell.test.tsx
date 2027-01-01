@@ -326,7 +326,7 @@ describe("ModuleShell — a tab names screens outside its own path", () => {
     );
   });
 
-  it("underlines nothing on a page whose tab the reader is not shown", () => {
+  it("marks nothing on a page whose tab the reader is not shown", () => {
     reader.isAdmin = false;
     try {
       open("/equipment/settings");

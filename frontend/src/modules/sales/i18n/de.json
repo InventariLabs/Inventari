@@ -806,7 +806,7 @@
     "reason": "Begründung für den Kunden",
     "hint": "Der Kunde liest das auf seiner Seite und in der E-Mail. Ohne Begründung kann nicht abgelehnt werden.",
     "effect": "Die Ablehnung schließt den Auftrag ohne Lieferung und bucht nichts vom Bestand, weil nichts reserviert war. Der Verlauf hält fest, wer abgelehnt hat.",
-    "submit": "Ablehnen und Kunden benachrichtigen",
+    "submit": "Ablehnen und benachrichtigen",
     "hintNoEmail": "Der Kunde liest das auf seiner Seite. Ohne Begründung kann nicht abgelehnt werden."
   },
   "errors": {

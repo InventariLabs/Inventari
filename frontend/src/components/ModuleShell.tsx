@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, Suspense, useCallback } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  Suspense,
+  type MouseEventHandler,
+} from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -41,6 +47,69 @@ function shellTitle(header: PageHeaderData, section: string) {
 function headerInset(header: PageHeaderData, underMenu: boolean) {
   const link = header.parent ?? header.backTo;
   return underMenu && link ? "sm:touch:pt-0" : undefined;
+}
+
+interface ModuleMenuProps {
+  items: ModuleNavItem[];
+  openItem: ModuleNavItem | undefined;
+  /** Whether the page has padding on every width; the scanner's has none below `lg:`. */
+  padded: boolean;
+  onClickCapture: MouseEventHandler;
+}
+
+/** The row of a module's screens under the app bar, from `md:` up. */
+function ModuleMenu({
+  items,
+  openItem,
+  padded,
+  onClickCapture,
+}: ModuleMenuProps) {
+  const { t } = useTranslation("common");
+  const tDyn = makeTDynamic(t);
+  return (
+    <nav
+      // AppShell drops the line under its bar while this is on the page.
+      data-module-nav=""
+      aria-label={t("navigation.moduleNavigation")}
+      onClickCapture={onClickCapture}
+      className={cn(
+        // Level with the logo: the page's padding is taken back and the app
+        // bar's is given instead.
+        "hidden md:flex items-center px-3 lg:px-4 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-[var(--module-nav-height)]",
+        padded && "-mx-3 -mt-3",
+      )}
+    >
+      <ScrollRow
+        containerClassName="w-fit max-w-full rounded-xl bg-surface-raised"
+        className="flex items-center gap-0.5 m-0 p-0.5 touch:p-0"
+      >
+        {items.map((item) => {
+          const active = item.path === openItem?.path;
+          const Icon = item.icon;
+          const Badge = item.Badge;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={cn(
+                "flex shrink-0 items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap -outline-offset-2 touch:h-touch touch:min-w-touch",
+                // The look of an open tab. The label stays neutral, as
+                // profiles repaint `primary-*` and contrast cannot be kept.
+                active
+                  ? "bg-surface-card text-on font-semibold shadow-sm ring-1 ring-border touch:ring-inset"
+                  : "text-on-secondary hover:text-on hover:bg-surface-card/50",
+              )}
+              aria-current={active ? "page" : undefined}
+            >
+              <Icon size={16} />
+              <span>{tDyn(item.labelKey)}</span>
+              {Badge && <Badge />}
+            </Link>
+          );
+        })}
+      </ScrollRow>
+    </nav>
+  );
 }
 
 export default function ModuleShell({ moduleName }: ModuleShellProps) {
@@ -144,13 +213,8 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   // adding its own viewport-sized height to the stack above it.
   const fillsHeight = isNopadRoute(location.pathname);
 
-  const isActive = useCallback(
-    (path: string) => activeItem?.path === path,
-    [activeItem],
-  );
-
   /**
-   * The nav item whose own page this is, by exact path: the tab underline follows
+   * The nav item whose own page this is, by exact path: the open tab follows
    * the prefix, but the header title and subtitle describe that screen only.
    * Nested screens set their own header or none.
    */
@@ -173,44 +237,12 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
       value={{ data: headerData, setHeader: setHeaderData }}
     >
       {showNavBar ? (
-        <nav
-          aria-label={t("navigation.moduleNavigation")}
+        <ModuleMenu
+          items={desktopItems}
+          openItem={activeItem}
+          padded={!fillsHeight}
           onClickCapture={guardClick}
-          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border touch:border-y-0 touch:shadow-[inset_0_1px_rgb(var(--border-default)),inset_0_-1px_rgb(var(--border-default))] bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-touch"
-        >
-          {/* The inner row scrolls, not the bar, whose borders a mask would
-              fade. On touch the links fill the bar's 44px, so the lines are
-              shadows and the row is taller than the bar by the track padding. */}
-          <ScrollRow
-            containerClassName="h-full touch:flow-root"
-            className="flex items-center gap-0.5 h-full touch:h-[calc(100%+0.5rem)]"
-          >
-            {desktopItems.map((item) => {
-              const active = isActive(item.path);
-              const Icon = item.icon;
-              const Badge = item.Badge;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={cn(
-                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px -outline-offset-2 touch:mb-0 touch:min-h-touch",
-                    // Underline and weight mark "active"; the label stays neutral,
-                    // as profiles repaint `primary-*` and contrast cannot be kept.
-                    active
-                      ? "text-on font-semibold border-primary-600"
-                      : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
-                  )}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <Icon size={16} />
-                  <span>{tDyn(item.labelKey)}</span>
-                  {Badge && <Badge />}
-                </Link>
-              );
-            })}
-          </ScrollRow>
-        </nav>
+        />
       ) : null}
 
       <PageHeader

@@ -119,6 +119,12 @@ describe("NativeSelect marked invalid by its form", () => {
     const select = screen.getByRole("combobox", { name: "Person: shelf" });
     expect(select).toHaveClass("border-0", "[field-sizing:content]");
     expect(select).not.toHaveClass("w-full");
+    // The small height by its name, so a finger still gets 44 px.
+    expect(select).toHaveClass("h-control-sm", "md:h-8", "text-xs");
+    expect(select).not.toHaveClass("h-control", "md:h-10", "text-sm");
+    expect(select.parentElement?.querySelector(":scope > svg")).toHaveClass(
+      "size-4",
+    );
     expect(select.parentElement?.querySelector("span")).toHaveAttribute(
       "aria-hidden",
       "true",

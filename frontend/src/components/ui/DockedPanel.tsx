@@ -86,7 +86,8 @@ export function DockedPanel({
       role="dialog"
       aria-labelledby={labelledBy}
       tabIndex={-1}
-      className="fixed bottom-0 right-0 top-[var(--app-bar-height)] z-[var(--z-module-nav)] w-[var(--dock-width)] overflow-y-auto border-l border-border bg-surface-card outline-none"
+      // The app bar has no line of its own above a page with a module menu.
+      className="[:root:has([data-module-nav])_&]:border-t fixed bottom-0 right-0 top-[var(--app-bar-height)] z-[var(--z-module-nav)] w-[var(--dock-width)] overflow-y-auto border-l border-border bg-surface-card outline-none"
     >
       {children}
     </div>,

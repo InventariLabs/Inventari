@@ -20,6 +20,7 @@ import { buildItem, buildItemTemplate } from "@/test/factories/item";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 import { render, screen, waitFor, within } from "@/test/utils";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import type { Item } from "@/types";
 import { keepsUntil } from "@/utils/shelfLife";
 
@@ -183,6 +184,44 @@ describe("A home's product card", () => {
       purchase_price: 25,
     });
   });
+
+  it.each([
+    { screenIs: "a desktop", mockViewport: mockWideViewport, tag: "INPUT" },
+    { screenIs: "a phone", mockViewport: mockPhoneViewport, tag: "BUTTON" },
+  ])(
+    "starts on the date when a product counted whole is added on $screenIs",
+    async ({ mockViewport, tag }) => {
+      mockViewport();
+      const piece = {
+        id: "3",
+        name: "Piece",
+        symbol: "pcs",
+        category_name: "Count",
+        rounding: "1",
+      };
+      const jar = pack({
+        id: "jar",
+        quantity: "2",
+        uom_id: "3",
+        uom: piece,
+        template: buildItemTemplate({ name: "Smoked bacon", uom_id: "3" }),
+      });
+      serve([jar]);
+      const user = userEvent.setup();
+      render(card(jar));
+      await rows();
+
+      await user.click(screen.getByRole("button", { name: "Add more" }));
+      const sheet = await screen.findByRole("dialog", {
+        name: "Add more: Smoked bacon",
+      });
+      const date = within(sheet).getByRole("combobox", {
+        name: /^Best before/,
+      });
+      expect(date.tagName).toBe(tag);
+      expect(date).toHaveFocus();
+    },
+  );
 
   it("takes from the pack that was opened, not from the product's first", async () => {
     const user = userEvent.setup();

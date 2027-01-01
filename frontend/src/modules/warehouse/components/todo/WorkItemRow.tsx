@@ -186,7 +186,7 @@ function TaskSentence({
   done: boolean;
 }) {
   const className = cn(
-    "font-medium break-words",
+    "text-sm font-semibold break-words",
     done && "line-through",
     record
       ? "inline-flex min-h-touch items-center text-on-primary hover:underline md:min-h-0"
@@ -354,7 +354,7 @@ export function PersonColumnWidth({ names }: { names: string[] }) {
       <NativeSelect
         disabled
         aria-label={t("todo.person")}
-        rowIcon={<User size={16} />}
+        rowIcon={<User size={14} />}
         wrapperClassName={PERSON_PICKER}
         className="[field-sizing:fixed]"
       >
@@ -388,8 +388,9 @@ function RowPerson({
       <div className={PERSON_CELL}>
         <Button
           variant="ghostDanger"
+          size="sm"
           className="-ml-2 px-2"
-          leftIcon={<Trash2 size={16} />}
+          leftIcon={<Trash2 size={14} />}
           aria-label={t("todo.discardDraftAria", { task: sentence })}
           onClick={onDiscard}
         >
@@ -405,7 +406,7 @@ function RowPerson({
         aria-label={t("todo.assignTo", { task: sentence })}
         rowIcon={
           <User
-            size={16}
+            size={14}
             className={item.assignee_id ? "text-on-primary" : "text-on-muted"}
           />
         }
@@ -541,7 +542,7 @@ export function WorkItemRow({
 
   return (
     <li
-      className="col-span-full grid grid-cols-subgrid items-center py-3.5"
+      className="col-span-full grid grid-cols-subgrid items-center py-2.5"
       data-testid="work-item"
     >
       <RowMark {...marks} />
@@ -583,7 +584,12 @@ export function WorkItemRow({
       />
       {actionable && (
         <div className="col-start-4 pl-3">
-          <Button variant="outline" className="w-full text-on" onClick={press}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-on"
+            onClick={press}
+          >
             {verb}
           </Button>
         </div>
@@ -592,11 +598,12 @@ export function WorkItemRow({
         <div className="col-start-4 justify-self-end pl-3">
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
+            className="w-control-sm px-0 md:w-8"
             aria-label={t("todo.deleteTask", { task: sentence })}
             onClick={() => onDelete(item)}
           >
-            <Trash2 size={16} />
+            <Trash2 size={14} />
           </Button>
         </div>
       )}

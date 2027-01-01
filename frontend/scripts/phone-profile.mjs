@@ -55,12 +55,24 @@ const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".svg"]);
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
-/** Serve `dist` on a free local port, `/api` and `/uploads` proxied to `api`. */
+/**
+ * What production hands to the backend. Under `/public/` a page and the call it
+ * makes can share an address, and only a navigation asks for a page.
+ */
+const forTheBackend = (path, accept = "") =>
+  path.startsWith("/api") ||
+  path.startsWith("/uploads") ||
+  (path.startsWith("/public/") && !accept.includes("text/html"));
+
+/**
+ * Serve `dist` on a free local port, proxying the backend's addresses to `api`.
+ * `dist` is a directory, or picks one for each request.
+ */
 export function serve(dist, api) {
   const upstreamUrl = new URL(api);
   const server = createServer((req, res) => {
     const url = new URL(req.url, "http://x");
-    if (url.pathname.startsWith("/api") || url.pathname.startsWith("/uploads")) {
+    if (forTheBackend(url.pathname, req.headers.accept)) {
       const upstream = httpRequest(
         {
           host: upstreamUrl.hostname,
@@ -78,11 +90,12 @@ export function serve(dist, api) {
       req.pipe(upstream);
       return;
     }
-    let file = join(dist, decodeURIComponent(url.pathname));
-    if (!file.startsWith(dist) || !isFile(file)) {
+    const root = typeof dist === "function" ? dist(req) : dist;
+    let file = join(root, decodeURIComponent(url.pathname));
+    if (!file.startsWith(root) || !isFile(file)) {
       // Only a path with no extension is a route; a missing asset stays a 404.
       if (extname(url.pathname)) return void res.writeHead(404).end();
-      file = join(dist, "index.html");
+      file = join(root, "index.html");
     }
     const ext = extname(file);
     const headers = { "content-type": TYPES[ext] ?? "application/octet-stream" };

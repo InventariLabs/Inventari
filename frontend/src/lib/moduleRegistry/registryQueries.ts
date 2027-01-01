@@ -182,6 +182,11 @@ export class RegistryQueries {
     );
   }
 
+  /**
+   * The enabled modules that have a tile, by `launcher.order`. Module chunks
+   * register in whatever order they load, so the module's name settles equal
+   * positions.
+   */
   getModulesWithLauncher(enabledModules: string[]): FrontendModule[] {
     const result: FrontendModule[] = [];
     this.modules.forEach((module) => {
@@ -194,7 +199,9 @@ export class RegistryQueries {
       }
     });
     return result.sort(
-      (a, b) => (a.launcher!.order ?? 100) - (b.launcher!.order ?? 100),
+      (a, b) =>
+        (a.launcher!.order ?? 100) - (b.launcher!.order ?? 100) ||
+        a.name.localeCompare(b.name),
     );
   }
 

@@ -50,12 +50,18 @@ const CarrierLine = memo(function CarrierLine({
 }) {
   const { t } = useTranslation("warehouse");
   return (
-    <div className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]">
+    // In a narrow card the bin ends the carrier's line and the link takes the next.
+    <div className="field-row grid grid-cols-[12rem_1fr_auto] gap-2 [@container(max-width:27.99rem)]:grid-cols-[minmax(0,1fr)_auto]">
       <Input
         label={t("shipping.carrier")}
         value={row.carrier}
         maxLength={100}
         disabled={!canManage}
+        wrapperClassName={
+          canManage
+            ? undefined
+            : "[@container(max-width:27.99rem)]:col-span-full"
+        }
         onChange={(e) => onEdit(row.key, { carrier: e.target.value })}
       />
       <Input
@@ -64,6 +70,7 @@ const CarrierLine = memo(function CarrierLine({
         maxLength={500}
         inputMode="url"
         placeholder="https://…?number={tracking_number}"
+        wrapperClassName="[@container(max-width:27.99rem)]:col-span-full [@container(max-width:27.99rem)]:row-start-2"
         disabled={!canManage}
         onChange={(e) => onEdit(row.key, { url: e.target.value })}
       />
@@ -71,6 +78,7 @@ const CarrierLine = memo(function CarrierLine({
         <Button
           variant="ghost"
           size="icon"
+          className="[@container(max-width:27.99rem)]:col-start-2 [@container(max-width:27.99rem)]:row-start-1"
           aria-label={t("shipping.linkRemove", {
             carrier: row.carrier || "—",
           })}
@@ -162,7 +170,7 @@ export function TrackingLinksSection() {
         />
       ) : (
         <Card>
-          <CardContent className="p-4 sm:p-6 space-y-3">
+          <CardContent className="p-4 sm:p-6 space-y-3 [container-type:inline-size]">
             {rows.map((row) => (
               <CarrierLine
                 key={row.key}

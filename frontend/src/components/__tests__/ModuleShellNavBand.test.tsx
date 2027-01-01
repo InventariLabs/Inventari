@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Package } from "lucide-react";
@@ -69,6 +69,60 @@ describe("module nav band", () => {
     const { container } = renderShell();
 
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    // The app bar keeps its line while nothing carries this.
+    expect(container.querySelector("[data-module-nav]")).toBeNull();
     expect(container.querySelector('[aria-hidden="true"].h-touch')).toBeNull();
+  });
+
+  /** jsdom lays nothing out: these pin the classes that give the look. */
+  const classes = (el: Element | null | undefined) =>
+    el?.className.split(/\s+/) ?? [];
+
+  it("holds the screens in one grey track, the open one on a card", () => {
+    getModuleNav.mockReturnValue(navWith(3));
+    renderShell();
+
+    const nav = screen.getByRole("navigation");
+    const [open, ...others] = within(nav).getAllByRole("link");
+    expect(classes(nav.firstElementChild)).toEqual(
+      expect.arrayContaining(["bg-surface-raised", "rounded-xl", "max-w-full"]),
+    );
+    expect(open).toHaveAttribute("aria-current", "page");
+    expect(classes(open)).toEqual(
+      expect.arrayContaining(["bg-surface-card", "shadow-sm", "ring-1"]),
+    );
+    expect(others).toHaveLength(2);
+    for (const other of others) {
+      expect(other).not.toHaveAttribute("aria-current");
+      expect(classes(other)).toContain("text-on-secondary");
+      expect(classes(other)).not.toContain("bg-surface-card");
+    }
+  });
+
+  it("marks the open screen without the colour a profile repaints", () => {
+    getModuleNav.mockReturnValue(navWith(2));
+    renderShell();
+
+    expect(screen.getByRole("navigation").innerHTML).not.toMatch(/primary/);
+  });
+
+  it("stays a list of links, not tabs", () => {
+    getModuleNav.mockReturnValue(navWith(2));
+    renderShell();
+
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link").map((l) => l.getAttribute("href")),
+    ).toEqual(["/warehouse/documents/tab0", "/warehouse/documents/tab1"]);
+  });
+
+  it("starts where the app bar's logo does, and draws the only line", () => {
+    getModuleNav.mockReturnValue(navWith(2));
+    renderShell();
+
+    const nav = classes(screen.getByRole("navigation"));
+    expect(nav.filter((c) => /(^|:)px-/.test(c))).toEqual(["px-3", "lg:px-4"]);
+    expect(nav).toContain("border-b");
+    expect(nav).not.toContain("border-t");
   });
 });
