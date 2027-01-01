@@ -2097,7 +2097,7 @@ fails a new `<table>` written by hand.
 - A column the server can order by also passes `onSort`, which makes its heading a
   button. Sorting may instead be driven by a control outside the table.
 - A list with a phone layout hands both to `<TableOrCards table={…} cards={…}>`
-  (`below="sm" | "md" | "lg"`, `md` by default). It renders one of the two; do not
+  (`below="sm" | "md" | "lg" | "xl"`, `md` by default). It renders one of the two; do not
   render both and hide one with CSS.
 - A table has no `fr` unit. Translate grid proportions into percentages of the
   flexible total and let `table-fixed` scale them (see `ItemTable`).

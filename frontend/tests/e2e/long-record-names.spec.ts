@@ -207,6 +207,84 @@ test.describe("long names stay inside their row", () => {
     }
   });
 
+  // The table stands beside the settings list, which takes more room from 1280 px.
+  for (const { width, layout } of [
+    { width: 700, layout: "cards" },
+    { width: 1024, layout: "cards" },
+    { width: 1279, layout: "cards" },
+    { width: 1280, layout: "table" },
+    { width: 1366, layout: "table" },
+  ]) {
+    test(`${width}px: every API key keeps Revoke in view in German`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      // The profile decides the language, and German has the widest columns.
+      await page.route("**/api/v1/auth/me", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), preferred_language: "de" },
+        });
+      });
+      const key = {
+        id: "holder",
+        name: "Home Assistant",
+        key_prefix: "inv_live_abcdef",
+        is_active: true,
+        revoked_at: null,
+        last_used_at: null,
+        expires_at: null,
+        created_at: "2026-08-01T10:00:00Z",
+        created_by_email: LONG_EMAIL,
+        permissions: ["items:read", "locations:read"],
+        scopes: [],
+      };
+      const items = [
+        key,
+        { ...key, id: "scoped", name: "Etiketten", scopes: ["printing"] },
+        { ...key, id: "revoked", name: "Alt", is_active: false },
+      ];
+      await page.route(
+        (url) => url.pathname === "/api/v1/api-keys",
+        (route) =>
+          route.fulfill({
+            json: {
+              items,
+              total: items.length,
+              limit: 200,
+              offset: 0,
+              has_more: false,
+              total_capped: false,
+            },
+          }),
+      );
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/settings/api-keys");
+
+      const row = page
+        .getByTestId("api-key-row")
+        .filter({ hasText: "Home Assistant" });
+      const revoke = row.getByRole("button", {
+        name: "Home Assistant widerrufen",
+      });
+      await expect(revoke).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole("table")).toHaveCount(
+        layout === "table" ? 1 : 0,
+      );
+      if (layout === "table") {
+        const clip = await laidOut(
+          page.locator("div.overflow-x-auto").filter({ has: row }),
+        );
+        expect(clip.scroll).toBeLessThanOrEqual(clip.client);
+      }
+      await expectNoSidewaysScroll(page);
+      await revoke.scrollIntoViewIfNeeded();
+      expectInside((await revoke.boundingBox())!, width);
+    });
+  }
+
   for (const width of [390, 360]) {
     test(`${width}px: an access request keeps its address and its decisions`, async ({
       page,

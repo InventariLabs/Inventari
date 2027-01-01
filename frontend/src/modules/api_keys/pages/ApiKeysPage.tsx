@@ -148,7 +148,7 @@ export default function ApiKeysPage() {
       ) : (
         <>
           <TableOrCards
-            below="sm"
+            below="xl"
             cards={
               <div className="flex flex-col gap-3">
                 {ordered.map((key) => (
@@ -217,7 +217,7 @@ export default function ApiKeysPage() {
                         variant="ghostDanger"
                         size="sm"
                         leftIcon={<Trash2 size={14} />}
-                        className="w-full justify-center"
+                        className="flex w-full justify-center sm:ml-auto sm:w-auto"
                         onClick={() =>
                           setModal({
                             type: "revoke",
@@ -268,7 +268,7 @@ export default function ApiKeysPage() {
                           data-testid="api-key-row"
                           className="border-b border-border last:border-0 hover:bg-surface"
                         >
-                          <td className="px-3 py-3 min-w-48 font-medium text-on">
+                          <td className="px-3 py-3 min-w-36 font-medium text-on">
                             <span className="flex flex-wrap items-center gap-2">
                               {/* `break-words` leaves an unbroken name its
                                   whole width as the column's minimum. */}
@@ -281,13 +281,13 @@ export default function ApiKeysPage() {
                               {key.key_prefix}…
                             </code>
                           </td>
-                          <td className="px-3 py-3 min-w-48">
+                          <td className="px-3 py-3 min-w-36">
                             <ApiKeyPermissionsLine apiKey={key} />
                           </td>
                           <td className="px-3 py-3 text-on-secondary">
                             {/* Whole on one line up to the cap; only a longer
                                 address breaks. */}
-                            <span className="block w-max max-w-56 break-words">
+                            <span className="block w-max max-w-40 break-words 2xl:max-w-56">
                               {holderOf(key) ?? t("table.issuedByUnknown")}
                             </span>
                           </td>

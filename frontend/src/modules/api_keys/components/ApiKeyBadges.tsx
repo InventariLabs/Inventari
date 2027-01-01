@@ -40,7 +40,7 @@ export function ApiKeyPermissionsLine({
   titled = false,
 }: {
   apiKey: ApiKey;
-  /** A phone's card has no column header, so the line names itself. */
+  /** A card has no column header, so the line names itself. */
   titled?: boolean;
 }) {
   const { t } = useTranslation("api_keys");
