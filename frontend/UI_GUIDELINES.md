@@ -445,13 +445,14 @@ floor deliberately, so use it only next to a larger target or on a surface click
 #### The height of a control
 
 A control's height has a name. The values are in `src/index.css`, one set for a phone and one for
-everything wider, so a height is changed there and nowhere else:
+everything wider, where `control-lg` also differs by the pointer, so a height is changed there and
+nowhere else:
 
 | Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                                                  |
 | ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and the filter button joined to it, `Button` `md`, paging                    |
 | `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, a filter button in their row, small choices |
-| `control-lg` | 40px       | 48px                  | the step beside it                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                  |
+| `control-lg` | 40px       | 48px                  | 40px, with no step                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                  |
 | `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                                              |
 | `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn                                    |
 
@@ -459,6 +460,12 @@ everything wider, so a height is changed there and nowhere else:
   `lint:ui` (`control-height`) refuses a control height written as a number outside
   `components/ui`. A height that is not a control's (a thumbnail, an avatar) keeps its number; where
   the rule takes one for a control, a `ui-patterns: allow control-height` comment names the reason.
+- **With a mouse a button or a field is 40 or 32px high, never more**, `Button` `lg` and the sign-in
+  screens included, and its letters are 14px (12px on `sm`), so a large button stands evenly beside an
+  ordinary one. Under a finger from `md` up the letters of `lg` are 16px. `lint:ui` (`control-height`)
+  refuses a `md:` step over 40px on a control; a tile of stacked lines is as high as its lines. Cooking
+  mode is no exception: its step and timer are large because they are read across the kitchen (§1.2),
+  and its buttons, pressed from close by, follow the scale.
 - `bar-controls` on the box around a row of buttons gives them the 40px step. `SheetFooter`,
   `SheetActions` and `DialogFooter` carry it.
 - **The drawn size and the target are two things.** `hit-y` lets a control answer 4px above and
@@ -1706,7 +1713,7 @@ setHeader({
 | `"create"` | A list's create button or the way out of a mode: in the header, right of the three dots; icon alone if tight |
 | none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line      |
 
-Both buttons of the bar are 48 px high whatever their words, so a label of the bar fits two lines at 320 px
+Both buttons of the bar are 40 px high whatever their words, so a label of the bar fits two lines at 320 px
 in every maintained language.
 
 - **`next` is the step that is due in the record's current state**, so it changes with the state: a draft

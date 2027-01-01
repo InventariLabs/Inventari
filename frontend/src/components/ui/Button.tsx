@@ -39,12 +39,12 @@ const buttonVariants = cva(
       },
       size: {
         // The named heights are the phone's (`src/index.css`); the `md:` step
-        // is a mouse's density.
+        // is a mouse's density. `lg` needs none: its name is 40px with a mouse.
         default:
           "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
         sm: "hit-y h-control-sm px-3 text-xs gap-1.5 rounded-lg md:h-8 max-md:[&>svg]:size-3.5",
         md: "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
-        lg: "hit-y h-control-lg px-6 text-base gap-2.5 rounded-xl max-md:text-sm max-md:[&>svg]:size-4",
+        lg: "hit-y h-control-lg px-6 text-sm md:touch:text-base gap-2.5 rounded-xl max-md:[&>svg]:size-4",
         // `gap-2` matters when a call site widens the icon button to show a
         // label. Height and width depend on the frame: see `compoundVariants`.
         icon: "p-2 gap-2 rounded-lg md:h-10 md:w-10",

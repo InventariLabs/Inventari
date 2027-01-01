@@ -151,7 +151,7 @@ export function ScanCameraError({
         variant="outline"
         size="lg"
         onClick={onRetry}
-        className="mt-6 border md:mt-10 md:h-14 md:rounded-2xl md:px-10"
+        className="mt-6 border md:mt-10"
         leftIcon={<RefreshCcw size={20} />}
       >
         {t("retry")}

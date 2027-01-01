@@ -344,7 +344,7 @@
      `min-h-record-row`. */
   --control: 2.75rem;
   --control-sm: 2.75rem;
-  --control-lg: 3rem;
+  --control-lg: 2.5rem;
   --record-row: 3.5rem;
   /* What a finger needs, whatever is drawn inside it. */
   --touch: 2.75rem;
@@ -565,6 +565,14 @@
   }
 }
 
+/* The large size grows for a finger alone. With a mouse it is as high as the
+   controls beside it. */
+@media (min-width: 768px) and (pointer: coarse) {
+  :root {
+    --control-lg: 3rem;
+  }
+}
+
 /* The phone's scale; every named height on a phone follows from here. */
 @media (max-width: 767.98px) {
   :root {
@@ -671,6 +679,10 @@ textarea,
 
   :root :is([class~="h-control-sm"], [class~="min-h-control-sm"]) {
     min-height: var(--control-sm);
+  }
+
+  :root :is([class~="h-control-lg"], [class~="min-h-control-lg"]) {
+    min-height: var(--control-lg);
   }
 
   :root

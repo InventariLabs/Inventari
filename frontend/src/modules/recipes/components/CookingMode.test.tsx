@@ -307,7 +307,7 @@ describe("CookingMode kitchen ergonomics", () => {
     expect(activeBody).toHaveClass("text-2xl");
   });
 
-  it("gives the navigation buttons at least 48px height", () => {
+  it("gives the navigation buttons the large size", () => {
     renderCookingMode("1. Boil water\n2. Fry onions");
     const next = screen.getByRole("button", { name: /next/i });
     expect(next).toHaveClass("h-control-lg");

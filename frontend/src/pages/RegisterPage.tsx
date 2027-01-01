@@ -509,11 +509,11 @@ export default function RegisterPage() {
 
             <div className="pt-2">
               <Button
-                size="content"
+                size="lg"
                 type="submit"
                 disabled={isLoading}
                 isLoading={isLoading}
-                className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                className="w-full rounded-lg shadow-md shadow-accent-600/10 font-semibold tracking-tight"
               >
                 {getButtonLabel()}
               </Button>

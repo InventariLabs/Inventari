@@ -42,13 +42,13 @@ export function DemoEntry({
       </h2>
       <p className="text-sm text-on-muted">{t("demo.intro")}</p>
       <Button
-        size="content"
+        size="lg"
         type="button"
         onClick={onTry}
         disabled={isOpening}
         isLoading={isOpening}
         leftIcon={<Sparkles size={16} aria-hidden="true" />}
-        className="w-full h-control-lg text-sm md:text-base font-semibold tracking-tight"
+        className="w-full rounded-lg font-semibold tracking-tight"
       >
         {t("demo.button")}
       </Button>

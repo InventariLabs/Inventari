@@ -242,7 +242,7 @@ function StockItemRow({
             aria-label={consumeName}
             variant="ghost"
             size="icon"
-            className="rounded-md md:h-11 md:w-11 text-on-muted hover:bg-red-50 hover:text-red-500"
+            className="rounded-md text-on-muted hover:bg-red-50 hover:text-red-500"
           >
             <Minus size={15} />
           </Button>
@@ -260,7 +260,7 @@ function StockItemRow({
             })}
             variant="ghost"
             size="icon"
-            className="rounded-md md:h-11 md:w-11 text-on-muted hover:bg-primary-50 hover:text-primary-600"
+            className="rounded-md text-on-muted hover:bg-primary-50 hover:text-primary-600"
           >
             <Plus size={15} />
           </Button>

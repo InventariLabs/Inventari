@@ -46,7 +46,7 @@ export function ProviderSignIn({ status, next, invite }: ProviderSignInProps) {
             variant: alone ? "primary" : "outline",
             size: "content",
           }),
-          "min-h-control-lg w-full py-2 text-sm md:text-base font-semibold tracking-tight",
+          "min-h-control-lg w-full py-2 text-sm md:touch:text-base font-semibold tracking-tight",
         )}
       >
         <KeyRound size={16} className="shrink-0" aria-hidden="true" />
