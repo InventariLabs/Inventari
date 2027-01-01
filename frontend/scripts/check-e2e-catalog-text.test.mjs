@@ -175,6 +175,20 @@ describe("findStaleText", () => {
     ).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it("reads no lowercase word of a sentence the screen is not asked for", () => {
+    const spec = [
+      "const body = 'no page errors were seen';",
+      "expect(width, 'the page has no sideways overflow').toBe(0);",
+      "page.getByText('The page is gone');",
+      "expect(row).toHaveText('the page is gone');",
+      "row.filter({ hasText: 'the page is gone' });",
+      "await openTab('Page 2');",
+    ];
+    expect(
+      renamed("Page", "Sheet", spec).map((finding) => finding.line),
+    ).toEqual([3, 4, 5, 6]);
+  });
+
   it("excuses a literal that asks for a longer text the catalogs hold", () => {
     const spec = [
       "page.getByLabel('Qty per batch');",
