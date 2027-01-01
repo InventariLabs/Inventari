@@ -562,6 +562,10 @@ under each release's tag:
 
 ### Fixed
 
+- **A date the app could not accept no longer lets the form save an older
+  one.** Typed on a computer, such a date stayed on the screen with its reason
+  while the save, copying a meal plan among others, went ahead with the
+  previous date. Saving now stops at that field.
 - **The keyboard now reaches what only a mouse could.** A partner can be
   opened from the list, a file or photo can be chosen, a line of a multi-level
   recipe can be moved, and focus stays in an open window and follows you to the

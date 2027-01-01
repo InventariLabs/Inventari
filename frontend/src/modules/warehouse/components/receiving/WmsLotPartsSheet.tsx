@@ -236,7 +236,7 @@ export default function WmsLotPartsSheet({
           <Button variant="outline" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}
           </Button>
-          <Button onClick={confirm} isLoading={isLoading}>
+          <Button saves onClick={confirm} isLoading={isLoading}>
             {t("receiving.lots.confirm")}
           </Button>
         </SheetActions>

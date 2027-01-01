@@ -332,7 +332,8 @@
     "previousMonth": "Предыдущий месяц",
     "nextMonth": "Следующий месяц",
     "previousYear": "Предыдущий год",
-    "nextYear": "Следующий год"
+    "nextYear": "Следующий год",
+    "required": "Укажите дату"
   },
   "combobox": {
     "searching": "Поиск…",

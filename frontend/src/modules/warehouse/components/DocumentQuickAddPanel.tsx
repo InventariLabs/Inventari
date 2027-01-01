@@ -198,6 +198,7 @@ export function DocumentQuickAddPanel({
 
       <div className="flex justify-end">
         <Button
+          saves
           type="button"
           onClick={onSubmit}
           disabled={!value.name.trim() || unitMissing || creating}

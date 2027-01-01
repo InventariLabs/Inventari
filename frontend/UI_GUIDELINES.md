@@ -774,6 +774,9 @@ import { DateInput } from "@/components/ui/DateInput";
   own error in front of the caller's `error`, and `onChange` never receives it: a
   `required` field turns empty, an optional one keeps the date it had. A phone
   keeps a button that opens the sheet.
+- **A save waits for a refused date.** A form the browser validates stops by
+  itself. A button that saves by its click carries `saves`: `FormSheetFooter`,
+  `ConfirmDialog` and an `ActionBar`'s due step already do.
 
 #### ⛔ RULE: Never render `input[type="date"]`
 

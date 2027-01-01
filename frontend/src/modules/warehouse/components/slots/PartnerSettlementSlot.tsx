@@ -67,7 +67,12 @@ export default function PartnerSettlementSlot({
           {t("warehouse:partnerSettlement.soldTitle")}
         </h3>
         {canWrite && (
-          <Button size="sm" variant="outline" onClick={() => setSettling(true)}>
+          <Button
+            saves
+            size="sm"
+            variant="outline"
+            onClick={() => setSettling(true)}
+          >
             {t("warehouse:partnerSettlement.settle")}
           </Button>
         )}

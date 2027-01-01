@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { MissingFieldsNote } from "@/components/ui/MissingFieldsNote";
 import { AlertTriangle } from "lucide-react";
 import { getTopmostOverlaySheetPanel } from "./overlayStack";
+import { stoppedAtRefusedDate } from "./refusedDate";
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -249,6 +250,11 @@ export function ConfirmDialog({
 
   const submit = (event?: React.MouseEvent) => {
     if (confirmDisabled || busy) return;
+    if (stoppedAtRefusedDate()) {
+      // Radix closes on this click unless the default is prevented.
+      event?.preventDefault();
+      return;
+    }
     const returned: unknown = onConfirm();
     if (!isPromise(returned)) {
       // Mark the answer before Radix closes on this click, so it is not a cancel.

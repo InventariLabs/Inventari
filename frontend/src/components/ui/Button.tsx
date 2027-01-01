@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { stoppedAtRefusedDate } from "./refusedDate";
 
 const buttonVariants = cva(
   // `[&>svg]:mr-0`: an icon margin would add to the gap; zeroed for every Button.
@@ -99,6 +100,11 @@ export interface ButtonProps
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  /**
+   * The button saves what the screen holds by its click, not through a form the
+   * browser validates: it stops at a date field holding refused text.
+   */
+  saves?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -112,6 +118,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       rightIcon,
       children,
       disabled,
+      saves,
+      onClick,
       ...props
     },
     ref,
@@ -122,6 +130,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || isLoading}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
+        onClick={
+          saves
+            ? (event) => {
+                // Also keeps a `noValidate` form from being submitted.
+                if (stoppedAtRefusedDate()) event.preventDefault();
+                else onClick?.(event);
+              }
+            : onClick
+        }
       >
         {/* The spinner replaces the icon, never the label, which says what is
             taking time. */}

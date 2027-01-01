@@ -497,11 +497,7 @@ export default function MealPlanDetailPage() {
   }
 
   async function handleCopyToWeek() {
-    if (!id || !copyStart || !copyEnd) return;
-    if (copyEnd < copyStart) {
-      toast.error(t("meal_planner.copy_error"));
-      return;
-    }
+    if (!id) return;
     try {
       const result = await copyPlan.mutateAsync({
         planId: id,

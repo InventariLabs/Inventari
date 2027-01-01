@@ -562,7 +562,11 @@ export default function AddEquipmentPage() {
             >
               {t("common:form.cancel", "Cancel")}
             </Button>
-            <Button type="submit" disabled={isSubmitting || pickersFailed}>
+            <Button
+              saves
+              type="submit"
+              disabled={isSubmitting || pickersFailed}
+            >
               {isSubmitting ? (
                 <Loader2 size={16} className="animate-spin mr-2" />
               ) : (

@@ -336,7 +336,7 @@ export function MaintenanceLogModal({
             >
               {t("common:actions.cancel", "Cancel")}
             </Button>
-            <Button type="submit" form={formId} disabled={isSaving}>
+            <Button saves type="submit" form={formId} disabled={isSaving}>
               {isSaving && <Loader2 size={14} className="animate-spin mr-2" />}
               {t("common:actions.save", "Save")}
             </Button>

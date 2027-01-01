@@ -1247,6 +1247,7 @@ export default function WmsReceivingPhone({
 
   const confirmButton = (
     <Button
+      saves
       size="lg"
       className="w-full"
       isLoading={isLoading}
@@ -1372,7 +1373,7 @@ export default function WmsReceivingPhone({
           {line ? (
             !inCamera && confirmButton
           ) : (
-            <Button size="lg" isLoading={isLoading} onClick={onComplete}>
+            <Button saves size="lg" isLoading={isLoading} onClick={onComplete}>
               {t("receiving.complete")}
             </Button>
           )}

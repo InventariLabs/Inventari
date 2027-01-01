@@ -1869,7 +1869,8 @@
     "nextYear": "Next year",
     "unreadable": "Write the date like {{example}}.",
     "tooEarly": "Choose {{date}} or a later day.",
-    "tooLate": "Choose {{date}} or an earlier day."
+    "tooLate": "Choose {{date}} or an earlier day.",
+    "required": "Enter a date"
   },
   "combobox": {
     "searching": "Searching…",
