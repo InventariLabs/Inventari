@@ -270,10 +270,12 @@ describe("DocumentDetailModals receipt expiry question", () => {
     );
   });
 
+  const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   const otherDate = {
     lotName: "L-1",
-    known: "2030-01-01",
-    stated: "2030-02-01",
+    known: inDays(30),
+    stated: inDays(60),
   };
 
   it.each([
