@@ -28,13 +28,19 @@ export function typedValueError(
   return undefined;
 }
 
-/** Labels of the fields a new product cannot be added without, still empty. */
+/**
+ * Labels of the fields a new product cannot be added without, still empty, as the form
+ * on screen words them: a home's calls the name field by a shorter label.
+ */
 export function missingProductFields(
   formData: ItemFormData,
   t: TFunction<["items", "common"]>,
+  home: boolean,
 ): string[] {
   const missing: string[] = [];
-  if (!formData.name?.trim()) missing.push(t("items:itemName"));
+  if (!formData.name?.trim()) {
+    missing.push(t(home ? "items:home.name" : "items:itemName"));
+  }
   if (!formData.location_id) missing.push(t("items:itemStorage"));
   return missing;
 }

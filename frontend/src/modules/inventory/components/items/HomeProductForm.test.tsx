@@ -90,7 +90,7 @@ describe("the product form of a home", () => {
     expect(screen.queryByText("Which stock leaves first")).toBeNull();
   });
 
-  it("says a new product's price is what it cost to buy", () => {
+  it("says a new product's price is for the whole amount", () => {
     render(
       <ProductFormContent
         formData={{ name: "" }}
@@ -105,7 +105,7 @@ describe("the product form of a home", () => {
     );
 
     expect(
-      screen.getByRole("spinbutton", { name: "Purchase price (optional)" }),
+      screen.getByRole("spinbutton", { name: "Total price (optional)" }),
     ).toBeVisible();
   });
 

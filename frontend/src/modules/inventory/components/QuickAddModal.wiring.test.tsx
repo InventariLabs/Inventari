@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
   hookOnSuccess: null as ((item: Item) => void) | null,
 }));
 
+const activeProfile = vi.hoisted(() => ({ seed_profile: "clean_core" }));
+
+vi.mock("@/hooks/useActiveProfile", () => ({
+  useActiveProfile: () => activeProfile,
+}));
+
 vi.mock("@/modules/inventory/hooks/useQuickAdd", () => ({
   useQuickAdd: vi.fn(),
 }));
@@ -111,6 +117,7 @@ function open(props: Partial<Parameters<typeof QuickAddModal>[0]> = {}) {
 describe("QuickAddModal — what its buttons and children do", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    activeProfile.seed_profile = "clean_core";
     hookState();
     signInWith(["items:write", "locations:read"]);
   });
@@ -146,6 +153,20 @@ describe("QuickAddModal — what its buttons and children do", () => {
     expect(save).toHaveAccessibleDescription(
       "Fill in: Product name, Location.",
     );
+  });
+
+  it("names the name field as the home form labels it", () => {
+    activeProfile.seed_profile = "food_home";
+    hookState({
+      formData: { name: "", location_id: "" } as ReturnType<
+        typeof useQuickAdd
+      >["formData"],
+    });
+    open();
+
+    expect(
+      screen.getByRole("button", { name: "Add Product" }),
+    ).toHaveAccessibleDescription("Fill in: Name, Location.");
   });
 
   it("names no field on the camera tab, which shows none", () => {

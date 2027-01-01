@@ -7,7 +7,11 @@ import { VisionTab } from "./quick-add/VisionTab";
 import { ManualTab } from "./quick-add/ManualTab";
 import { NoLocationsNotice } from "./quick-add/NoLocationsNotice";
 import CategoryCreateModal from "./CategoryCreateModal";
-import { AccessRefused, MissingFieldsNote } from "@/module-sdk";
+import {
+  AccessRefused,
+  MissingFieldsNote,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import type { Item } from "@/types";
@@ -93,9 +97,10 @@ export default function QuickAddModal({
   const canAddProduct = useCanAddProduct();
   const [attaching, setAttaching] = useState(false);
   const missingId = useId();
+  const home = useIsHomeProfile();
   // The camera tab shows none of the fields, so it names none.
   const missing =
-    activeTab === "vision" ? [] : missingProductFields(formData, t);
+    activeTab === "vision" ? [] : missingProductFields(formData, t, home);
   const isFromHistory = messageKey === "scan:result.foundInHistory";
   // A free pool label can name an existing product; a barcode is not a label to bind.
   const canAttachToExisting =
