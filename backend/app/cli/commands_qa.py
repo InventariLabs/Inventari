@@ -42,6 +42,7 @@ from app.services.storage._defaults import list_ordinary_locations_async
 if TYPE_CHECKING:
     from uuid import UUID
 
+    from sqlalchemy import Table
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.models.organization import Organization
@@ -520,13 +521,15 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
     return removed
 
 
-async def _delete_blocking_lines(db: Any, table: Any, organization_id: Any) -> int:
+async def _delete_blocking_lines(
+    db: AsyncSession, table: Table, organization_id: UUID
+) -> int:
     """Delete a line table's rows that hold an organization's row by a key that does not cascade.
 
     A stock count's line names its batch that way, and the batches can be walked
     before the counts whose cascade would take the line.
     """
-    from sqlalchemy import delete, select
+    from sqlalchemy import CursorResult, delete, select
 
     deleted = 0
     for key in table.foreign_keys:
@@ -535,7 +538,7 @@ async def _delete_blocking_lines(db: Any, table: Any, organization_id: Any) -> i
             continue
         theirs = select(key.column).where(parent.c.organization_id == organization_id)
         result = await db.execute(delete(table).where(key.parent.in_(theirs)))
-        deleted += result.rowcount
+        deleted += result.rowcount if isinstance(result, CursorResult) else 0
     return deleted
 
 
