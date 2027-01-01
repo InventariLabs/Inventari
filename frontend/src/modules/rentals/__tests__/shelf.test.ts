@@ -132,6 +132,12 @@ describe("the period presets", () => {
     ).toBe("2021-03-05");
   });
 
+  it("sets an emptied pickup first, also when the return is awaited", () => {
+    expect(
+      pickDay({ ...period, startDate: "" }, "2021-03-01", true),
+    ).toMatchObject({ period: { startDate: "2021-03-01" }, picking: true });
+  });
+
   it("starts again when the second day pressed cannot close the period", () => {
     expect(pickDay(period, "2021-03-01", true)).toMatchObject({
       period: { startDate: "2021-03-01", endDate: "2021-03-02" },

@@ -302,6 +302,8 @@ function BlockSheet({
   const [endDate, setEndDate] = useState(initial.endDate);
   const [endTime, setEndTime] = useState(initial.endTime);
   const [reason, setReason] = useState("");
+  const startsAt = wallTimeToIso(startDate, startTime, timezone);
+  const endsAt = wallTimeToIso(endDate, endTime, timezone);
   const units = useUnitNames();
   const create = useCreateBlock();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -336,6 +338,7 @@ function BlockSheet({
               time={startTime}
               onDateChange={setStartDate}
               onTimeChange={setStartTime}
+              required
             />
             <DateTimeField
               id="block-end"
@@ -344,6 +347,7 @@ function BlockSheet({
               time={endTime}
               onDateChange={setEndDate}
               onTimeChange={setEndTime}
+              required
             />
           </div>
           <Input
@@ -391,14 +395,16 @@ function BlockSheet({
           <Button
             type="button"
             variant="primary"
-            disabled={!canWrite || !itemId || !reason.trim()}
+            disabled={
+              !canWrite || !itemId || !reason.trim() || !startsAt || !endsAt
+            }
             isLoading={create.isPending}
             onClick={() =>
               create.mutate(
                 {
                   item_id: itemId,
-                  starts_at: wallTimeToIso(startDate, startTime, timezone),
-                  ends_at: wallTimeToIso(endDate, endTime, timezone),
+                  starts_at: startsAt,
+                  ends_at: endsAt,
                   reason: reason.trim(),
                 },
                 {

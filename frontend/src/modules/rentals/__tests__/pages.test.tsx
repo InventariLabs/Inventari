@@ -22,7 +22,7 @@ import {
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import { formatDateInZone } from "@/utils/formatters";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
@@ -651,6 +651,32 @@ describe("rentals screens", () => {
     expect(
       screen.queryByRole("button", { name: "Book" }),
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Pickup: date", "Enter the date"],
+    ["Pickup: time", "Enter the time"],
+    ["Return: date", "Enter the date"],
+    ["Return: time", "Enter the time"],
+  ])("a new booking with %s emptied asks for it", async (name, message) => {
+    mockWideViewport();
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await user.click(screen.getByRole("button", { name: "Other dates" }));
+    const field = screen.getByLabelText(name);
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
+
+    expect(field).toHaveAccessibleDescription(message);
+    expect(
+      screen.getByText("Enter the date and time of the pickup and the return"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The return comes after the pickup"),
+    ).not.toBeInTheDocument();
+    const preset = screen.getByRole("button", { name: "1 day" });
+    if (name.startsWith("Pickup")) expect(preset).toBeDisabled();
+    else expect(preset).toBeEnabled();
   });
 
   it("names the hours kept free only where the organization has set any", async () => {
@@ -2411,6 +2437,11 @@ describe("what the forms choose for the reader", () => {
     expect(create).toBeDisabled();
 
     await chooseBlockUnit(user);
+    const until = within(sheet).getByLabelText("Until: time");
+    fireEvent.change(until, { target: { value: "" } });
+    expect(until).toHaveAccessibleDescription("Enter the time");
+    expect(create).toBeDisabled();
+    fireEvent.change(until, { target: { value: "16:00" } });
     await user.click(create);
     await waitFor(() => expect(posted).not.toBeNull());
     expect(new Date(posted!.starts_at).getTime()).toBeGreaterThanOrEqual(

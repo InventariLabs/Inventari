@@ -74,8 +74,9 @@ export function pickDay(
   picking: boolean,
 ): { period: Period; picking: boolean } {
   const closes =
-    day > period.startDate ||
-    (day === period.startDate && period.endTime > period.startTime);
+    period.startDate !== "" &&
+    (day > period.startDate ||
+      (day === period.startDate && period.endTime > period.startTime));
   if (picking && closes) {
     return { period: { ...period, endDate: day }, picking: false };
   }

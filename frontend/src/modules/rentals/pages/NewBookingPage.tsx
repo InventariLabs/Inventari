@@ -67,6 +67,7 @@ function footerMessage(
     noEquipment: boolean;
     borrowerReady: boolean;
     borrowerListFailed: boolean;
+    windowComplete: boolean;
     windowReady: boolean;
     lineChosen: boolean;
     failingLine?: string;
@@ -84,6 +85,7 @@ function footerMessage(
       ? t("errors.loadChoices")
       : t("form.needBorrower");
   }
+  if (!state.windowComplete) return t("form.needPeriod");
   if (!state.windowReady) return t("form.needWindow");
   if (!state.lineChosen) return t("form.needLine");
   if (state.failingLine !== undefined)
@@ -313,6 +315,7 @@ export default function NewBookingPage() {
       partner: partnerList.isError,
       member: members.isError,
     }[draft.who],
+    windowComplete: Boolean(startsAt && endsAt),
     windowReady,
     lineChosen: lines.length > 0,
     failingLine: failing?.name,

@@ -33,9 +33,9 @@ export function ExtendSheet({
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
   const [error, setError] = useState<string | null>(null);
+  const endsAt = wallTimeToIso(date, time, timezone);
   const extend = useMutation({
-    mutationFn: () =>
-      rentalsApi.extend(booking.id, wallTimeToIso(date, time, timezone)),
+    mutationFn: () => rentalsApi.extend(booking.id, endsAt),
     onSuccess: () => void onDone(),
     onError: (failure: unknown) => {
       setError(
@@ -55,8 +55,15 @@ export function ExtendSheet({
             label={t("form.return")}
             date={date}
             time={time}
-            onDateChange={setDate}
-            onTimeChange={setTime}
+            onDateChange={(next) => {
+              setDate(next);
+              setError(null);
+            }}
+            onTimeChange={(next) => {
+              setTime(next);
+              setError(null);
+            }}
+            required
           />
           {booking.charges?.manual_total != null ? (
             <p className="m-0 text-sm text-on-warning">
@@ -78,6 +85,7 @@ export function ExtendSheet({
           <Button
             type="button"
             variant="primary"
+            disabled={!endsAt}
             isLoading={extend.isPending}
             onClick={() => extend.mutate()}
           >

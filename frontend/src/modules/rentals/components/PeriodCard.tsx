@@ -49,15 +49,17 @@ function BufferHint() {
   );
 }
 
+/** One end of the window; a dash while its day or time is missing. */
 function Moment({ label, at }: { label: string; at: string }) {
   const dates = useBookingDates();
   // A phone has the room for both ends on one line only without the weekdays.
   const phone = useRecordOnPhone();
+  const day = () => (phone ? dates.day(at) : dates.weekdayAndDay(at));
   return (
     <div className="min-w-0">
       <div className="text-xs font-medium text-on-muted">{label}</div>
       <div className="text-base font-medium tabular-nums md:text-lg">
-        {phone ? dates.day(at) : dates.weekdayAndDay(at)} · {dates.time(at)}
+        {at ? `${day()} · ${dates.time(at)}` : "—"}
       </div>
     </div>
   );
@@ -78,7 +80,10 @@ function DayStrip({
   // is set somewhere it does not reach.
   const [first, setFirst] = useState(today);
   const { startDate, endDate } = period;
-  if (startDate < first || startDate > addDays(first, STRIP_DAYS - 1)) {
+  if (
+    startDate &&
+    (startDate < first || startDate > addDays(first, STRIP_DAYS - 1))
+  ) {
     const inReach =
       startDate >= today && startDate <= addDays(today, STRIP_DAYS - 1);
     setFirst(inReach ? today : startDate);
@@ -96,7 +101,7 @@ function DayStrip({
       {daysBetween(first, STRIP_DAYS).map((day) => {
         const date = new Date(`${day}T00:00:00Z`);
         const end = day === startDate || day === endDate;
-        const inside = day > startDate && day < endDate;
+        const inside = startDate !== "" && day > startDate && day < endDate;
         const weekendDay = date.getUTCDay() % 6 === 0;
         return (
           <Button
@@ -133,7 +138,7 @@ export function PeriodCard({
   onChange,
 }: {
   period: Period;
-  /** The same window as two instants. */
+  /** The same window as two instants, "" for one not filled in. */
   startsAt: string;
   endsAt: string;
   onChange: (period: Period) => void;
@@ -147,9 +152,10 @@ export function PeriodCard({
     weekend: t("period.weekend"),
     week: t("period.week"),
   };
-  const inOrder = Date.parse(endsAt) > Date.parse(startsAt);
-  const length = clockLength(startsAt, endsAt, timezone);
-  // A window the wrong way round is put right in the fields, so they stay.
+  const complete = Boolean(startsAt && endsAt);
+  const inOrder = complete && Date.parse(endsAt) > Date.parse(startsAt);
+  // A window that is incomplete or the wrong way round is put right in the
+  // fields, so they stay.
   const fields = exact || !inOrder;
   const set = (patch: Partial<Period>) => onChange({ ...period, ...patch });
   return (
@@ -164,7 +170,10 @@ export function PeriodCard({
           <span className="pb-1 text-sm text-on-muted">
             <span className="max-md:hidden">→ </span>
             {t("counted.days", {
-              count: Math.max(1, Math.ceil(length / DAY_MS)),
+              count: Math.max(
+                1,
+                Math.ceil(clockLength(startsAt, endsAt, timezone) / DAY_MS),
+              ),
             })}
             <span className="max-md:hidden"> →</span>
           </span>
@@ -188,6 +197,8 @@ export function PeriodCard({
               type="button"
               variant={samePeriod(period, next) ? "primary" : "outline"}
               aria-pressed={samePeriod(period, next)}
+              // A preset counts from the pickup.
+              disabled={!startsAt}
               onClick={() => {
                 setPicking(false);
                 onChange(next);
@@ -215,6 +226,7 @@ export function PeriodCard({
             time={period.startTime}
             onDateChange={(startDate) => set({ startDate })}
             onTimeChange={(startTime) => set({ startTime })}
+            required
           />
           <DateTimeField
             id="rental-end"
@@ -223,7 +235,8 @@ export function PeriodCard({
             time={period.endTime}
             onDateChange={(endDate) => set({ endDate })}
             onTimeChange={(endTime) => set({ endTime })}
-            error={inOrder ? undefined : t("form.windowOrder")}
+            required
+            error={complete && !inOrder ? t("form.windowOrder") : undefined}
           />
         </div>
       ) : null}
