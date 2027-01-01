@@ -43,6 +43,8 @@ _CONTEXT = {
     'checkin_condition': 'GOOD',
     'issued_by_name': 'Anna Nowak',
     'issued_by_email': 'anna@example.com',
+    'received_by_name': 'Piotr Lis',
+    'received_by_email': 'piotr@example.com',
     'organization_name': 'Inventari QA',
     'document_date': '2026-10-01',
     'document_number': 'PRT-0001',

@@ -576,6 +576,8 @@
       "checkin_condition": "Condição na devolução (GOOD/DAMAGED/NEEDS_REPAIR)",
       "issued_by_name": "Nome da pessoa que entregou o equipamento",
       "issued_by_email": "E-mail da pessoa que entregou o equipamento",
+      "received_by_name": "Nome da pessoa que recebeu o equipamento de volta",
+      "received_by_email": "E-mail da pessoa que recebeu o equipamento de volta",
       "organization_name": "Nome da organização",
       "document_date": "Data em que o documento foi gerado",
       "document_number": "Número de referência do documento, gerado automaticamente"
