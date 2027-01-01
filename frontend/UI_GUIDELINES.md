@@ -954,6 +954,8 @@ A field few people meet carries a "?" beside its label (`HelpField`, or
 `help` on `ChoiceGroup`): one plain sentence, opened by a click, a tap or the
 keyboard. Never a hover tooltip, which a finger cannot open, and never a
 standing paragraph under the field. A field most people fill needs neither.
+A column heading whose figure needs saying what it counts does the same, with
+`HelpField` and no children.
 
 ### 2.14 Module navigation bar — from two items up
 

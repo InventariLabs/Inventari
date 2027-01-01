@@ -7,8 +7,9 @@ import { Button } from "./Button";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 
 /**
- * A field with a "?" explaining it, for fields few people meet. Opens on click,
- * tap or keyboard focus, as hover does not exist under a finger.
+ * A label with a "?" explaining it, for what few people meet: a field, or with no
+ * children a column heading. Opens on click, tap or keyboard focus, as hover does
+ * not exist under a finger.
  */
 export function HelpField({
   label,
@@ -27,7 +28,7 @@ export function HelpField({
   labelId?: string;
   required?: boolean;
   className?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import {
   BreakableEmail,
+  HelpField,
   PhoneList,
   PhoneListRow,
   Table,
@@ -142,7 +143,14 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
             <Th>{t("columns.taxId")}</Th>
             <Th>{t("columns.contact")}</Th>
             <Th className="text-right">{t("columns.documents")}</Th>
-            <Th className="text-right">{t("stats.total")}</Th>
+            {/* Named, or every cell would be announced with the "?" too. */}
+            <Th className="text-right" aria-label={t("stats.total")}>
+              <HelpField
+                label={t("stats.total")}
+                help={t("stats.totalDetail")}
+                className="font-normal normal-case tracking-normal [&>div]:flex-wrap [&>div]:justify-end [&>div>span]:tracking-wider [&>p]:ml-auto [&>p]:max-w-[12rem]"
+              />
+            </Th>
             <Th className="whitespace-nowrap">{t("columns.lastActivity")}</Th>
             {canWrite && (
               <Th>
@@ -234,6 +242,19 @@ function PartnerRows({ partners, onOpen }: Pick<Props, "partners" | "onOpen">) {
     <PhoneList>
       {partners.map((partner) => {
         const documents = partner.document_count ?? 0;
+        const amount = turnover(partner);
+        // Unnamed, an amount beside a customer reads as money owed.
+        const underAmount = [
+          amount && t("stats.total"),
+          // One piece, so a long label leaves the count whole on the next line.
+          documents > 0 &&
+            t("stats.documents", { count: documents }).replaceAll(
+              " ",
+              "\u00a0",
+            ),
+        ]
+          .filter(Boolean)
+          .join(" · ");
         return (
           <PhoneListRow
             key={partner.id}
@@ -241,12 +262,8 @@ function PartnerRows({ partners, onOpen }: Pick<Props, "partners" | "onOpen">) {
             title={partner.name}
             onOpen={() => onOpen(partner)}
             badges={partner.is_active ? undefined : <InactiveBadge />}
-            value={turnover(partner)}
-            subValue={
-              documents > 0
-                ? t("stats.documents", { count: documents })
-                : undefined
-            }
+            value={amount}
+            subValue={underAmount}
           >
             <p className="mt-0.5 break-words text-xs text-on-muted">
               {typeLabel(t, partner)}
