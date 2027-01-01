@@ -44,7 +44,7 @@ def test_a_list_sends_the_unit_the_items_list_sends(
 
 
 def test_a_unit_kind_nobody_loaded_is_sent_as_unknown():
-    now = datetime.now(UTC)
+    stored = datetime(2027, 1, 1, tzinfo=UTC)
     record = ItemDTO(
         id=uuid4(),
         organization_id=uuid4(),
@@ -52,10 +52,10 @@ def test_a_unit_kind_nobody_loaded_is_sent_as_unknown():
         name='Crate of goods',
         quantity=3,
         uom=UomDTO(id=uuid4(), category_id=uuid4(), name='Piece', symbol='pcs'),
-        added_date=now.date(),
+        added_date=stored.date(),
         is_deleted=False,
-        created_at=now,
-        updated_at=now,
+        created_at=stored,
+        updated_at=stored,
         version=1,
     )
 
