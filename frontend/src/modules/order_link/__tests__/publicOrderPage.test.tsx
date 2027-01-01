@@ -86,6 +86,17 @@ const live = (changes: Partial<Content> = {}): Page => ({
 
 const ROOT = "*/public/order-link";
 
+// The clock stands on the day `content` calls today: a date of any other year is
+// printed with its year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-28T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 function open(address = "/public/order#tok-1") {
   return render(
     <QueryWrapper>
@@ -1500,6 +1511,24 @@ describe("the customer's order page", () => {
       await screen.findByText(/^for .* · on Mon, Nov 30$/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/sent out/)).toBeNull();
+  });
+
+  it("writes the year of an order handed over in an earlier one", async () => {
+    vi.setSystemTime(new Date("2028-01-20T12:00:00Z"));
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [{ ...order, state: "shipped", shipped_on: "2026-11-30" }],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(/^for .* · on Mon, Nov 30, 2026$/),
+    ).toBeInTheDocument();
   });
 });
 
