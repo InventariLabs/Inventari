@@ -1,4 +1,4 @@
-.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout compare-screens check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-stress test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
+.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout compare-screens check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format component-catalogue test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-stress test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -333,6 +333,7 @@ FRONTEND_CHECKS := \
 	"Checking tests assert what the product renders, not raw keys...|docker compose exec frontend npm run lint:tests" \
 	"Checking every category emoji has a self-hosted SVG and a manifest entry...|docker compose exec frontend npm run check:emoji" \
 	"Checking UI conventions...|docker compose exec frontend npm run lint:ui" \
+	"Checking the catalogue shows every kind of button and badge...|docker compose exec frontend npm run check:component-catalogue" \
 	"Checking the API types and docs/api/openapi.json against the backend's schema...|$(MAKE) --no-print-directory check-openapi-fresh && $(MAKE) --no-print-directory check-api-types"
 
 check-frontend: ## Run frontend eslint + prettier, typecheck + production build, and the baseline gates
@@ -536,6 +537,11 @@ format: ## Format code
 
 frontend-format: ## Format frontend code only
 	docker compose exec frontend npm run format
+
+component-catalogue: ## Build the shared controls as one HTML file and its list (usage: make component-catalogue OUT=<folder>; needs no running stack)
+	@test -n "$(OUT)" || { echo "usage: make component-catalogue OUT=<folder>"; exit 1; }
+	@[ -x frontend/node_modules/.bin/vite ] || npm --prefix frontend ci --no-audit --no-fund
+	@node frontend/scripts/build-component-catalogue.mjs --out "$(abspath $(OUT))"
 
 setup-hooks: ## Install pre-commit hooks (run once after clone)
 	@echo "$(BLUE)[INFO]$(NC) Installing pre-commit..."

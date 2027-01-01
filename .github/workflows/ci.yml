@@ -321,6 +321,9 @@ jobs:
       - name: Test mocks name routes, modules and exports that exist
         run: npm run check:test-mocks
 
+      - name: Every kind of button and badge is in the component catalogue
+        run: npm run check:component-catalogue
+
       # See the backend job: a failed gate must not hide the build's result.
       - name: Type Check & Build
         if: ${{ !cancelled() }}
