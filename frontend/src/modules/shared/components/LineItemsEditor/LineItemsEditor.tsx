@@ -330,6 +330,15 @@ function cardTopHeaderClass(
   return panelAbove ? "" : "rounded-t-2xl";
 }
 
+/**
+ * Whether a row opens its extra fields unasked: only for what the closed row
+ * does not show. A stock record's batch and date read under its name.
+ */
+function opensByItself(line: LineItem): boolean {
+  if (line.notes) return true;
+  return !line.item_id && Boolean(line.batch_number || line.expiry_date);
+}
+
 export function LineItemsEditor({
   lines,
   mode,
@@ -376,8 +385,7 @@ export function LineItemsEditor({
   }, [lines]);
 
   const isOptionalExpanded = (line: LineItem) =>
-    expandedOptional[line.key] ??
-    Boolean(line.batch_number || line.expiry_date || line.notes);
+    expandedOptional[line.key] ?? opensByItself(line);
 
   const toggleOptional = (line: LineItem) => {
     setExpandedOptional((current) => ({

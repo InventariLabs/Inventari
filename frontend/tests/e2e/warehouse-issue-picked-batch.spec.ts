@@ -3,8 +3,8 @@ import { startSeed } from "./helpers/receive-seed";
 
 /**
  * Picking a batch row of the stock search fills the issue line from it: the
- * line reads the batch and date it stands for, and the same values sit in the
- * optional fields rather than leaving the batch box empty.
+ * line reads the batch and date it stands for and stays closed, and the same
+ * values sit in the optional fields once they are asked for.
  */
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -48,5 +48,7 @@ test("a picked stock row keeps its batch and date on the issue line", async ({
   await expect(
     page.getByText(/Batch number: V-OLD · Expiry date/),
   ).toContainText("2026");
+  await expect(page.getByLabel("Batch number")).toHaveCount(0);
+  await page.getByRole("button", { name: "More fields" }).click();
   await expect(page.getByLabel("Batch number")).toHaveValue("V-OLD");
 });

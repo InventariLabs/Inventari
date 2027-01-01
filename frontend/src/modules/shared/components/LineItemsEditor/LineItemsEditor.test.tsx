@@ -503,3 +503,37 @@ describe("LineItemsEditor (a chosen product still shows its line's error)", () =
     expect(screen.queryByText(/^Added: $/)).not.toBeInTheDocument();
   });
 });
+
+describe("LineItemsEditor (which lines open their extra fields)", () => {
+  const lot = { batch_number: "L-7", expiry_date: "2027-09-14" };
+  const renderLine = (line: Partial<LineItem>) =>
+    render(<LineItemsEditor {...makeProps()} lines={[makeLine(line)]} />);
+  const panel = () => screen.queryByTestId("document-line-optional-panel-0");
+
+  it("keeps a picked stock row closed, its batch and date read once", async () => {
+    const user = userEvent.setup();
+    renderLine({ item_id: "item-1", serial_number: "SN-3", ...lot });
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `Batch Number: L-7 · Serial Number: SN-3 · Expiry Date: ${formatDate(lot.expiry_date)}`,
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "More fields" })[0]);
+    expect(screen.getByLabelText("Batch Number")).toHaveValue("L-7");
+  });
+
+  it("opens a stock row that carries a note, which the row does not show", () => {
+    renderLine({ item_id: "item-1", notes: "Back door", ...lot });
+
+    expect(panel()).toBeInTheDocument();
+  });
+
+  it("opens a line that names no stock record and carries a date", () => {
+    renderLine({ product_template_id: "tpl-1", ...lot });
+
+    expect(panel()).toBeInTheDocument();
+  });
+});
