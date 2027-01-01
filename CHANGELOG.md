@@ -563,6 +563,9 @@ under each release's tag:
 
 ### Fixed
 
+- **Scans are no longer discarded on one tap.** Where a delivery is already
+  being picked or received, discarding that session's scans now asks first and
+  lists what each of its deliveries loses.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { X, ScanLine, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ScannedByDelivery } from "@/modules/warehouse/components/DiscardScansDialog";
+import { scannedOf } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
@@ -319,7 +321,18 @@ export default function WmsReceivingActive({
           onCancel();
         }}
         onCancel={() => setDiscardAsk(false)}
-      />
+      >
+        {/* One delivery, the one the sheet is open over. */}
+        <ScannedByDelivery
+          deliveries={[
+            {
+              documentId: session.document_id,
+              number: null,
+              scanned: scannedOf(lines, (ln) => ln.received_quantity),
+            },
+          ]}
+        />
+      </ConfirmDialog>
     </Sheet>
   );
 }

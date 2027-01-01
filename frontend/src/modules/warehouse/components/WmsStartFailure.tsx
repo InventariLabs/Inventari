@@ -1,8 +1,14 @@
+import { useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/Button";
+import { Button, type ButtonProps } from "@/components/ui/Button";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
+import { queryKeys } from "@/hooks/queries/keys";
+import { documentsApi } from "@/modules/warehouse/api/documents";
+import { DiscardScansDialog } from "@/modules/warehouse/components/DiscardScansDialog";
+import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 
 export interface WmsStartFailureProps {
   message: string;
@@ -18,16 +24,69 @@ export interface WmsStartFailureProps {
    * goes through the release door and discards them, and its label says so.
    * Without them the document waits for a holder who walked away. When `own` is
    * set the session is the reader's own: `onTakeOver` continues it and
-   * `onRelease` discards its scans.
+   * `onRelease` discards its scans, and is called once the reader has seen
+   * what that discards and confirmed it.
    */
   heldSession?: {
+    id: string;
+    /** A document of the held session. */
+    documentId: string;
     owner: string;
     own?: boolean;
+    /** The documents the reader asked to start, where that was several. */
+    selected?: string[];
     onTakeOver: () => void | Promise<void>;
-    onRelease: () => void | Promise<void>;
+    onRelease: () => Promise<unknown>;
   };
   /** A refusal is not a malfunction, and the icon should not say it is. */
   refused?: boolean;
+}
+
+/**
+ * The look of a small button that grows with its label: a holder's name makes a
+ * label long enough to wrap, which a button of a fixed height spills.
+ */
+const GROWS: Pick<ButtonProps, "size" | "className"> = {
+  size: "contentSm",
+  className: "min-h-control-sm py-1.5 md:min-h-8",
+};
+
+/**
+ * Which documents the held session covers, and which of the asked-for ones it
+ * leaves out: continuing it opens the former and none of the latter.
+ */
+function HeldDocuments({
+  documentId,
+  selected = [],
+}: {
+  documentId: string;
+  selected?: string[];
+}) {
+  const { t } = useTranslation("warehouse");
+  const { data: session } = useDocumentScanSession(documentId);
+  const covered = session?.deliveries ?? [];
+  const leftOut = useQueries({
+    queries: (session ? selected : [])
+      .filter((id) => !covered.some((d) => d.documentId === id))
+      .map((id) => ({
+        queryKey: queryKeys.documents.detail(id),
+        queryFn: () => documentsApi.getById(id),
+      })),
+  });
+  const names = (numbers: (string | null | undefined)[]) =>
+    numbers.filter(Boolean).join(", ");
+  const inSession = names(covered.map((d) => d.number));
+  const outside = names(leftOut.map((query) => query.data?.number));
+  return (
+    <div className="max-w-sm space-y-1 text-sm text-on-secondary [overflow-wrap:anywhere]">
+      {inSession && (
+        <p className="font-medium text-on">
+          {t("scanSession.covers", { documents: inSession })}
+        </p>
+      )}
+      {outside && <p>{t("scanSession.leftOut", { documents: outside })}</p>}
+    </div>
+  );
 }
 
 /**
@@ -48,6 +107,7 @@ export function WmsStartFailure({
 }: WmsStartFailureProps) {
   const { t } = useTranslation("warehouse");
   const Icon = refused ? Lock : AlertTriangle;
+  const [discarding, setDiscarding] = useState(false);
   return (
     <Sheet
       open
@@ -69,18 +129,24 @@ export function WmsStartFailure({
           aria-hidden="true"
         />
         <p className="text-sm text-on-secondary max-w-sm">{message}</p>
+        {heldSession && (
+          <HeldDocuments
+            documentId={heldSession.documentId}
+            selected={heldSession.selected}
+          />
+        )}
         <div className="flex flex-wrap justify-center gap-2">
           {heldSession && (
             <>
-              <Button size="sm" onClick={() => void heldSession.onTakeOver()}>
+              <Button {...GROWS} onClick={() => void heldSession.onTakeOver()}>
                 {heldSession.own
                   ? t("scanSession.continueOwn")
                   : t("scanSession.takeOver", { owner: heldSession.owner })}
               </Button>
               <Button
-                size="sm"
+                {...GROWS}
                 variant="outline"
-                onClick={() => void heldSession.onRelease()}
+                onClick={() => setDiscarding(true)}
               >
                 {heldSession.own
                   ? t("scanSession.close")
@@ -91,20 +157,31 @@ export function WmsStartFailure({
             </>
           )}
           {requestApproval && (
-            <Button size="sm" onClick={requestApproval.onRequest}>
+            <Button {...GROWS} onClick={requestApproval.onRequest}>
               {requestApproval.label}
             </Button>
           )}
           {retry && (
-            <Button size="sm" variant="outline" onClick={retry.onRetry}>
+            <Button {...GROWS} variant="outline" onClick={retry.onRetry}>
               {retry.label}
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={onClose}>
+          <Button {...GROWS} variant="ghost" onClick={onClose}>
             {closeLabel}
           </Button>
         </div>
       </SheetBody>
+      {heldSession && discarding && (
+        <DiscardScansDialog
+          documentId={heldSession.documentId}
+          sessionId={heldSession.id}
+          onConfirm={async () => {
+            await heldSession.onRelease();
+            setDiscarding(false);
+          }}
+          onCancel={() => setDiscarding(false)}
+        />
+      )}
     </Sheet>
   );
 }

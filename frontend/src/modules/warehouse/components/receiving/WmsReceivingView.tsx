@@ -300,7 +300,7 @@ function ReceivingStartFailure({
   error,
   errorCode,
   errorStatus,
-  holderName,
+  held,
   onTakeOver,
   onRelease,
   onRetry,
@@ -310,10 +310,10 @@ function ReceivingStartFailure({
   error: string | null;
   errorCode: string | null;
   errorStatus: number;
-  /** Whose session holds the document, when that is why the start failed. */
-  holderName: string | null;
+  /** The session that holds the document, when that is why the start failed. */
+  held: { id: string; documentId: string; holderName: string } | null;
   onTakeOver: () => Promise<void>;
-  onRelease: () => Promise<void>;
+  onRelease: () => Promise<unknown>;
   onRetry: () => void;
   onRequestApproval?: () => void | Promise<void>;
   onClose: () => void;
@@ -321,6 +321,7 @@ function ReceivingStartFailure({
   const { t } = useTranslation("warehouse");
   const isApprovalRequired = errorCode === "APPROVAL_REQUIRED";
   const refused = errorStatus === 403;
+  const holderName = held?.holderName ?? null;
   return (
     <WmsStartFailure
       message={
@@ -342,10 +343,12 @@ function ReceivingStartFailure({
       onClose={onClose}
       refused={refused || holderName !== null}
       heldSession={
-        holderName === null
+        held === null
           ? undefined
           : {
-              owner: holderName,
+              id: held.id,
+              documentId: held.documentId,
+              owner: held.holderName,
               onTakeOver,
               onRelease,
             }
@@ -532,10 +535,13 @@ export default function WmsReceivingView({
   // The two ways past someone else's session on the document: take it over with
   // the scans already made, or put the holder's scans back. The reader's own
   // session starts next.
-  const handleHeldSession = async (act: () => Promise<unknown>) => {
+  const handleHeldSession = async (
+    act: () => Promise<unknown>,
+    fallback = t("receiving.error.start_failed"),
+  ) => {
     const failure = await act();
     if (failure !== null) {
-      toast.error(extractApiError(failure, t("receiving.error.start_failed")));
+      toast.error(extractApiError(failure, fallback));
       return;
     }
     invalidateDocument();
@@ -790,9 +796,11 @@ export default function WmsReceivingView({
           error={error}
           errorCode={errorCode}
           errorStatus={errorStatus}
-          holderName={heldSession?.holderName ?? null}
+          held={heldSession}
           onTakeOver={() => handleHeldSession(takeOverHeldSession)}
-          onRelease={() => handleHeldSession(releaseHeldSession)}
+          onRelease={() =>
+            handleHeldSession(releaseHeldSession, t("scanSession.closeFailed"))
+          }
           onRetry={startSession}
           onRequestApproval={onRequestApproval}
           onClose={() => onClose()}
@@ -991,7 +999,8 @@ export default function WmsReceivingView({
       <WmsSkipConfirm
         line={steps.skip.line}
         title={t("receiving.skip_confirm_title")}
-        message={(product) => t("receiving.skip_confirm_message", { product })}
+        scanned={(line) => line.received_quantity}
+        message={(values) => t("receiving.skip_confirm_message", values)}
         confirmLabel={t("receiving.line.skipAction")}
         onConfirm={steps.skip.confirm}
         onCancel={steps.skip.dismiss}

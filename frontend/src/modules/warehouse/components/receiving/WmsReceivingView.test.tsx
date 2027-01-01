@@ -118,6 +118,31 @@ function sessionPlannedAt(
   };
 }
 
+/** The session a colleague holds, as the document's lists answer it. */
+function holdSession(lines: "none" | "counted" = "counted") {
+  const session: WmsReceiveSession = buildSession();
+  session.id = "held-session-9";
+  session.assigned_to = "user-2";
+  session.assigned_to_name = "Anna Kowalska";
+  session.lines = session.lines.map((line) => ({
+    ...line,
+    received_quantity: 2,
+  }));
+  if (lines === "none") session.lines = [];
+  const picking = [
+    { id: session.id, documents: [{ document_number: "IN/2027/001" }] },
+  ];
+  const receiving: WmsReceiveSession[] = [session];
+  server.use(
+    http.get(`/api/v1/warehouse/documents/${DOCUMENT_ID}/picking`, () =>
+      HttpResponse.json({ items: picking, has_more: false }),
+    ),
+    http.get(`/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving`, () =>
+      HttpResponse.json({ items: receiving, has_more: false }),
+    ),
+  );
+}
+
 describe("WmsReceivingView", () => {
   it("scrolls the step with the lines and leaves the footer in place", async () => {
     server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
@@ -340,6 +365,7 @@ describe("WmsReceivingView", () => {
       ),
     );
 
+    holdSession();
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
 
     // The refusal names the holder and says what a release costs.
@@ -350,6 +376,17 @@ describe("WmsReceivingView", () => {
       screen.getByRole("button", {
         name: "Discard Anna Kowalska's scans and start over",
       }),
+    );
+    // One tap only asks, naming whose scans go, on which delivery.
+    const question = await screen.findByRole("alertdialog");
+    expect(
+      await within(question).findByText("IN/2027/001:"),
+    ).toBeInTheDocument();
+    expect(question).toHaveTextContent("IN/2027/001: Widget — 2 pcs.");
+    expect(question).toHaveTextContent("saved in Anna Kowalska's session");
+    expect(cancelled).toEqual([]);
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Discard scans" }),
     );
 
     await waitFor(() => expect(cancelled).toEqual(["held-session-9"]));
@@ -398,6 +435,7 @@ describe("WmsReceivingView", () => {
       ),
     );
 
+    holdSession("none");
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
 
     await userEvent.click(
@@ -1407,6 +1445,9 @@ describe("WmsReceivingView", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(cancelled).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("listitem")).toHaveTextContent(
+      /^Widget — 2 pcs\.$/,
+    );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Discard scans" }),
     );

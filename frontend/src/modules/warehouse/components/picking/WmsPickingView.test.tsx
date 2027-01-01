@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
 import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
+import { rememberTaken } from "@/modules/warehouse/lib/takenTask";
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
 import { toast } from "sonner";
@@ -133,6 +134,41 @@ function render(ui: ReactNode) {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
   });
+}
+
+/** The session a colleague holds, as the document's lists answer it. */
+function holdSession(lines: "none" | "counted" = "counted") {
+  const session: WmsPickSession = buildSession();
+  session.id = "held-session-9";
+  session.assigned_to = "user-2";
+  session.assigned_to_name = "Anna Kowalska";
+  session.documents = [
+    {
+      document_id: DOCUMENT_ID,
+      document_number: "OUT/2027/002",
+      document_status: "CONFIRMED",
+      status: "picking",
+      total_lines: 1,
+      picked_lines: 0,
+      pending_lines: 1,
+    },
+  ];
+  session.lines = session.lines.map((line) => ({
+    ...line,
+    document_id: DOCUMENT_ID,
+    picked_quantity: 2,
+  }));
+  if (lines === "none") session.lines = [];
+  const picking = [session];
+  const receiving: WmsPickSession[] = [];
+  server.use(
+    http.get(`/api/v1/warehouse/documents/${DOCUMENT_ID}/picking`, () =>
+      HttpResponse.json({ items: picking, has_more: false }),
+    ),
+    http.get(`/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving`, () =>
+      HttpResponse.json({ items: receiving, has_more: false }),
+    ),
+  );
 }
 
 describe("WmsPickingView", () => {
@@ -1621,6 +1657,18 @@ describe("WmsPickingView", () => {
   it("asks before discarding a session in which something is already picked", async () => {
     const started = buildSession();
     started.lines[0].picked_quantity = 2;
+    started.lines[0].document_id = DOCUMENT_ID;
+    started.documents = [
+      {
+        document_id: DOCUMENT_ID,
+        document_number: "OUT/2027/002",
+        document_status: "CONFIRMED",
+        status: "picking",
+        total_lines: 1,
+        picked_lines: 0,
+        pending_lines: 1,
+      },
+    ];
     const cancelled = vi.fn();
     server.use(
       http.post(START_PATH, () => HttpResponse.json(started)),
@@ -1641,6 +1689,11 @@ describe("WmsPickingView", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(cancelled).not.toHaveBeenCalled();
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([`${started.documents[0].document_number}: Widget — 2 pcs.`]);
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Cancel" }),
     );
@@ -1677,6 +1730,21 @@ describe("WmsPickingView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("gives back the task a tap had just taken when the start fails", async () => {
+    server.use(
+      http.post(START_PATH, () =>
+        HttpResponse.json({ detail: "Nothing to pick." }, { status: 400 }),
+      ),
+    );
+    const giveBack = vi.fn();
+    rememberTaken(DOCUMENT_ID, giveBack);
+
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+
+    await screen.findByText("Nothing to pick.");
+    expect(giveBack).toHaveBeenCalledTimes(1);
+  });
+
   it("names the holder of a held document and can release their session", async () => {
     // The picking twin of the receiving release: the refusal names the
     // holder, and the release goes through the release door with the carried
@@ -1710,6 +1778,7 @@ describe("WmsPickingView", () => {
       ),
     );
 
+    holdSession();
     render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
 
     expect(
@@ -1719,6 +1788,17 @@ describe("WmsPickingView", () => {
       screen.getByRole("button", {
         name: "Discard Anna Kowalska's scans and start over",
       }),
+    );
+    // One tap only asks, naming whose scans go, on which delivery.
+    const question = await screen.findByRole("alertdialog");
+    expect(
+      await within(question).findByText("OUT/2027/002:"),
+    ).toBeInTheDocument();
+    expect(question).toHaveTextContent("OUT/2027/002: Widget — 2 pcs.");
+    expect(question).toHaveTextContent("saved in Anna Kowalska's session");
+    expect(cancelled).toEqual([]);
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Discard scans" }),
     );
 
     await waitFor(() => expect(cancelled).toEqual(["held-session-9"]));
@@ -1767,6 +1847,7 @@ describe("WmsPickingView", () => {
       ),
     );
 
+    holdSession("none");
     render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
 
     await userEvent.click(

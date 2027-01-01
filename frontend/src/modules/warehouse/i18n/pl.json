@@ -1044,7 +1044,7 @@
     "full_pick": "Zbierz w pełnej ilości",
     "fill_confirm": {
       "title": "Potwierdzić bez skanowania?",
-      "message": "{{product}}: {{qty}} {{uom}} bez skanu. Pozycja będzie zebrana w całości, a ta ilość oznaczona jako niezeskanowana.",
+      "message": "{{document}} · {{product}}: {{qty}} {{uom}} bez skanu. Pozycja będzie zebrana w całości, a ta ilość oznaczona jako niezeskanowana.",
       "confirm": "Potwierdź całość"
     },
     "short_pick": "Niedobór",
@@ -1066,7 +1066,7 @@
     "back": "Wróć",
     "undo_action": "Cofnij",
     "skip_confirm_title": "Pominąć tę pozycję?",
-    "skip_confirm_message": "Produkt {{product}} nie zostanie skompletowany w tej sesji. Pominięcie można cofnąć z listy.",
+    "skip_confirm_message": "{{document}}: produkt {{product}} ({{quantity}}) nie zostanie skompletowany w tej sesji. Pominięcie można cofnąć z listy.",
     "complete": "Zakończ",
     "cancel": "Odrzuć skany",
     "discard_confirm_title": "Odrzucić skany?",
@@ -1136,8 +1136,8 @@
       "undo_failed": "Nie udało się cofnąć pozycji.",
       "complete_failed": "Nie udało się zakończyć sesji kompletacji.",
       "cancel_failed": "Nie udało się anulować sesji kompletacji.",
-      "session_held": "{{owner}} ma aktywną sesję kompletacji w tym dokumencie. Przejmij ją, by kontynuować od jej skanów, albo odrzuć jej skany i zacznij od nowa.",
-      "session_own": "Ten dokument jest już otwarty w Twojej własnej sesji — na innym urządzeniu lub w innym zaznaczeniu. Kontynuuj tę sesję albo odrzuć jej skany."
+      "session_held": "{{owner}} ma tu aktywną sesję kompletacji. Przejmij ją, by kontynuować od jej skanów, albo odrzuć jej skany i zacznij od nowa.",
+      "session_own": "Masz już otwartą sesję kompletacji — na innym urządzeniu lub w innym zaznaczeniu. Kontynuuj ją albo odrzuć jej skany."
     },
     "lot": "Partia: {{name}}",
     "expires": "Ważne do {{date}}",
@@ -1681,7 +1681,7 @@
       "codeHint": "Odczytane z kodu. Porównaj z opakowaniem."
     },
     "skip_confirm_title": "Pominąć tę pozycję?",
-    "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
+    "skip_confirm_message": "Produkt {{product}} ({{quantity}}) nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
     "summary": {
       "title": "Sprawdź i zaksięguj przyjęcie",
       "total": "Przyjęto {{received}} z {{expected}} {{unit}}",
@@ -1738,15 +1738,12 @@
     "close": "Odrzuć skany",
     "closeTitle": "Odrzucić skany tej sesji?",
     "closeMessage": "Odrzucenie cofa każde skanowanie zapisane w sesji. Tego nie można cofnąć.",
-    "closeOthers_one": "Przepadną też skany {{count}} innego dokumentu zbieranego w tej samej sesji.",
-    "closeOthers_few": "Przepadną też skany {{count}} innych dokumentów zbieranych w tej samej sesji.",
-    "closeOthers_many": "Przepadną też skany {{count}} innych dokumentów zbieranych w tej samej sesji.",
-    "closeOthers_other": "Przepadną też skany {{count}} innego dokumentu zbieranego w tej samej sesji.",
+    "closeMessageOf": "Odrzucenie cofa każde skanowanie zapisane w sesji użytkownika {{owner}}. Tego nie można cofnąć.",
     "takeOver": "Przejmij sesję użytkownika {{owner}} i kontynuuj",
     "continueOwn": "Kontynuuj tę sesję",
     "discardAndStart": "Odrzuć skany użytkownika {{owner}} i zacznij od nowa",
     "closeConfirm": "Odrzuć skany",
-    "closeFailed": "Nie udało się zamknąć sesji.",
+    "closeFailed": "Nie udało się odrzucić skanów.",
     "closed": "Skany sesji zostały odrzucone.",
     "finishedReceiving": "Skanowanie przyjęcia jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
     "finishedPicking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
@@ -1760,7 +1757,14 @@
     "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację.",
     "shortageTitle": "Zakończyć z brakami?",
     "shortageMessage": "Nie wszystko zostało policzone. Zakończenie zaksięguje to, co policzono, a resztę zapisze jako brak. {{lines}}",
-    "pickedInStock": "Towar jest skompletowany. Zejdzie ze stanu, gdy zrealizujesz wydanie."
+    "pickedInStock": "Towar jest skompletowany. Zejdzie ze stanu, gdy zrealizujesz wydanie.",
+    "nothingScanned": "nic nie zeskanowano",
+    "contentsUnread": "Nie udało się odczytać, co zawiera sesja.",
+    "covers": "Ta sesja obejmuje: {{documents}}.",
+    "leftOut": "Poza tą sesją, rozpocznij osobno: {{documents}}.",
+    "receivingHeld": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Prowadzi: {{owner}}.",
+    "pickingHeld": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Prowadzi: {{owner}}.",
+    "skipLosesScans": "Zeskanowana już ilość ({{scanned}}) przepadnie, a cofnięcie pominięcia jej nie przywróci."
   },
   "newDocument": "Nowy dokument",
   "permissions": {

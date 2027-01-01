@@ -442,6 +442,41 @@ describe("WmsPickingView over several dispatches", () => {
   });
 
   describe("when a document of the selection is already in a session", () => {
+    /** The held session, as the lists of the held document answer it. */
+    function heldLists(holder: string) {
+      const session = buildSession();
+      session.id = "held-1";
+      session.assigned_to = "user-2";
+      session.assigned_to_name = holder;
+      session.documents = [
+        doc("doc-2", "WZ/2026/002"),
+        doc("doc-3", "WZ/2026/003"),
+      ];
+      session.lines = [
+        line("l2", "doc-2", "WZ/2026/002", "Gadget", "picked"),
+        line("l3", "doc-3", "WZ/2026/003", "Gizmo"),
+      ];
+      server.use(
+        http.get("/api/v1/warehouse/documents/doc-2/picking", () =>
+          HttpResponse.json({ items: [session], has_more: false }),
+        ),
+        http.get("/api/v1/warehouse/documents/doc-2/receiving", () =>
+          HttpResponse.json({ items: [], has_more: false }),
+        ),
+        http.get("/api/v1/warehouse/documents/doc-1", () =>
+          HttpResponse.json({ id: "doc-1", number: "WZ/2026/001" }),
+        ),
+      );
+    }
+
+    /** Opens the discard question and returns it once it has its contents. */
+    async function askToDiscard(name: string) {
+      await userEvent.click(await screen.findByRole("button", { name }));
+      const question = await screen.findByRole("alertdialog");
+      await within(question).findByRole("list");
+      return question;
+    }
+
     const held = (code: string) =>
       HttpResponse.json(
         {
@@ -459,6 +494,7 @@ describe("WmsPickingView over several dispatches", () => {
     it("calls the caller's own session theirs and offers Continue and Discard scans", async () => {
       let listStarts = 0;
       const released: string[] = [];
+      heldLists("Me");
       server.use(
         http.post(START_PATH, () => {
           listStarts += 1;
@@ -480,12 +516,15 @@ describe("WmsPickingView over several dispatches", () => {
       render(view());
 
       expect(
-        await screen.findByText(/already open in your own session/),
+        await screen.findByText(/You already have a picking session open/),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
       expect(screen.queryByRole("button", { name: /Take over/ })).toBeNull();
+      const question = await askToDiscard("Discard scans");
+      // One tap asks; nothing is released until the question is answered.
+      expect(released).toEqual([]);
       await userEvent.click(
-        screen.getByRole("button", { name: "Discard scans" }),
+        within(question).getByRole("button", { name: "Discard scans" }),
       );
 
       await screen.findByText("Gadget");
@@ -493,7 +532,61 @@ describe("WmsPickingView over several dispatches", () => {
       expect(listStarts).toBe(2);
     });
 
+    it("names what the held session covers and what it leaves out", async () => {
+      heldLists("Me");
+      server.use(http.post(START_PATH, () => held("SESSION_HELD_BY_YOU")));
+
+      render(view());
+
+      expect(
+        await screen.findByText(
+          "This session covers: WZ/2026/002, WZ/2026/003.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "Not in this session, start separately: WZ/2026/001.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("asks before discarding a colleague's scans, naming every delivery", async () => {
+      heldLists("Ola Magazyn");
+      let released = 0;
+      server.use(
+        http.post(START_PATH, () => held("SESSION_HELD_BY_OTHER_USER")),
+        http.post(
+          "/api/v1/warehouse/documents/doc-2/picking/held-1/release",
+          () => {
+            released += 1;
+            return new HttpResponse(null, { status: 204 });
+          },
+        ),
+      );
+
+      render(view());
+
+      const question = await askToDiscard(
+        "Discard Ola Magazyn's scans and start over",
+      );
+      expect(question).toHaveTextContent("saved in Ola Magazyn's session");
+      expect(
+        within(question)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        "WZ/2026/002: Gadget — 1 pcs.",
+        "WZ/2026/003: nothing scanned",
+      ]);
+      await userEvent.click(
+        within(question).getByRole("button", { name: "Cancel" }),
+      );
+      expect(released).toBe(0);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
     it("continues the own session through the held document", async () => {
+      heldLists("Me");
       server.use(
         http.post(START_PATH, () => held("SESSION_HELD_BY_YOU")),
         http.post("/api/v1/warehouse/documents/doc-2/picking/start", () =>
@@ -513,6 +606,7 @@ describe("WmsPickingView over several dispatches", () => {
     it("offers Take over and Release when someone else holds the document", async () => {
       let listStarts = 0;
       const tookOver: string[] = [];
+      heldLists("Ola Magazyn");
       server.use(
         // Once the session is the caller's, the list start over a selection
         // that only partly covers it answers with the own-session refusal.
@@ -540,11 +634,12 @@ describe("WmsPickingView over several dispatches", () => {
         await screen.findByText(/Ola Magazyn has an active picking session/),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+      // A holder's name makes the label wrap: the button grows with it.
       expect(
         screen.getByRole("button", {
           name: "Discard Ola Magazyn's scans and start over",
         }),
-      ).toBeInTheDocument();
+      ).toHaveClass("h-auto");
       await userEvent.click(
         screen.getByRole("button", {
           name: "Take over Ola Magazyn's session and continue",
@@ -555,8 +650,48 @@ describe("WmsPickingView over several dispatches", () => {
       expect(tookOver).toEqual(["doc-2"]);
       // The taken-over session opens in the same click: no own-session dialog.
       expect(listStarts).toBe(1);
-      expect(screen.queryByText(/already open in your own session/)).toBeNull();
+      expect(
+        screen.queryByText(/You already have a picking session open/),
+      ).toBeNull();
     });
+  });
+
+  it("names the delivery and the quantity in the skip question", async () => {
+    const session = buildSession();
+    // The same product on both deliveries, one already part scanned.
+    session.lines = [
+      line("l1", "doc-1", "WZ/2026/001", "Widget"),
+      {
+        ...line("l2", "doc-2", "WZ/2026/002", "Widget"),
+        expected_quantity: 3,
+        picked_quantity: 1,
+      },
+    ];
+    server.use(http.post(START_PATH, () => HttpResponse.json(session)));
+    render(view());
+    await screen.findAllByText("Widget");
+
+    const ask = async (index: number) => {
+      await userEvent.click(
+        screen.getAllByRole("button", { name: "Skip" })[index],
+      );
+      return screen.findByRole("alertdialog");
+    };
+    let question = await ask(0);
+    expect(question).toHaveTextContent(
+      "WZ/2026/001: Widget (1 pcs.) will not be picked",
+    );
+    expect(question).not.toHaveTextContent("already scanned");
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Cancel" }),
+    );
+    question = await ask(1);
+    expect(question).toHaveTextContent(
+      "WZ/2026/002: Widget (3 pcs.) will not be picked",
+    );
+    expect(question).toHaveTextContent(
+      "The 1 pcs. already scanned is discarded",
+    );
   });
 
   it("offers no retry for a refusal that would only repeat itself", async () => {

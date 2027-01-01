@@ -6,6 +6,13 @@ import { documentsPickingApi } from "../api/documents_picking";
 /** The two words the direction a session runs in is called by. */
 export type ScanSessionKind = "receiving" | "picking";
 
+/** One document of a session: what discarding the session would undo on it. */
+export interface ScanSessionDelivery {
+  documentId: string;
+  number: string | null;
+  scanned: { name: string; quantity: number; unit: string | null }[];
+}
+
 /** The session's own facts — the fields the notice needs and no line. */
 export interface DocumentScanSession {
   kind: ScanSessionKind;
@@ -17,11 +24,13 @@ export interface DocumentScanSession {
   status: "active" | "paused" | "finished";
   started_at: string | null;
   assigned_to: string | null;
+  /** The holder's name, as the server words it. */
+  assigned_to_name: string | null;
   /** This document's lines answered so far, and all of them — "2 of 3 picked". */
   doneLines: number;
   totalLines: number;
-  /** Documents picked in the same session besides this one. */
-  otherDocuments: number;
+  /** Every document the session covers, with what it has scanned on each. */
+  deliveries: ScanSessionDelivery[];
   /** Lines put off that still wait for the summary's answer. */
   skippedLines: number;
   /**
@@ -31,6 +40,19 @@ export interface DocumentScanSession {
   nothingCounted: boolean;
   /** Lines under expectation, each with what completing would book as short. */
   shortLines: { name: string; missing: number; unit: string | null }[];
+}
+
+/** The lines of one document that have something counted against them. */
+export function scannedOf<
+  L extends { product_name?: string | null; uom_symbol?: string | null },
+>(lines: L[], counted: (line: L) => number) {
+  return lines
+    .filter((line) => counted(line) > 0)
+    .map((line) => ({
+      name: line.product_name ?? "—",
+      quantity: counted(line),
+      unit: line.uom_symbol ?? null,
+    }));
 }
 
 /** The lines of a session still under their expected quantity. */
@@ -67,7 +89,12 @@ const FINISHED_STATUSES = new Set(["completed", "short_pick", "short_receive"]);
  */
 export function useDocumentScanSession(
   documentId: string,
-  options?: { enabled?: boolean; confirmedAt?: string | null },
+  options?: {
+    enabled?: boolean;
+    confirmedAt?: string | null;
+    /** For a question about to discard scans, which a cached answer may miss. */
+    readAfresh?: boolean;
+  },
 ) {
   const enabled = (options?.enabled ?? true) && Boolean(documentId);
   const confirmedAt = options?.confirmedAt ?? null;
@@ -87,7 +114,17 @@ export function useDocumentScanSession(
             session: s,
             done: s.received_lines ?? 0,
             total: s.total_lines ?? 0,
-            otherDocuments: 0,
+            // A receiving session is one document's; its number is on the
+            // picking list's row of the same session.
+            deliveries: [
+              {
+                documentId,
+                number:
+                  picking.find((p) => p.id === s.id)?.documents?.[0]
+                    ?.document_number ?? null,
+                scanned: scannedOf(lines, (line) => line.received_quantity),
+              },
+            ],
             skipped: lines.filter((line) => line.status === "skipped").length,
             counted: lines.some((line) => line.received_quantity > 0),
             short: shortOf(lines, (line) => line.received_quantity),
@@ -109,7 +146,16 @@ export function useDocumentScanSession(
               session: s,
               done: progress.picked_lines ?? 0,
               total: progress.total_lines ?? 0,
-              otherDocuments: own ? documents.length - 1 : 0,
+              deliveries: documents.map((d) => ({
+                documentId: d.document_id,
+                number: d.document_number,
+                scanned: scannedOf(
+                  (s.lines ?? []).filter(
+                    (line) => line.document_id === d.document_id,
+                  ),
+                  (line) => line.picked_quantity,
+                ),
+              })),
               skipped: lines.filter((line) => line.status === "skipped").length,
               counted: lines.some((line) => line.picked_quantity > 0),
               short: shortOf(lines, (line) => line.picked_quantity),
@@ -136,9 +182,10 @@ export function useDocumentScanSession(
           : "finished",
         started_at: chosen.session.started_at ?? null,
         assigned_to: chosen.session.assigned_to ?? null,
+        assigned_to_name: chosen.session.assigned_to_name ?? null,
         doneLines: chosen.done,
         totalLines: chosen.total,
-        otherDocuments: chosen.otherDocuments,
+        deliveries: chosen.deliveries,
         skippedLines: chosen.skipped,
         nothingCounted:
           chosen.kind === "receiving" && chosen.total > 0 && !chosen.counted,
@@ -152,5 +199,6 @@ export function useDocumentScanSession(
         ? null
         : session,
     enabled,
+    ...(options?.readAfresh ? { refetchOnMount: "always" as const } : {}),
   });
 }
