@@ -1869,7 +1869,8 @@ beside it.
   below, so the page starts no lower than with a mouse; under a module's menu the header also gives up
   its top inset there. A long name wraps.
 - On a screen no higher than 500px (a phone held sideways) the link takes the subtitle's line: under it a
-  subtitle is drawn only where a phone keeps it too (`subtitleOnPhone`).
+  subtitle is drawn only where a phone keeps it too (`subtitleOnPhone`). Under a finger and a module's
+  menu the header also moves up by 8px, into the menu's margin.
 - Below `sm` the app bar's arrow goes back and the link is not drawn, except over a page that passes
   `parent`.
 

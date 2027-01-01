@@ -43,10 +43,15 @@ function shellTitle(header: PageHeaderData, section: string) {
 }
 
 /** Under a finger the link to the level above takes the header's inset, as the
- * menu's own margin already parts them: a phone held sideways is 390px high. */
+ * menu's own margin already parts them. A phone held sideways is 390px high:
+ * there the header also moves 8px up into that margin, from `md:` up where the
+ * menu is drawn. It takes `-mt-4` to do so, as the link's own -8px collapses
+ * with it. */
 function headerInset(header: PageHeaderData, underMenu: boolean) {
   const link = header.parent ?? header.backTo;
-  return underMenu && link ? "sm:touch:pt-0" : undefined;
+  return underMenu && link
+    ? "sm:touch:pt-0 md:touch:[@media(max-height:500px)]:-mt-4"
+    : undefined;
 }
 
 interface ModuleMenuProps {

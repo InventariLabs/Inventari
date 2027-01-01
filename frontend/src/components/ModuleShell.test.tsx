@@ -458,15 +458,17 @@ describe("ModuleShell — the link to the level above", () => {
 
   // jsdom lays nothing out, so the class that carries the inset is pinned.
   it("gives the header's inset under a menu up to the link, and keeps it without one", () => {
+    const low = "md:touch:[@media(max-height:500px)]:-mt-4";
     const inset = () =>
       document.querySelector("[data-page-header]")!.parentElement!;
     const { unmount } = open({ backTo: "/level-menu-test/orders" }, [
       "level-menu-test",
     ]);
-    expect(inset()).toHaveClass("sm:touch:pt-0");
+    expect(inset()).toHaveClass("sm:touch:pt-0", low);
     unmount();
     open({ title: "Orders" }, ["level-menu-test"]);
     expect(inset()).not.toHaveClass("sm:touch:pt-0");
+    expect(inset()).not.toHaveClass(low);
   });
 
   it("learns the name of a module whose code arrives later", () => {
