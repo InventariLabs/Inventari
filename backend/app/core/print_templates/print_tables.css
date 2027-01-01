@@ -1,0 +1,21 @@
+    /* The tables of every printed document, drawn with lines: a filled area
+       costs ink and carries nothing the words do not. A template includes this
+       file at the end of its styles, and so do the copies organizations saved:
+       keep its name. */
+    thead th {
+      padding-bottom: 4px;
+      font-weight: bold;
+      border-bottom: 1pt solid #1a1a2e;
+    }
+    /* Only a table with a head has rows to part; the parser gives the totals
+       and the header's dates a tbody too. */
+    thead + tbody td {
+      border-bottom: 1px solid #ccc;
+    }
+    .grand-total td {
+      border-top: 1pt solid #1a1a2e;
+    }
+    /* A line that differs from what was expected, explained in its last cell. */
+    thead + tbody .discrepancy td:last-child {
+      border: 1pt solid #dc2626;
+    }

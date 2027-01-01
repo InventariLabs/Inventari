@@ -28,7 +28,6 @@
     .correction-ref {
       margin-top: 4px;
       padding: 4px 8px;
-      background: #fef3c7;
       border: 1px solid #f59e0b;
       border-radius: 3px;
       font-size: 8pt;
@@ -48,7 +47,6 @@
       flex-direction: column;
       padding: 6px 12px;
       border-right: 1px solid #ddd;
-      background: #fafafa;
       min-width: 90px;
     }
     .meta-item:last-child { border-right: none; }
@@ -98,10 +96,6 @@
       border-collapse: collapse;
       font-size: 9pt;
     }
-    thead tr {
-      background: #111;
-      color: #fff;
-    }
     thead th {
       padding: 5px 5px;
       text-align: left;
@@ -109,13 +103,11 @@
       font-weight: 600;
     }
     thead th.right { text-align: right; }
-    tbody tr:nth-child(even) { background: #f9f9f9; }
     /* A line is one row: keep its number, contents and status together when
        the table crosses a page boundary. */
     tbody tr { break-inside: avoid; }
-    tbody td { padding: 4px 5px; vertical-align: top; }
+    tbody td { padding: 4px 5px 3px; vertical-align: top; }
     tbody td.right { text-align: right; }
-    tfoot tr { background: #f0f0f0; }
     tfoot td {
       padding: 5px;
       font-weight: bold;
@@ -142,8 +134,7 @@
     .vsum-table tr:last-child td { border-bottom: none; }
     .vsum-table .lbl { color: #555; }
     .vsum-table .amt { text-align: right; font-weight: 500; }
-    .vsum-table .grand { font-weight: bold; font-size: 11pt; }
-    .vsum-table .grand td { background: #111; color: #fff; }
+    .vsum-table .grand-total td { font-weight: bold; }
     .vat-by-rate {
       margin-top: 10px;
       margin-left: auto;
@@ -198,6 +189,7 @@
       font-size: 8pt;
       margin-top: 3px;
     }
+    {% include 'print_tables.css' %}
   </style>
 </head>
 <body>
@@ -349,7 +341,7 @@
       {% endif %}
     </tr>
     {% if line.discrepancy_code and not is_correction %}
-    <tr style="background:#fff0f0;">
+    <tr class="discrepancy">
       <td></td>
       <td colspan="{{ (2 if is_adjustment else 3) + (4 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}" style="font-size:8pt; color:#dc2626; padding:3px 5px;">
         ⚠ Odchylenie: {{ discrepancy_map.get(line.discrepancy_code, line.discrepancy_code) }}{% if line.discrepancy_reason %} — {{ line.discrepancy_reason }}{% endif %}{% if document.status == 'COMPLETED' and line.held_quantity and line.done_quantity < line.expected_quantity %} · {{ discrepancy_map['SHORTAGE'] }}: {{ (line.expected_quantity - line.done_quantity) | format_qty }}{% if line.uom %}&nbsp;{{ line.uom.symbol | unit_label }}{% endif %}{% endif %}
@@ -397,7 +389,7 @@
     {% set ns.total = ns.total + line_impact %}
     {% endif %}
     {% endfor %}
-    <tr class="grand">
+    <tr class="grand-total">
       <td>WPŁYW KOREKTY:</td>
       <td class="amt {% if ns.total >= 0 %}delta-positive{% else %}delta-negative{% endif %}">
         {% if ns.total >= 0 %}+{% endif %}{{ ns.total | format_decimal }} {{ document.currency or 'PLN' }}
@@ -433,7 +425,7 @@
       <td class="amt">{{ document.total_tax | format_decimal }} {{ document.currency or 'PLN' }}</td>
     </tr>
     {% endif %}
-    <tr class="grand">
+    <tr class="grand-total">
       <td>DO ZAPŁATY:</td>
       <td class="amt">{{ document.total_gross | format_decimal }} {{ document.currency or 'PLN' }}</td>
     </tr>
@@ -443,7 +435,7 @@
 <!-- A write-off is worth what the cost layers it drew were worth. -->
 <div class="value-summary">
   <table class="vsum-table">
-    <tr class="grand">
+    <tr class="grand-total">
       <td>KOSZT ODPISU:</td>
       <td class="amt">{{ document.total_net | format_decimal }} {{ document.currency or 'PLN' }}</td>
     </tr>
