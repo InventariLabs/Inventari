@@ -96261,6 +96261,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 99999999.999999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -96489,6 +96490,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 99999999.999999,
                 "exclusiveMinimum": 0.0
               },
               {
