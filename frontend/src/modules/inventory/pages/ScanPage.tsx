@@ -128,6 +128,19 @@ function ScannedLocationSheet({
   );
 }
 
+/** The definition of a product with no record, once the person asks to see it. */
+function OpenedProduct({
+  templateId,
+  onClose,
+}: {
+  templateId: string | null;
+  onClose: () => void;
+}) {
+  return templateId ? (
+    <ProductDefinitionSheet templateId={templateId} onClose={onClose} />
+  ) : null;
+}
+
 export default function ScanPage() {
   const { t: tScan } = useTranslation("scan");
   const { t: tCommon } = useTranslation("common");
@@ -608,15 +621,13 @@ export default function ScanPage() {
         />
       )}
       {pack.form}
-      {openProductId && (
-        <ProductDefinitionSheet
-          templateId={openProductId}
-          onClose={() => {
-            setOpenProductId(null);
-            rereadStockSheet();
-          }}
-        />
-      )}
+      <OpenedProduct
+        templateId={openProductId}
+        onClose={() => {
+          setOpenProductId(null);
+          rereadStockSheet();
+        }}
+      />
       {/* After the stock window, so the card stands over it. */}
       {picked && (
         <ProductCard

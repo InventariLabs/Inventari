@@ -682,7 +682,7 @@ scan. It reads QR codes, DataMatrix and GS1-128 codes and EAN/UPC barcodes.
 | A label already on a product | The product's card (3.2). |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location** (in a *Food & Home* organization **Add more**, which asks for the amount, the best-before date and the price alone), **Add to shopping list** (with Shopping Lists on) and **View all details**. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, in the order to use them, **Remove 1 pcs.** (in the product's unit; **Remove 1 pcs. (opened first)** when it takes from an opened pack), **Add to location** (in a *Food & Home* organization **Add more**, which asks for the amount, the best-before date and the price alone), **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | The product as **Out of stock**, with **Add to location**. A new product form, filled in from it, only when every record of the product has been deleted. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
@@ -696,12 +696,13 @@ scanning another product starts a new form. A batch you already have with
 another date is asked about: **Which expiry date is right?** The code on a
 carton is not a product's barcode, so it opens no form.
 
-On the *In Stock* sheet, **−** and **Remove 1 pcs. (opened pack first)** open
-the **Remove from stock** dialog (3.4), which asks how much and why before
-anything leaves. **−** takes from the record in its row; the button below takes
-from an opened pack when there is one, otherwise from the earliest date, and
-the oldest record settles a tie. For a product counted in grams, millilitres or
-milligrams the button names no amount.
+On the *In Stock* sheet, **−** and **Remove 1 pcs.** open the **Remove from
+stock** dialog (3.4), which names the location, batch and date it takes from
+and asks how much and why before anything leaves. Reserved stock is not
+offered. **−** takes from the record in its row; the button below takes from
+the first row with something free: an opened pack comes first, then the
+earliest date, and the oldest record settles a tie. For a product counted in
+grams, millilitres or milligrams the button names no amount.
 
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on Android

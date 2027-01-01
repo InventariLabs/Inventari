@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { MapPin } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
@@ -46,6 +47,38 @@ interface ConsumeDialogProps {
 const freeQuantity = (item: Item | null) =>
   Number(item?.available_quantity ?? item?.quantity);
 
+/** The most one removal takes, in the entry unit: nothing where nothing is free. */
+const mostOf = (free: number, step: number) =>
+  free > 0 ? Math.max(free, step) : 0;
+
+/** Why more than `max` cannot leave: the shelf holds no more, or the rest is reserved. */
+const aboveMessage = (
+  t: TFunction<["items", "common"]>,
+  item: Item,
+  max: string,
+) =>
+  freeQuantity(item) < Number(item.quantity)
+    ? t("items:consumeDialog.aboveFree", { max })
+    : t("items:consumeDialog.aboveAvailable", { max });
+
+/** The shelf the amount leaves, and what tells its record from the others. */
+function TakenFrom({ from }: { from: ConsumeDialogProps["takenFrom"] }) {
+  if (!from) return null;
+  return (
+    <div className="flex items-start gap-1.5 text-sm text-on">
+      <MapPin
+        size={14}
+        className="mt-1 shrink-0 text-on-muted"
+        aria-hidden="true"
+      />
+      <div className="min-w-0 break-words">
+        <p className="font-medium">{from.place}</p>
+        {from.details && <p className="text-on-secondary">{from.details}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function ConsumeDialog({
   open,
   item,
@@ -80,8 +113,7 @@ export function ConsumeDialog({
   const canConfirm = !needsNote || notes.trim() !== "";
 
   const available = freeQuantity(item);
-  const maxQuantity =
-    available > 0 ? Math.max(unit.fromRecord(available), precision.min) : 0;
+  const maxQuantity = mostOf(unit.fromRecord(available), precision.min);
   // Send what was typed, never clamped: an impossible value is said aloud and the
   // button disabled.
   const requested = typeof quantity === "number" ? quantity : NaN;
@@ -98,11 +130,7 @@ export function ConsumeDialog({
     quantityStepMessage(leaving, recordPrecision, t) !== "";
   let rangeError = "";
   if (aboveAvailable) {
-    const max = amount(maxQuantity);
-    rangeError =
-      available < Number(item.quantity)
-        ? t("items:consumeDialog.aboveFree", { max })
-        : t("items:consumeDialog.aboveAvailable", { max });
+    rangeError = aboveMessage(t, item, amount(maxQuantity));
   } else if (notHeld) {
     rangeError = t("items:consumeDialog.notHeld", {
       amount: amount(requested),
@@ -157,21 +185,7 @@ export function ConsumeDialog({
       onCancel={onCancel}
     >
       <div className="space-y-3">
-        {takenFrom && (
-          <div className="flex items-start gap-1.5 text-sm text-on">
-            <MapPin
-              size={14}
-              className="mt-1 shrink-0 text-on-muted"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 break-words">
-              <p className="font-medium">{takenFrom.place}</p>
-              {takenFrom.details && (
-                <p className="text-on-secondary">{takenFrom.details}</p>
-              )}
-            </div>
-          </div>
-        )}
+        <TakenFrom from={takenFrom} />
         <div className="flex items-start gap-2">
           <QuantityInput
             wrapperClassName="flex-1"

@@ -15,6 +15,7 @@ import { serveLocations } from "@/test/serveLocations";
 import { settle } from "@/test/time";
 import { http, HttpResponse } from "msw";
 import { formatDate } from "@/utils/helpers";
+import { addDays, format } from "date-fns";
 
 const navigateMock = vi.fn();
 
@@ -920,13 +921,10 @@ describe("ScanPage", () => {
     });
   });
 
-  /**
-   * A record's free figure depends on the hold it shares with its siblings,
-   * so a quantity change reads the label again instead of patching one number.
-   * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
-   * the quantity went up.
-   */
   it("names the record it takes from and offers only its free part", async () => {
+    const dayFromNow = (days: number) =>
+      format(addDays(new Date(), days), "yyyy-MM-dd");
+    const expiry = dayFromNow(90);
     vi.mocked(labelsApi.scan).mockResolvedValue({
       status: "product_stock",
       label_code: "590",
@@ -939,7 +937,7 @@ describe("ScanPage", () => {
         items: [
           {
             id: "held",
-            expiry_date: "2027-02-03",
+            expiry_date: dayFromNow(30),
             location: "Door",
             quantity: 2,
             reserved_quantity: 2,
@@ -947,7 +945,7 @@ describe("ScanPage", () => {
           },
           {
             id: "partly-free",
-            expiry_date: "2027-04-27",
+            expiry_date: expiry,
             location: "Fridge B",
             location_path: "Cold Storage › Fridge B",
             lot: "LOT-7",
@@ -977,12 +975,18 @@ describe("ScanPage", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        `Batch LOT-7 · expiry date ${formatDate("2027-04-27")}`,
+        `Batch LOT-7 · expiry date ${formatDate(expiry)}`,
       ),
     ).toBeInTheDocument();
     expect(within(dialog).getByText(/\(1\s+available\)/)).toBeInTheDocument();
   });
 
+  /**
+   * A record's free figure depends on the hold it shares with its siblings,
+   * so a quantity change reads the label again instead of patching one number.
+   * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
+   * the quantity went up.
+   */
   it("shows the reserved and available figures the server returns after adding one", async () => {
     const sheet = (quantity: number, available: number) => ({
       status: "product_stock" as const,

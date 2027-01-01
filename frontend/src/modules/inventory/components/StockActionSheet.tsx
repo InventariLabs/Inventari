@@ -362,6 +362,47 @@ function StockButtons({
   );
 }
 
+/**
+ * The way to everything about the product: its records, or the product itself where it
+ * never had one. A used-up product still has the page of its last record; a definition
+ * is a form, offered to those who may change products.
+ */
+function ViewDetails({
+  data,
+  records,
+  canWrite,
+  onOpenProduct,
+  onClose,
+}: Pick<Props, "data" | "onOpenProduct" | "onClose"> & {
+  /** The records standing on a shelf. */
+  records: ScannedRecord[];
+  canWrite: boolean;
+}) {
+  const { t } = useTranslation("labels");
+  const navigate = useNavigate();
+  const goTo = (path: string) => {
+    navigate(path);
+    onClose();
+  };
+  const record = records[0] ?? data.stock_summary?.items?.[0];
+  const templateId = data.stock_summary?.template?.id;
+  let open: (() => void) | undefined;
+  if (records.length > 1) {
+    open = () =>
+      goTo(`/inventory/items?search=${encodeURIComponent(data.label_code)}`);
+  } else if (record) {
+    open = () => goTo(`/inventory/items/${encodeURIComponent(record.id)}`);
+  } else if (templateId && canWrite && onOpenProduct) {
+    open = () => onOpenProduct(templateId);
+  }
+  if (!open) return null;
+  return (
+    <Button onClick={open} variant="link" className="w-full">
+      {t("stockActions.viewDetails")}
+    </Button>
+  );
+}
+
 export default function StockActionSheet({
   data,
   onClose,
@@ -377,7 +418,6 @@ export default function StockActionSheet({
   canAddProduct = canWrite,
 }: Props) {
   const { t } = useTranslation(["labels", "common"]);
-  const navigate = useNavigate();
   const partialOf = usePartialPackage();
   const partlyUsableOf = usePartlyUsable();
 
@@ -414,25 +454,6 @@ export default function StockActionSheet({
       (least, day) => (least === null || day < least ? day : least),
       null,
     );
-
-  const openRecord = (itemId: string) => {
-    navigate(`/inventory/items/${encodeURIComponent(itemId)}`);
-    onClose();
-  };
-
-  const openList = () => {
-    navigate(`/inventory/items?search=${encodeURIComponent(data.label_code)}`);
-    onClose();
-  };
-  const templateId = template?.id;
-  // A used-up product still has the page of its last record; one that never had a
-  // record has only its definition, a form for those who may change products.
-  const lastRecord = realItems[0] ?? items?.[0];
-  let viewDetails: (() => void) | undefined;
-  if (realItems.length > 1) viewDetails = openList;
-  else if (lastRecord) viewDetails = () => openRecord(lastRecord.id);
-  else if (templateId && canWrite && onOpenProduct)
-    viewDetails = () => onOpenProduct(templateId);
 
   // The template's name when the scan matched a product, else the server's message
   // param.
@@ -566,11 +587,13 @@ export default function StockActionSheet({
             </Button>
           )}
 
-          {viewDetails && (
-            <Button onClick={viewDetails} variant="link" className="w-full">
-              {t("stockActions.viewDetails")}
-            </Button>
-          )}
+          <ViewDetails
+            data={data}
+            records={realItems}
+            canWrite={canWrite}
+            onOpenProduct={onOpenProduct}
+            onClose={onClose}
+          />
         </div>
       </div>
     </Sheet>

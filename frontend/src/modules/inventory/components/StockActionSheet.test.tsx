@@ -18,7 +18,9 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 
-const packExpiry = format(addDays(new Date(), 300), "yyyy-MM-dd");
+const dayFromNow = (days: number) =>
+  format(addDays(new Date(), days), "yyyy-MM-dd");
+const packExpiry = dayFromNow(300);
 
 const mockData: LabelScanView = {
   status: "product_stock",
@@ -532,28 +534,29 @@ describe("StockActionSheet", () => {
       screen.getAllByText(/^Shelf /).map((place) => place.textContent);
 
     it("lists them by date, the undated last, an opened one first", () => {
+      const sooner = dayFromNow(30);
       show([
         row("undated"),
-        row("may", { expiry_date: "2027-05-06" }),
-        row("february", { expiry_date: "2027-02-03" }),
+        row("later", { expiry_date: dayFromNow(120) }),
+        row("sooner", { expiry_date: sooner }),
         row("opened", {
-          expiry_date: "2027-08-25",
-          opened_at: "2027-01-01T10:00:00Z",
+          expiry_date: dayFromNow(200),
+          opened_at: new Date().toISOString(),
         }),
       ]);
       expect(shelves()).toEqual([
         "Shelf opened",
-        "Shelf february",
-        "Shelf may",
+        "Shelf sooner",
+        "Shelf later",
         "Shelf undated",
       ]);
       expect(
-        screen.getByText(new RegExp(`: ${formatDate("2027-02-03")}$`)),
+        screen.getByText(new RegExp(`: ${formatDate(sooner)}$`)),
       ).toBeInTheDocument();
     });
 
     it("speaks of an open pack only when it takes from one", () => {
-      const opened = { opened_at: "2027-01-01T10:00:00Z" };
+      const opened = { opened_at: new Date().toISOString() };
       const { unmount } = show([row("sealed")]);
       expect(
         screen.getByRole("button", { name: "Remove 1 pcs." }),
