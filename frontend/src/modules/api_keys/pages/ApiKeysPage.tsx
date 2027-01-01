@@ -270,7 +270,9 @@ export default function ApiKeysPage() {
                         >
                           <td className="px-3 py-3 min-w-48 font-medium text-on">
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="min-w-0 break-words">
+                              {/* `break-words` leaves an unbroken name its
+                                  whole width as the column's minimum. */}
+                              <span className="min-w-0 [overflow-wrap:anywhere]">
                                 {key.name}
                               </span>
                               <ApiKeyBadges apiKey={key} />

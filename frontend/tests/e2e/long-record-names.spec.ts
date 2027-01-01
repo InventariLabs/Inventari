@@ -183,6 +183,30 @@ test.describe("long names stay inside their row", () => {
     await ctx?.dispose();
   });
 
+  test("1440px: a long API key name leaves the expiry and Revoke in view", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    const keyName = `E2E_${TAG}_${"label_printer_".repeat(5)}`.slice(0, 80);
+    const key = await api.createApiKey(token, { name: keyName });
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/settings/api-keys");
+
+      const row = page.getByRole("row").filter({ hasText: keyName });
+      await expect(row).toBeVisible({ timeout: 15000 });
+      const table = page.locator("div.overflow-x-auto").filter({ has: row });
+      const clip = await laidOut(table);
+      expect(clip.scroll).toBeLessThanOrEqual(clip.client);
+
+      const revoke = row.getByRole("button", { name: `Revoke ${keyName}` });
+      expectInside((await revoke.boundingBox())!, 1440);
+    } finally {
+      await api.deleteApiKey(token, key.id).catch(() => {});
+    }
+  });
+
   for (const width of [390, 360]) {
     test(`${width}px: an access request keeps its address and its decisions`, async ({
       page,
