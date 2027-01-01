@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -392,5 +392,96 @@ describe("SettingsEmailTab — the port", () => {
     expect(port).toHaveValue(25);
     await userEvent.click(save);
     await waitFor(() => expect(saved.settings?.smtp?.port).toBe(25));
+  });
+});
+
+describe("SettingsEmailTab — a refused sender address", () => {
+  beforeEach(() => {
+    vi.mocked(toast.error).mockClear();
+  });
+
+  const sender = async () => screen.findByLabelText("Sender Email");
+
+  it("marks the field when the save is refused, until it is edited", async () => {
+    const sentence =
+      "The email server settings are not valid: The address needs an @ sign";
+    mockSmtp({ host: "relay.internal", port: 587 });
+    server.use(
+      http.put("*/organizations", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "SMTP_CONFIG_INVALID",
+              message: sentence,
+              field: "from_email",
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    await renderExpanded();
+    await userEvent.type(await sender(), "shop");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Save Email Settings/ }),
+    );
+
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    expect(await sender()).toBeInvalid();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    await userEvent.type(await sender(), "@example.com");
+    expect(await sender()).toBeValid();
+  });
+
+  it("marks the field when the test is refused", async () => {
+    mockSmtp({ host: "relay.internal", port: 587 });
+    server.use(
+      http.post("*/organizations/my/test-email", () =>
+        HttpResponse.json(
+          {
+            detail: [
+              {
+                loc: ["body", "from_email"],
+                msg: "The address needs an @ sign",
+                type: "value_error",
+              },
+            ],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    await renderExpanded();
+    await userEvent.type(await sender(), "shop");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Send Test Email/ }),
+    );
+
+    expect(
+      await screen.findByText("The address needs an @ sign"),
+    ).toBeInTheDocument();
+    expect(await sender()).toBeInvalid();
+  });
+
+  it("says the settings were not saved when the server fails", async () => {
+    mockSmtp({ host: "relay.internal", port: 587 });
+    server.use(
+      http.put(
+        "*/organizations",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await renderExpanded();
+    await userEvent.type(await sender(), "shop@example.com");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Save Email Settings/ }),
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The mail server settings were not saved. Try again.",
+      ),
+    );
   });
 });

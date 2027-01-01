@@ -164,9 +164,31 @@ describe("PurchaseOrderFormModal — what a save sends", () => {
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={onSuccess} />);
     await user.type(screen.getByPlaceholderText("Product"), "Widget");
     await user.click(screen.getByRole("button", { name: "Create order" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The order was not created. Try again.",
+      ),
+    );
     expect(onSuccess).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says the changes were not saved when an edit fails", async () => {
+    mutations.update.mockRejectedValue(new Error("boom"));
+    const user = userEvent.setup();
+    render(
+      <PurchaseOrderFormModal
+        purchaseOrder={ORDER}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The changes to the order were not saved. Try again.",
+      ),
+    );
   });
 
   it("shows a refused price on the line it belongs to until it is edited", async () => {

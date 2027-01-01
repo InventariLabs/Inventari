@@ -189,7 +189,7 @@ export default function PurchaseOrderDetailPage() {
     if (!po) return;
     const blob = await runWithToast(
       () => downloadPdf({ poId: po.id, lang: i18n.language }),
-      { errorFallback: t("unknownError") },
+      { errorFallback: t("pdfFailed") },
     );
     if (blob) {
       downloadBlob(blob, `PO_${po.number.replace(/\//g, "-")}.pdf`);

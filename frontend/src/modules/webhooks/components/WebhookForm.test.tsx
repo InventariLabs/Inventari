@@ -386,6 +386,14 @@ describe("WebhookForm — warnings and failures", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Quota reached");
   });
 
+  it("says the webhook was not saved when the server fails", async () => {
+    renderForm(SAVED_ENDPOINT, vi.fn().mockRejectedValue(new Error("down")));
+    fireEvent.click(await screen.findByRole("button", { name: /save/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The webhook was not saved. Try again.",
+    );
+  });
+
   it("brings a refused address and its reason into view, and focuses it", async () => {
     const onSave = vi.fn().mockRejectedValue(
       new AxiosError(

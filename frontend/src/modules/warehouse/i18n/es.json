@@ -2413,6 +2413,7 @@
       "needsExpiry": "Falta la caducidad de: {{products}}. Introdúcela en «Lote y caducidad» de la línea.",
       "openPartner": "Abrir el socio",
       "saveFailed": "No se ha podido guardar el borrador.",
+      "countFailed": "No se ha guardado la cantidad ni se ha recibido nada. Inténtelo de nuevo.",
       "previewFailed": "No se ha podido determinar dónde van las líneas. El plan seguirá las reglas al recibir.",
       "startFailed": "No se pudo iniciar la recepción. Queda pendiente como borrador."
     },

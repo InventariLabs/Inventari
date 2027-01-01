@@ -39,7 +39,7 @@ export function useSaveRefusal() {
       badAddress
         ? { message: badAddress, field: "url" }
         : {
-            message: extractApiError(error, t("common:messages.error"), {
+            message: extractApiError(error, t("saveFailed"), {
               name: t("common:form.name"),
               secret: t("form.secret"),
             }),

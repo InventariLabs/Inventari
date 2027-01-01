@@ -267,6 +267,31 @@ describe("the invoice card of an order", () => {
     );
   });
 
+  it("says the number was not saved when the server fails, and keeps it", async () => {
+    server.use(
+      http.post(
+        "/api/v1/sales/invoice-records/:id/outcome",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = showOrder([record("WZ/2026/0001", "ready")]);
+    await user.click(
+      within(await row("WZ/2026/0001")).getByRole("button", {
+        name: "Enter invoice number",
+      }),
+    );
+    const sheet = screen.getByRole("dialog", { name: "Enter invoice number" });
+    await user.type(within(sheet).getByLabelText("Invoice number"), "FV/9");
+    await user.click(within(sheet).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The invoice number was not saved. Try again.",
+      ),
+    );
+    expect(within(sheet).getByLabelText("Invoice number")).toHaveValue("FV/9");
+  });
+
   it("reopens an invoiced record only after asking", async () => {
     let reopened = 0;
     server.use(

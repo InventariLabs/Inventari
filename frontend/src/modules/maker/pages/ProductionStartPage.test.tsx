@@ -30,6 +30,7 @@ const estimates = vi.hoisted(() => ({
   live: undefined as unknown,
   /** How one batch of the recipe is refused, when it is. */
   batchError: null as unknown,
+  batchRetry: vi.fn(),
 }));
 afterEach(() => {
   estimates.batch = undefined;
@@ -48,7 +49,7 @@ vi.mock("@/modules/maker/hooks/useEstimate", () => ({
       isFetching: false,
       isError: error !== null,
       error,
-      refetch: vi.fn(),
+      refetch: estimates.batchRetry,
     };
   },
   useRecipeYields: () => ({ data: undefined }),
@@ -59,7 +60,12 @@ const mocks = vi.hoisted(() => ({
   startMutate: vi.fn(),
   madeMutate: vi.fn(),
   addMutate: vi.fn(),
-  preview: { data: undefined as unknown, isFetching: false, error: null },
+  preview: {
+    data: undefined as unknown,
+    isFetching: false,
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
   previewRequests: [] as unknown[],
   offer: {} as Record<string, unknown>,
   places: [] as { id: string; name: string; path?: string }[],
@@ -424,6 +430,24 @@ describe("ProductionStartPage — the steps did not load", () => {
     expect(
       screen.queryByTestId("maker-step-ahead-finish"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionStartPage — what the run takes did not load", () => {
+  afterEach(() => {
+    mocks.preview.error = null;
+  });
+
+  it("does not start blind, and asks again", async () => {
+    mocks.preview.data = undefined;
+    mocks.preview.error = new Error("Network Error");
+    await openStart();
+    typeQuantity("1");
+    pickStorage("Warehouse");
+
+    expect(screen.getByTestId("maker-create-submit-button")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(mocks.preview.refetch).toHaveBeenCalled();
   });
 });
 
@@ -1581,13 +1605,22 @@ describe("ProductionStartPage — nothing to make it from", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("keeps the calculator offered when the batch fails for another reason", async () => {
-      // A dropped connection says nothing about the recipe.
+    it("says the recipe did not load, and asks again, for any other failure", async () => {
+      // A dropped connection says nothing about the recipe, and a question
+      // without its ingredients would start a run nobody can weigh out.
       mocks.preview.data = undefined;
       estimates.batchError = new Error("Network Error");
       await openStart();
 
-      expect(screen.getByTestId("maker-create-pricing-button")).toBeEnabled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Could not load the recipe",
+      );
+      expect(screen.queryByTestId("maker-start-card")).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId("missing-recipe-create-link"),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(estimates.batchRetry).toHaveBeenCalled();
     });
   });
 

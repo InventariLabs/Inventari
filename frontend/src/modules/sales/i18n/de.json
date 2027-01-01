@@ -340,6 +340,7 @@
     "json": "JSON herunterladen",
     "enterNumber": "Rechnungsnummer eintragen",
     "numberHint": "Für eine selbst ausgestellte Rechnung.",
+    "numberFailed": "Die Rechnungsnummer wurde nicht gespeichert. Versuchen Sie es erneut.",
     "reopen": "Wieder öffnen",
     "reopenTitle": "Diesen Datensatz wieder öffnen?",
     "reopenHint": "Die hier gespeicherte Rechnungsnummer wird gelöscht und der Datensatz ist wieder bereit. Ihre Automatisierung wird erneut benachrichtigt – stellen Sie sicher, dass daraus keine zweite Rechnung entsteht.",
@@ -623,7 +624,8 @@
     "text": "E-Mail oder Textnachricht",
     "read": "Nachricht lesen",
     "photo": "Liste fotografieren oder wählen",
-    "reading": "Bestellung wird gelesen…"
+    "reading": "Bestellung wird gelesen…",
+    "failed": "Die Bestellung konnte nicht gelesen werden. Nichts wurde gespeichert. Versuchen Sie es erneut oder fügen Sie die Positionen selbst hinzu."
   },
   "ai": {
     "textPurposeLabel": "Bestellungen aus Nachrichten",

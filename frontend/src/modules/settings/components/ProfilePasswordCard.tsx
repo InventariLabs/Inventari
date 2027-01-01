@@ -83,7 +83,9 @@ export default function ProfilePasswordCard({
       if (extractApiErrorField(error, "field") === "current_password") {
         setErrors({ current: t("settings.profile.password.currentWrong") });
       } else {
-        toast.error(extractApiError(error, t("messages.error")));
+        toast.error(
+          extractApiError(error, t("settings.profile.password.changeFailed")),
+        );
       }
       setIsSaving(false);
     }

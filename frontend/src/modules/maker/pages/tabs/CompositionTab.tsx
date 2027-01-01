@@ -59,7 +59,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
     // as it was. Without the catalogue every legacy line would open on a unit
     // that looks unset, so the editor does not open.
     if (!line.uom_id && unitsFailed) {
-      toast.error(t("common:messages.error"));
+      toast.error(t("newRecipe.unitsLoadFailed"));
       return;
     }
     // The numbers open as this reader writes them, not at the column's scale.

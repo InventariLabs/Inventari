@@ -94,7 +94,7 @@ export default function PurchaseOrdersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editFailed = useCallback(
     (error: unknown) => {
-      toast.error(extractApiError(error, t("unknownError")));
+      toast.error(extractApiError(error, t("openFailed")));
       setEditingId(null);
     },
     [t],
@@ -103,7 +103,7 @@ export default function PurchaseOrdersPage() {
   const [actionId, setActionId] = useState<string | null>(null);
   const actionFailed = useCallback(
     (error: unknown) => {
-      toast.error(extractApiError(error, t("unknownError")));
+      toast.error(extractApiError(error, t("openFailed")));
       setActionId(null);
       setActionType(null);
     },

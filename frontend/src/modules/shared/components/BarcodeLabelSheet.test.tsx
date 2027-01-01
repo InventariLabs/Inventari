@@ -1,7 +1,10 @@
 import userEvent from "@testing-library/user-event";
+import { render as renderBare } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { QueryWrapper } from "@/test/queryWrapper";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { useSettingsStore } from "@/store/settingsStore";
 import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
@@ -225,6 +228,60 @@ describe("BarcodeLabelSheet — product labels", () => {
 
     expect(detailsBox()).toBeEnabled();
     expect(detailsBox()).toBeChecked();
+  });
+});
+
+describe("BarcodeLabelSheet — products without a code", () => {
+  const sentence =
+    "Nothing to print: none of the chosen products has a code. Generate one on the product form";
+
+  beforeEach(() => {
+    server.use(
+      http.get("/api/v1/printing/agents", () => HttpResponse.json(onePage([]))),
+      http.post("/api/v1/printing/product-labels/png", () =>
+        HttpResponse.json(
+          { detail: { code: "PRODUCT_LABEL_NO_CODE", message: sentence } },
+          { status: 400 },
+        ),
+      ),
+    );
+  });
+
+  it("leads to the product, where the code is given, instead of another try", async () => {
+    const onClose = vi.fn();
+    const Address = () => <output>{useLocation().pathname}</output>;
+    // The router of `render` reads the stubbed `window.location`.
+    renderBare(
+      <QueryWrapper>
+        <MemoryRouter>
+          <BarcodeLabelSheet target={{ itemIds: ["i-1"] }} onClose={onClose} />
+          <Address />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(sentence);
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open the product" }),
+    );
+
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.getByText("/inventory/items/i-1")).toBeInTheDocument();
+  });
+
+  it("names no single product for several of them", async () => {
+    render(
+      <BarcodeLabelSheet
+        target={{ itemIds: ["i-1", "i-2"] }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

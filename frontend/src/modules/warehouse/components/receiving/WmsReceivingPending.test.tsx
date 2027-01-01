@@ -874,7 +874,7 @@ describe("WmsReceivingPending", () => {
     await user.click(receive);
 
     expect(await within(sheet).findByRole("alert")).toHaveTextContent(
-      "Failed to record the received quantity.",
+      "The count was not saved and nothing was received. Try again.",
     );
     expect(within(first).getByLabelText("Lot")).toHaveValue("A-1");
     expect(firstCount).toHaveValue(2);
@@ -910,7 +910,7 @@ describe("WmsReceivingPending", () => {
     await user.click(within(sheet).getByRole("button", { name: /Confirm/ }));
 
     expect(await within(sheet).findByRole("alert")).toHaveTextContent(
-      "Failed to record the received quantity.",
+      "The count was not saved and nothing was received. Try again.",
     );
     expect(within(sheet).getByTestId("short-receive-held")).toHaveValue(1);
 
@@ -955,7 +955,7 @@ describe("WmsReceivingPending", () => {
 
       const kept = screen.getByRole("dialog", { name });
       expect(within(kept).getByRole("alert")).toHaveTextContent(
-        "Failed to record the received quantity.",
+        "The count was not saved and nothing was received. Try again.",
       );
       for (const count of within(kept).getAllByRole("spinbutton")) {
         expect(count).toHaveValue(2);
@@ -978,7 +978,9 @@ describe("WmsReceivingPending", () => {
     );
 
     expect(
-      await screen.findByText("Failed to record the received quantity."),
+      await screen.findByText(
+        "The count was not saved and nothing was received. Try again.",
+      ),
     ).toBeInTheDocument();
     expect(state.confirm).not.toHaveBeenCalled();
     expect(screen.getByRole("region", { name: "Rice" })).toBeInTheDocument();

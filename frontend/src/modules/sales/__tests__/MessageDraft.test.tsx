@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -265,6 +266,30 @@ describe("an order drafted from a message", () => {
         }),
       ]),
     );
+  });
+
+  it("says the order could not be read, and keeps the message", async () => {
+    connectionsFor("sales.order_parse");
+    server.use(
+      http.post(
+        "/api/v1/sales/orders/draft/text",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new?from_message=1",
+    );
+    const message = await screen.findByLabelText("E-mail or text message");
+    await user.type(message, "two jams");
+    await user.click(screen.getByRole("button", { name: "Read the message" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The order could not be read. Nothing was saved. Try again, or add the lines yourself.",
+      ),
+    );
+    expect(message).toHaveValue("two jams");
   });
 
   it("sends a photographed list to be read", async () => {

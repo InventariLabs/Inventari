@@ -348,6 +348,7 @@
     "json": "Pobierz JSON",
     "enterNumber": "Wpisz numer faktury",
     "numberHint": "Dla faktury wystawionej samodzielnie.",
+    "numberFailed": "Numer faktury nie został zapisany. Spróbuj ponownie.",
     "reopen": "Otwórz ponownie",
     "reopenTitle": "Otworzyć ten zapis ponownie?",
     "reopenHint": "Zapisany numer faktury zostanie usunięty, a zapis znów będzie gotowy. Automatyzacja dostanie o nim nową wiadomość, więc upewnij się, że nie powstanie druga faktura.",
@@ -631,7 +632,8 @@
     "text": "E-mail lub SMS",
     "read": "Odczytaj wiadomość",
     "photo": "Sfotografuj lub wybierz listę",
-    "reading": "Odczytuję zamówienie…"
+    "reading": "Odczytuję zamówienie…",
+    "failed": "Nie udało się odczytać zamówienia. Nic nie zostało zapisane. Spróbuj ponownie albo dodaj pozycje samodzielnie."
   },
   "ai": {
     "textPurposeLabel": "Zamówienia z wiadomości",

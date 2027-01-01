@@ -2413,6 +2413,7 @@
       "needsExpiry": "Falta a validade de: {{products}}. Preencha em «Lote e validade» na linha.",
       "openPartner": "Abrir o parceiro",
       "saveFailed": "Não foi possível salvar o rascunho.",
+      "countFailed": "A quantidade não foi salva e nada foi recebido. Tente novamente.",
       "previewFailed": "Não foi possível calcular para onde as linhas vão. O plano seguirá as regras quando você lançar.",
       "startFailed": "Não foi possível iniciar o recebimento. O recebimento fica aguardando como rascunho."
     },
