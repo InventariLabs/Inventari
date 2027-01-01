@@ -2756,16 +2756,14 @@ def _create_documents_demo(
 
     by_code = {p.code: p for p in partners}
     now = datetime.now(UTC)
-    year = now.year
 
-    highest_seq: dict[str, int] = {}
+    highest_seq: dict[tuple[str, int], int] = {}
 
-    def _seq_offset(doc_type) -> int:
-        if doc_type.value not in highest_seq:
-            highest_seq[doc_type.value] = highest_document_seq(
-                db, org_id, doc_type.value, year
-            )
-        return highest_seq[doc_type.value]
+    def _seq_offset(doc_type, year) -> int:
+        series = (doc_type.value, year)
+        if series not in highest_seq:
+            highest_seq[series] = highest_document_seq(db, org_id, *series)
+        return highest_seq[series]
 
     def transfer_source(qty, target):
         """A seeded food record holding ``qty``, off the target shelf, or None.
@@ -2799,11 +2797,12 @@ def _create_documents_demo(
         target=None,
     ):
         created = _written_at(now - timedelta(days=days_ago), seq)
+        year = created.year
         doc = Document(
             id=uuid.uuid4(),
             organization_id=org_id,
             type=doc_type.value,
-            number=f'{doc_type.value}/{year}/{_seq_offset(doc_type) + seq:03d}',
+            number=f'{doc_type.value}/{year}/{_seq_offset(doc_type, year) + seq:03d}',
             status=status.value,
             partner_id=partner.id if partner else None,
             partner_snapshot={'name': partner.name, 'code': partner.code}
@@ -3225,9 +3224,11 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
 
     Documents and the purchase order's receipt are numbered by two separate
     steps, so a receipt dated weeks earlier can come second; number them again
-    by the day each was written. This must run before any seeded document is
-    executed: the organization journal is append-only, so a posted number cannot
-    be rewritten. Returns how many numbers changed.
+    by the day each was written. The year in a number is the year of the
+    document's own date, which for a demo seeded in January can be the year
+    before. This must run before any seeded document is executed: the
+    organization journal is append-only, so a posted number cannot be rewritten.
+    Returns how many numbers changed.
     """
     ids = _seeded_document_ids(db, org_id)
     if not ids:
@@ -3240,17 +3241,16 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
         doc.number = f'PARKED-{doc.id}'
     db.flush()
 
-    by_series: dict[str, list[Document]] = {}
+    by_series: dict[tuple[str, int], list[Document]] = {}
     for doc in docs:
-        series = was[doc.id].rpartition('/')[0]
+        series = (doc.type, doc.scheduled_date.year)
         by_series.setdefault(series, []).append(doc)
 
     changed = 0
-    for series, members in by_series.items():
-        doc_type, _, year = series.partition('/')
-        next_seq = highest_document_seq(db, org_id, doc_type, int(year)) + 1
+    for (doc_type, year), members in by_series.items():
+        next_seq = highest_document_seq(db, org_id, doc_type, year) + 1
         for doc in sorted(members, key=lambda d: (d.created_at, was[d.id])):
-            doc.number = f'{series}/{next_seq:03d}'
+            doc.number = f'{doc_type}/{year}/{next_seq:03d}'
             changed += doc.number != was[doc.id]
             next_seq += 1
     # A document already executed wrote its old number into the record's history,
@@ -3343,18 +3343,19 @@ def _create_purchase_orders_demo(db, org_id, created_by, equip_templates, locati
     equip_price = {t[0]: t[5] for t in EQUIPMENT_TEMPLATES}
     standard_tax = _org_tax_rates(db, org_id)[0]
     now = datetime.now(UTC)
-    year = now.year
-    offset = highest_po_seq(db, org_id, year)
 
-    def add_order(seq, status, days_ago, supplier, lines_spec):
+    def add_order(status, days_ago, supplier, lines_spec):
         created = now - timedelta(days=days_ago)
+        # An order is numbered in the year it is scheduled for, as the service does.
+        scheduled = (created + timedelta(days=7)).date()
+        seq = highest_po_seq(db, org_id, scheduled.year) + 1
         po = PurchaseOrder(
             id=uuid.uuid4(),
             organization_id=org_id,
-            number=f'PO/{year}/{offset + seq:03d}',
+            number=f'PO/{scheduled.year}/{seq:03d}',
             status=status,
             partner_id=supplier.id,
-            scheduled_date=(created + timedelta(days=7)).date(),
+            scheduled_date=scheduled,
             notes=marker,
             currency=currency,
             created_by=created_by,
@@ -3379,18 +3380,17 @@ def _create_purchase_orders_demo(db, org_id, created_by, equip_templates, locati
                 )
             )
         db.add(po)
+        db.flush()
         return po
 
-    add_order(1, 'DRAFT', 3, suppliers[0], [(products[0], 4, 0)])
+    add_order('DRAFT', 3, suppliers[0], [(products[0], 4, 0)])
     add_order(
-        2,
         'CONFIRMED',
         10,
         suppliers[0],
         [(products[0], 6, 0), (products[1], 2, 0)],
     )
     part_delivered = add_order(
-        3,
         'CONFIRMED',
         20,
         suppliers[min(1, len(suppliers) - 1)],
@@ -3413,9 +3413,9 @@ def _receive_the_part_delivered_line(db, org_id, created_by, po, equip_leaves) -
     seeded documents.
     """
     line = po.lines[0]
-    year = po.created_at.year
-    seq = highest_document_seq(db, org_id, DocumentType.IN.value, year) + 1
     received_at = _written_at(po.created_at + timedelta(days=3))
+    year = received_at.year
+    seq = highest_document_seq(db, org_id, DocumentType.IN.value, year) + 1
     supplier = db.get(Partner, po.partner_id)
     receipt = Document(
         id=uuid.uuid4(),
@@ -4443,7 +4443,6 @@ def _record_sales_dispatch(
     *,
     stock_items,
     currency,
-    year,
     tax_rate,
 ):
     """A completed WZ with the order's shipped lines, for the report to count."""
@@ -4457,6 +4456,7 @@ def _record_sales_dispatch(
     if not shipped_lines:
         return None, []
     first_item = stock_items[shipped_lines[0][0].product_template_id]
+    year = shipped_on.year
     next_seq = highest_document_seq(db, org_id, 'OUT', year) + 1
     created_at = datetime.combine(shipped_on, time(12, 0), tzinfo=UTC)
     document = Document(
@@ -4645,7 +4645,6 @@ def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
     units = {product.id: db.get(Uom, product.uom_id).symbol for product in products}
     tax_rate = _org_tax_rates(db, org_id)[0]
     tax_factor = (tax_rate or Decimal('0')) / Decimal('100')
-    year = today.year
     created = 0
 
     def order(
@@ -4662,6 +4661,8 @@ def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
         last_shipped_on=None,
     ):
         nonlocal created
+        # An order that has shipped was written by then, not today.
+        year = (last_shipped_on or today).year
         row = SalesOrder(
             id=uuid.uuid4(),
             organization_id=org_id,
@@ -4772,7 +4773,6 @@ def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
         today - timedelta(days=3),
         stock_items=stock_items,
         currency=currency,
-        year=year,
         tax_rate=tax_rate,
     )
     done_doc, done_lines = _record_sales_dispatch(
@@ -4784,7 +4784,6 @@ def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
         today - timedelta(days=40),
         stock_items=stock_items,
         currency=currency,
-        year=year,
         tax_rate=tax_rate,
     )
     _number_the_seeded_documents_by_date(db, org_id)
@@ -4813,7 +4812,7 @@ def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
             units=units,
             currency=currency,
             state='invoiced',
-            invoice_number=f'FV/{year}/118',
+            invoice_number=f'FV/{done_doc.scheduled_date.year}/118',
         )
     waiting = order(
         '003',
