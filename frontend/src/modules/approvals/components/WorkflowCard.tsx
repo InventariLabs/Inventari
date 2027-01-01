@@ -63,7 +63,7 @@ export function WorkflowCard({
             off the irreversible one. */
             <div
               data-testid={`workflow-actions-${wf.id}`}
-              className="flex shrink-0 items-center gap-1 self-end sm:self-auto"
+              className="flex flex-wrap items-center justify-end gap-1 self-end sm:shrink-0 sm:self-auto"
             >
               <Button
                 variant="ghost"
@@ -89,19 +89,22 @@ export function WorkflowCard({
                   ? t("workflows.deactivate")
                   : t("workflows.activate")}
               </Button>
-              <span
-                aria-hidden="true"
-                className="w-px h-5 shrink-0 bg-border mx-1"
-              />
-              <Button
-                variant="ghostDanger"
-                size="sm"
-                leftIcon={<Trash2 size={14} />}
-                onClick={() => onDelete(wf)}
-                aria-label={t("workflows.deleteNamed", { name: wf.name })}
-              >
-                {t("common:actions.delete")}
-              </Button>
+              {/* One unit, so a wrapped row never leaves the divider behind. */}
+              <div className="flex items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="w-px h-5 shrink-0 bg-border mx-1"
+                />
+                <Button
+                  variant="ghostDanger"
+                  size="sm"
+                  leftIcon={<Trash2 size={14} />}
+                  onClick={() => onDelete(wf)}
+                  aria-label={t("workflows.deleteNamed", { name: wf.name })}
+                >
+                  {t("common:actions.delete")}
+                </Button>
+              </div>
             </div>
           )}
         </div>

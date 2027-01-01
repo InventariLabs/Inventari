@@ -176,7 +176,13 @@ function Box({
         ending ? "border-transparent bg-surface-inset" : "border-border",
       )}
     >
-      <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+      <p
+        className={cn(
+          "text-[10px] font-medium uppercase tracking-widest",
+          // Muted text on the inset tint is below AA.
+          ending ? "text-on-secondary" : "text-on-muted",
+        )}
+      >
         {heading}
       </p>
       <p className="mt-1 text-sm font-semibold text-on">{who}</p>
