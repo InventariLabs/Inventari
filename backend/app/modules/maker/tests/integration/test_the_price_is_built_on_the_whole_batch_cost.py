@@ -356,9 +356,9 @@ def test_a_run_from_ingredients_suggests_a_price_on_its_unrounded_cost(
     priced_body = priced.json()
     assert Decimal(priced_body['total_cost']) == Decimal(preview_body['total_cost'])
     # The line 9.006 rounds to 9.01 and the fixed 12.00 gives 21.01; over two
-    # kilograms that is 10.505, shown in grosze as 10.51.
+    # kilograms that is 10.505.
     assert Decimal(preview_body['unit_cost']) == Decimal('10.505000')
-    assert Decimal(priced_body['unit_cost']) == Decimal('10.51')
+    assert Decimal(priced_body['unit_cost']) == Decimal('10.505')
     assert Decimal(priced_body['unit_sale_price']) == Decimal('15.01')
 
 

@@ -405,6 +405,63 @@ describe("PricingCalculator", () => {
     expect(bodies[0]).not.toHaveProperty("from_ingredients");
   });
 
+  it("says what one unit of the product costs and sells for, and keeps no result for another quantity", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "30",
+          is_default: true,
+        }),
+      ),
+      http.post("/api/v1/maker/pricing/compute", async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          template_id: "t-1",
+          produced_qty: "1",
+          total_cost: "7.95",
+          ingredients_cost: "7.95",
+          fixed_cost: "0.00",
+          labour_cost: "0.00",
+          unit_cost: "7.9500",
+          target_margin_pct: "30",
+          unit_sale_price: "11.36",
+          ingredient_count: 3,
+          unrated_ingredient_count: 0,
+          recipe_state: "has_lines",
+          recipe_id: "recipe-1",
+        });
+      }),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="1"
+        unit="kg"
+      />,
+    );
+
+    fireEvent.click(await screen.findByTestId("maker-pricing-preview-button"));
+    expect(await screen.findByText(/7[.,]95 per kg$/)).toBeInTheDocument();
+    expect(screen.getByText(/11[.,]36 per kg$/)).toBeInTheDocument();
+
+    // Above the old total a new quantity would read as its cost.
+    fireEvent.change(screen.getByLabelText("Produced quantity"), {
+      target: { value: "12000" },
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("Suggested sale price")).toBeNull(),
+    );
+
+    fireEvent.click(screen.getByTestId("maker-pricing-preview-button"));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].produced_qty).toBe("12000");
+  });
+
   it("applies the stored margin once, so typing 30 is not undone", async () => {
     server.use(
       http.get("/api/v1/maker/pricing/margin/t-1", () =>

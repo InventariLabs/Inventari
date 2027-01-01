@@ -533,7 +533,85 @@ class TestPricingEndpoint:
         )
         assert preview.status_code == 200, preview.text
         assert Decimal(body['total_cost']) == Decimal(preview.json()['total_cost'])
-        assert Decimal(body['unit_cost']) == Decimal('30.24')
+        assert Decimal(body['unit_cost']) == Decimal('30.2389')
+
+    def test_another_quantity_scales_the_ingredients_put_in(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+        mk_output_loc: StorageLocation,
+    ) -> None:
+        """Twenty times the output costs twenty times the run, and as much a kilogram."""
+        kg = db_session.scalars(select(Uom).where(Uom.symbol == 'kg')).first()
+        assert kg is not None
+        output = _make_template(db_session, mk_org, name='Plum butter', uom_id=kg.id)
+        plums = _make_template(db_session, mk_org, name='Plums', uom_id=kg.id)
+        recipe = _ensure_recipe(db_session, mk_org, template_id=output.id)
+        db_session.add_all(
+            [
+                BoMLine(
+                    organization_id=mk_org.id,
+                    recipe_id=recipe.id,
+                    parent_template_id=output.id,
+                    child_template_id=plums.id,
+                    qty_per_batch=Decimal('2.5'),
+                    uom_id=kg.id,
+                    unit='kg',
+                ),
+                MakerRecipeCostLine(
+                    organization_id=mk_org.id,
+                    recipe_id=recipe.id,
+                    kind='PACKAGING',
+                    label='Jar',
+                    amount=Decimal('0.95'),
+                ),
+            ]
+        )
+        db_session.commit()
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=plums.id,
+            qty='100',
+            unit_cost='2.8',
+        )
+
+        def priced(qty: str) -> dict[str, Decimal]:
+            response = client.post(
+                self.URL_COMPUTE,
+                headers=mk_auth_headers,
+                json={
+                    'template_id': str(output.id),
+                    'produced_qty': qty,
+                    'target_margin_pct': '30',
+                    'recipe_id': str(recipe.id),
+                    'output_location_id': str(mk_output_loc.id),
+                    'from_ingredients': {
+                        'method': 'WEIGHT',
+                        'ingredients': [{'template_id': str(plums.id), 'qty': '2.5'}],
+                    },
+                },
+            )
+            assert response.status_code == 200, response.text
+            return {
+                key: Decimal(response.json()[key])
+                for key in ('total_cost', 'fixed_cost', 'unit_cost', 'unit_sale_price')
+            }
+
+        assert priced('1') == {
+            'total_cost': Decimal('7.95'),
+            'fixed_cost': Decimal('0.95'),
+            'unit_cost': Decimal('7.95'),
+            'unit_sale_price': Decimal('11.36'),
+        }
+        assert priced('20') == {
+            'total_cost': Decimal('159.00'),
+            'fixed_cost': Decimal('19.00'),
+            'unit_cost': Decimal('7.95'),
+            'unit_sale_price': Decimal('11.36'),
+        }
 
     def test_margin_at_100_rejected_as_400(
         self,
