@@ -9,7 +9,11 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.db_utils import acquire_advisory_lock, in_ids
 from app.core.logging import get_logger
-from app.core.module_ownership import general_places, general_rows
+from app.core.module_ownership import (
+    general_places,
+    general_rows,
+    unclaimed_by_a_module,
+)
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.stock_quants_from_records import stock_quants_from_records
@@ -226,8 +230,6 @@ async def products_by_location_async(
         .distinct()
     )
     if claimed_tags:
-        from app.core.module_ownership import unclaimed_by_a_module
-
         stmt = stmt.where(unclaimed_by_a_module(claimed_tags))
     found: dict[UUID, set[ProductRow]] = {}
     for location_id, product, unit_kind in (await db.execute(stmt)).all():
