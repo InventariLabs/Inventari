@@ -5,40 +5,14 @@ import { itemsApi } from "@/lib/api/items";
 import { extractApiError } from "@/lib/errors";
 import type { Item, LabelScanView } from "@/types";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
+import { firstToUse, withScannedFree } from "../lib/scannedStock";
+import { formatDate, formatDateTime } from "@/utils/helpers";
 import { useStockExit } from "./useStockExit";
-
-type StockRecord = NonNullable<LabelScanView["stock_summary"]>["items"][number];
-
-/** The earlier moment, with an empty one after every moment that exists. */
-function byTimeThenEmpty(
-  a: string | null | undefined,
-  b: string | null | undefined,
-): number {
-  if (!a || !b) return a ? -1 : b ? 1 : 0;
-  return new Date(a).getTime() - new Date(b).getTime();
-}
-
-/**
- * The record a draw takes from first, as in the core draw: an opened pack, then the
- * earliest date, then the oldest record. Records at quantity 0 take no part (the sheet
- * hides them), and the id breaks ties so the pick never depends on the server's order.
- */
-function firstToLeave(items: StockRecord[]): StockRecord | undefined {
-  return items
-    .filter((item) => item.quantity > 0)
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at)) ||
-        byTimeThenEmpty(a.expiry_date, b.expiry_date) ||
-        byTimeThenEmpty(a.created_at, b.created_at) ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    )[0];
-}
 
 /**
  * Taking stock off a scanned label, with the amount-and-reason dialog of the list and
  * product page. The per-location "−" names its record; the button under the list names
- * none and picks by the draw order above.
+ * none and takes from the first record of the sheet with something free.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,
@@ -47,18 +21,20 @@ export function useScanStockConsume(
   consumeFrom: (itemId?: string) => Promise<void>;
   consumeDialog: ReactNode;
 } {
-  const { t } = useTranslation("scan");
+  const { t } = useTranslation(["scan", "labels", "items"]);
   const stockExit = useStockExit();
   const [askingItem, setAskingItem] = useState<Item | null>(null);
 
   const consumeFrom = useCallback(
     async (itemId?: string) => {
       const items = scanned?.stock_summary?.items ?? [];
-      const chosenId = itemId ?? firstToLeave(items)?.id;
+      const chosenId = itemId ?? firstToUse(items)?.id;
       if (!chosenId) return;
 
       try {
-        setAskingItem(await itemsApi.getById(chosenId));
+        setAskingItem(
+          withScannedFree(await itemsApi.getById(chosenId), scanned),
+        );
       } catch (error: unknown) {
         // Let the server's own refusal through; the generic sentence reads as a
         // breakage.
@@ -68,9 +44,29 @@ export function useScanStockConsume(
     [scanned, t],
   );
 
+  const record = scanned?.stock_summary?.items.find(
+    (it) => it.id === askingItem?.id,
+  );
   const consumeDialog = askingItem ? (
     <ConsumeDialog
       open
+      takenFrom={
+        record && {
+          place: record.location_path || record.location,
+          details: [
+            record.lot &&
+              t("labels:stockActions.lotLabel", { lot: record.lot }),
+            record.expiry_date &&
+              t("labels:stockActions.scannedExpiry", {
+                date: formatDate(record.expiry_date),
+              }),
+            record.opened_at &&
+              `${t("items:history.actions.OPENED")} ${formatDateTime(record.opened_at)}`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      }
       item={askingItem}
       onConfirm={async (...answer) => {
         // The dialog's reason picks the endpoint, as on the product list.

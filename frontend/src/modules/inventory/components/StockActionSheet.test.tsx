@@ -177,7 +177,7 @@ describe("StockActionSheet", () => {
   });
 
   it("gives one action the main weight and keeps success out of the row", () => {
-    // "Remove 1 pcs. (opened first)" (primary, rgb(4,120,87)) and "Add to shopping list"
+    // "Remove 1 pcs." (primary, rgb(4,120,87)) and "Add to shopping list"
     // (success, rgb(6,95,70)) stood one above the other: two actions of
     // entirely different consequence in two nearly identical greens, which
     // reads as a rendering artefact rather than as a distinction.
@@ -295,7 +295,7 @@ describe("StockActionSheet", () => {
       screen.getByText("0.5 kg reserved, 2 kg available"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Remove 1 kg (opened first)" }),
+      screen.getByRole("button", { name: "Remove 1 kg" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Remove 1 kg from Pantry$/ }),
@@ -343,7 +343,7 @@ describe("StockActionSheet", () => {
       );
       expect(
         screen.getByRole("button", {
-          name: "Zdejmij 1 szt. (najpierw otwarte opakowanie)",
+          name: "Zdejmij 1 szt.",
         }),
       ).toBeInTheDocument();
       expect(screen.getByText("2 szt.")).toBeInTheDocument();
@@ -379,9 +379,7 @@ describe("StockActionSheet", () => {
       { wrapper: createWrapper() },
     );
 
-    expect(
-      screen.getByRole("button", { name: "Remove (opened first)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Remove from Pantry" }),
     ).toBeInTheDocument();
@@ -491,6 +489,123 @@ describe("StockActionSheet", () => {
         expect(button).toHaveClass("h-touch", "w-touch");
         expect(button).not.toHaveClass("h-8");
       }
+    });
+  });
+
+  describe("with several records of one product", () => {
+    type Rows = NonNullable<LabelScanView["stock_summary"]>["items"];
+    const row = (id: string, over: Partial<Rows[number]> = {}) => ({
+      id,
+      location: `Shelf ${id}`,
+      expiry_date: null,
+      quantity: 2,
+      reserved_quantity: 0,
+      available_quantity: 2,
+      ...over,
+    });
+    const show = (
+      items: Rows,
+      props: Partial<React.ComponentProps<typeof StockActionSheet>> = {},
+    ) =>
+      render(
+        <StockActionSheet
+          data={{
+            ...mockData,
+            stock_summary: {
+              total_quantity: 1,
+              unit: "pcs",
+              template: { id: "template-1", name: "Gouda" },
+              items,
+            } as LabelScanView["stock_summary"],
+          }}
+          onClose={vi.fn()}
+          onConsume={vi.fn()}
+          onAddOne={vi.fn()}
+          onAdd={vi.fn()}
+          onOpenRecord={vi.fn()}
+          onOpenProduct={vi.fn()}
+          {...props}
+        />,
+        { wrapper: createWrapper() },
+      );
+    const shelves = () =>
+      screen.getAllByText(/^Shelf /).map((place) => place.textContent);
+
+    it("lists them by date, the undated last, an opened one first", () => {
+      show([
+        row("undated"),
+        row("may", { expiry_date: "2027-05-06" }),
+        row("february", { expiry_date: "2027-02-03" }),
+        row("opened", {
+          expiry_date: "2027-08-25",
+          opened_at: "2027-01-01T10:00:00Z",
+        }),
+      ]);
+      expect(shelves()).toEqual([
+        "Shelf opened",
+        "Shelf february",
+        "Shelf may",
+        "Shelf undated",
+      ]);
+      expect(
+        screen.getByText(new RegExp(`: ${formatDate("2027-02-03")}$`)),
+      ).toBeInTheDocument();
+    });
+
+    it("speaks of an open pack only when it takes from one", () => {
+      const opened = { opened_at: "2027-01-01T10:00:00Z" };
+      const { unmount } = show([row("sealed")]);
+      expect(
+        screen.getByRole("button", { name: "Remove 1 pcs." }),
+      ).toBeInTheDocument();
+      unmount();
+
+      const held = show([
+        row("held", {
+          ...opened,
+          reserved_quantity: 2,
+          available_quantity: 0,
+        }),
+        row("sealed"),
+      ]);
+      expect(
+        screen.getByRole("button", { name: "Remove 1 pcs." }),
+      ).toBeInTheDocument();
+      held.unmount();
+
+      show([row("open", opened)]);
+      expect(
+        screen.getByRole("button", { name: /^Remove 1 pcs\. \(/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("offers no removal of what is all reserved", () => {
+      show([row("held", { reserved_quantity: 2, available_quantity: 0 })]);
+      expect(
+        screen.getByRole("button", { name: /^Remove 1 pcs\. from/ }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: /^Remove 1 pcs\.($| \()/ }),
+      ).toBeNull();
+    });
+
+    it("opens the product itself when it has no record", () => {
+      const onOpenProduct = vi.fn();
+      show([], { onOpenProduct });
+      fireEvent.click(screen.getByText("View all details"));
+      expect(onOpenProduct).toHaveBeenCalledWith("template-1");
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("opens the last record of a used-up product", () => {
+      show([row("used", { quantity: 0, available_quantity: 0 })]);
+      fireEvent.click(screen.getByText("View all details"));
+      expect(navigate).toHaveBeenCalledWith("/inventory/items/used");
+    });
+
+    it("offers no form of a product with no record to a reader", () => {
+      show([], { canWrite: false });
+      expect(screen.queryByText("View all details")).toBeNull();
     });
   });
 });

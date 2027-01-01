@@ -517,6 +517,7 @@
     "notesLabel": "Note",
     "notesPlaceholder": "De quoi s'agissait-il ?",
     "aboveAvailable": "Il n’y a que {{max}} en rayon.",
+    "aboveFree": "Seulement {{max}} de libre, le reste est réservé.",
     "confirmNoAmount": "Retirer",
     "notHeld": "{{amount}} n’est pas un multiple de {{step}}, la plus petite quantité comptée pour ce stock."
   },

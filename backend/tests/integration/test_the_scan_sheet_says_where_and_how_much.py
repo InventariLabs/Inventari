@@ -127,6 +127,37 @@ class TestTheScanSheetRows:
         assert row['reserved_quantity'] == 4.0
         assert row['available_quantity'] == 6.0
 
+    async def test_the_free_part_of_a_fraction_is_exact(
+        self, real_async_db_session: AsyncSession, async_test_user
+    ) -> None:
+        """1.2 less a hold of 0.9 is 0.3, which a dialog must let leave whole."""
+        db = real_async_db_session
+        org_id = async_test_user.organization_id
+        barcode = f'76{uuid.uuid4().int % 10**11:011d}'
+        template = ProductTemplate(organization_id=org_id, name='Ser', barcode=barcode)
+        db.add(template)
+        await db.flush()
+        shelf = await _location(db, org_id, async_test_user.id, 'Fridge')
+        item = Item(
+            organization_id=org_id,
+            storage_location_id=shelf.id,
+            name='Ser',
+            quantity=Decimal('1.2'),
+            template_id=template.id,
+        )
+        db.add(item)
+        await db.run_sync(anchor_pending_records)
+        await db.flush()
+        await hold_async(db, _Grain(item), Decimal('0.9'))
+        await db.commit()
+
+        result = await BarcodeScanProvider().handle(barcode, async_test_user, db)
+
+        assert result is not None and result.stock_summary is not None
+        [row] = result.stock_summary['items']
+        assert row['reserved_quantity'] == 0.9
+        assert row['available_quantity'] == 0.3
+
     async def test_a_record_with_no_batch_or_hold_says_so_plainly(
         self, real_async_db_session: AsyncSession, async_test_user
     ) -> None:

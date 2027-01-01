@@ -14,6 +14,7 @@ import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 import { settle } from "@/test/time";
 import { http, HttpResponse } from "msw";
+import { formatDate } from "@/utils/helpers";
 
 const navigateMock = vi.fn();
 
@@ -673,7 +674,7 @@ describe("ScanPage", () => {
   });
 
   /**
-   * The sheet's primary button says "Remove 1 kg (opened first)" and
+   * The sheet's primary button says "Remove 1 kg" and
    * takes one unit from the record that leaves first, never the whole of it.
    * The per-location "−" beside it takes one.
    */
@@ -718,7 +719,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened first)",
+      name: "Remove 1 kg",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -843,7 +844,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened first)",
+      name: "Remove 1 kg",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -903,7 +904,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened first)",
+      name: "Remove 1 kg",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -925,6 +926,63 @@ describe("ScanPage", () => {
    * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
    * the quantity went up.
    */
+  it("names the record it takes from and offers only its free part", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "590",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 4,
+        unit: "pcs",
+        items: [
+          {
+            id: "held",
+            expiry_date: "2027-02-03",
+            location: "Door",
+            quantity: 2,
+            reserved_quantity: 2,
+            available_quantity: 0,
+          },
+          {
+            id: "partly-free",
+            expiry_date: "2027-04-27",
+            location: "Fridge B",
+            location_path: "Cold Storage › Fridge B",
+            lot: "LOT-7",
+            quantity: 2,
+            reserved_quantity: 1,
+            available_quantity: 1,
+          },
+        ],
+      },
+    } as Awaited<ReturnType<typeof labelsApi.scan>>);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=590"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove 1 pcs." }),
+    );
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(itemsApi.getById).toHaveBeenCalledWith("partly-free");
+    expect(
+      within(dialog).getByText("Cold Storage › Fridge B"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        `Batch LOT-7 · expiry date ${formatDate("2027-04-27")}`,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/\(1\s+available\)/)).toBeInTheDocument();
+  });
+
   it("shows the reserved and available figures the server returns after adding one", async () => {
     const sheet = (quantity: number, available: number) => ({
       status: "product_stock" as const,

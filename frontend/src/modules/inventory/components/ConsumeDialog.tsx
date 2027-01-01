@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MapPin } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
@@ -22,6 +23,8 @@ import { asksForRemoveAmount, type SaidAmount } from "../lib/removeAmount";
 interface ConsumeDialogProps {
   open: boolean;
   item: Item | null;
+  /** Which record the amount leaves, where the screen behind lists several. */
+  takenFrom?: { place: string; details: string };
   /**
    * A returned promise keeps the dialog open until it settles, keeping quantity and
    * reason on failure (see ConfirmDialog).
@@ -39,9 +42,14 @@ interface ConsumeDialogProps {
   onCancel: () => void;
 }
 
+/** What may leave: stock a document holds is not offered, where the record states it. */
+const freeQuantity = (item: Item | null) =>
+  Number(item?.available_quantity ?? item?.quantity);
+
 export function ConsumeDialog({
   open,
   item,
+  takenFrom,
   onConfirm,
   onCancel,
 }: ConsumeDialogProps) {
@@ -51,7 +59,7 @@ export function ConsumeDialog({
   // record would open on an error); grams and millilitres open empty, as one is not an
   // amount anybody takes.
   const [quantity, setQuantity] = useState<number | "">(() => {
-    const available = Number(item?.quantity);
+    const available = freeQuantity(item);
     if (available > 0 && available < 1) return available;
     return asksForRemoveAmount(item) ? "" : 1;
   });
@@ -71,8 +79,9 @@ export function ConsumeDialog({
   const needsNote = reason === "OTHER";
   const canConfirm = !needsNote || notes.trim() !== "";
 
-  const available = Number(item.quantity);
-  const maxQuantity = Math.max(unit.fromRecord(available), precision.min);
+  const available = freeQuantity(item);
+  const maxQuantity =
+    available > 0 ? Math.max(unit.fromRecord(available), precision.min) : 0;
   // Send what was typed, never clamped: an impossible value is said aloud and the
   // button disabled.
   const requested = typeof quantity === "number" ? quantity : NaN;
@@ -89,9 +98,11 @@ export function ConsumeDialog({
     quantityStepMessage(leaving, recordPrecision, t) !== "";
   let rangeError = "";
   if (aboveAvailable) {
-    rangeError = t("items:consumeDialog.aboveAvailable", {
-      max: amount(maxQuantity),
-    });
+    const max = amount(maxQuantity);
+    rangeError =
+      available < Number(item.quantity)
+        ? t("items:consumeDialog.aboveFree", { max })
+        : t("items:consumeDialog.aboveAvailable", { max });
   } else if (notHeld) {
     rangeError = t("items:consumeDialog.notHeld", {
       amount: amount(requested),
@@ -127,7 +138,7 @@ export function ConsumeDialog({
         name: item.name,
         // The wire sends exact text ("6.600") that i18next would print as is, so format
         // it and resolve the unit word.
-        quantity: formatQuantityValue(item.quantity, item.uom?.rounding),
+        quantity: formatQuantityValue(available, item.uom?.rounding),
         uom: unitLabel(t, item.uom?.symbol),
       })}
       confirmLabel={
@@ -146,6 +157,21 @@ export function ConsumeDialog({
       onCancel={onCancel}
     >
       <div className="space-y-3">
+        {takenFrom && (
+          <div className="flex items-start gap-1.5 text-sm text-on">
+            <MapPin
+              size={14}
+              className="mt-1 shrink-0 text-on-muted"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 break-words">
+              <p className="font-medium">{takenFrom.place}</p>
+              {takenFrom.details && (
+                <p className="text-on-secondary">{takenFrom.details}</p>
+              )}
+            </div>
+          </div>
+        )}
         <div className="flex items-start gap-2">
           <QuantityInput
             wrapperClassName="flex-1"

@@ -362,9 +362,8 @@ class BarcodeScanProvider:
         return {
             'paths': await location_paths_async(db, org_id, list(locations.values())),
             'lots': lot_names,
-            'reserved': {
-                record_id: float(part)
-                for record_id, part in reserved_per_record(
+            'reserved': dict(
+                reserved_per_record(
                     items,
                     {
                         (
@@ -377,13 +376,13 @@ class BarcodeScanProvider:
                     },
                     lambda _item: strategy,
                     await lot_dates_async(db, org_id, items),
-                ).items()
-            },
+                )
+            ),
         }
 
     @staticmethod
     def _stock_row(item: Item, places: dict[str, Any]) -> dict[str, Any]:
-        reserved = places['reserved'].get(item.id, 0.0)
+        reserved = places['reserved'].get(item.id, Decimal('0'))
         return {
             'id': str(item.id),
             'location_id': str(item.storage_location_id),
@@ -403,8 +402,8 @@ class BarcodeScanProvider:
             'location_code': item.storage_location.short_code,
             'lot': places['lots'].get(item.lot_id),
             'quantity': float(item.quantity),
-            'reserved_quantity': reserved,
-            'available_quantity': float(item.quantity) - reserved,
+            'reserved_quantity': float(reserved),
+            'available_quantity': float(item.quantity - reserved),
         }
 
     async def handle(
