@@ -69,7 +69,7 @@ describe("ChoiceGroup outcome", () => {
     const line = screen.getByText("The office gets: Receipt");
     const options = screen.getByRole("radiogroup");
     expect(options.nextElementSibling).toBe(line);
-    expect(line).toHaveClass("mt-4", `${LOW}mt-0`);
+    expect(line).toHaveClass("pt-2.5", `${LOW}pt-0`);
     expect(line.parentElement).toHaveClass(`${LOW}flex`);
     expect(options).toHaveClass(`${LOW}order-1`, `${LOW}w-full`);
   });
@@ -82,6 +82,6 @@ describe("ChoiceGroup outcome", () => {
 
     rerender(group({ outcome: "The office gets: Receipt", help: "Why" }));
     expect(options().className).not.toContain(LOW);
-    expect(screen.getByText("The office gets: Receipt")).toHaveClass("mt-4");
+    expect(screen.getByText("The office gets: Receipt")).toHaveClass("pt-2.5");
   });
 });

@@ -183,8 +183,8 @@ export function ChoiceGroup({
       {outcome && (
         <p
           className={cn(
-            "mt-4 text-xs text-on-muted",
-            sharesRow && "sm:[@media(max-height:500px)]:mt-0",
+            "pt-2.5 text-xs text-on-muted",
+            sharesRow && "sm:[@media(max-height:500px)]:pt-0",
           )}
         >
           {outcome}
