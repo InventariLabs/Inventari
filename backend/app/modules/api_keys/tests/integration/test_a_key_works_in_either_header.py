@@ -23,7 +23,11 @@ from app.models.user import User
 from app.modules.api_keys.api_key_service import create_api_key_async
 from app.modules.api_keys.models import ApiKey
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 @pytest.fixture
