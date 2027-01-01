@@ -147,14 +147,12 @@ function IssueForm({
           options={purposeOptions(t)}
           value={purpose}
           onChange={(id) => workspace.setDocType(PURPOSE_TYPE[id as Purpose])}
-          layout={phone ? "grid2" : "grid"}
-          required
-        />
-        <p className="text-xs text-on-muted">
-          {t("issue.documentNote", {
+          layout="grid"
+          outcome={t("issue.documentNote", {
             type: t(`types.${workspace.docType}`),
           })}
-        </p>
+          required
+        />
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           {purpose === "customer" && draft.partnersEnabled && (
             <CustomerField draft={draft} />

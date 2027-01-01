@@ -83,6 +83,7 @@ function HeaderHost({ children }: { children: React.ReactNode }) {
   const [data, setData] = React.useState<PageHeaderData>({});
   return (
     <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+      <a href={data.backTo}>{data.backLabel}</a>
       {children}
     </PageHeaderContext.Provider>
   );
@@ -162,6 +163,10 @@ describe("the hand-out page and the way out of it", () => {
     const user = renderPickup();
     await screen.findByText("Projektor 4K");
     expect(dirty()).toBeNull();
+    // The level above is the booking, by the name of who borrows.
+    expect(
+      screen.getByRole("link", { name: "Jan Wiśniewski" }),
+    ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}`);
 
     await user.type(screen.getByLabelText("Scan"), "PRJ-1{Enter}");
     await screen.findByText("To hand out · 1 of 1");

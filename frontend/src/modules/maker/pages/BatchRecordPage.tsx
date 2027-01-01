@@ -38,9 +38,10 @@ export default function BatchRecordPage() {
     setHeader({
       title: t("record.title"),
       subtitle: madeAndWhen || undefined,
-      backTo: orderId ? `/maker/production/${orderId}` : "/maker/production",
+      backTo: `/maker/production/${orderId}`,
+      backLabel: record?.number ?? undefined,
     });
-  }, [madeAndWhen, orderId, t, setHeader]);
+  }, [madeAndWhen, orderId, record?.number, t, setHeader]);
 
   if (error && isNotFoundError(error) && !record) {
     return (

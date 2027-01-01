@@ -88,10 +88,16 @@ const CATEGORY_LABEL_KEY: Record<ModuleCategory, string> = {
   other: "appStore.categoryOther",
 };
 
+/** A one-module workspace sets the launcher aside: its root is home. */
+const homeOf = (focusModule: string | null) =>
+  focusModule ? "/" : "/launcher";
+
 /** Module marketplace page at /apps, admin-only. */
 export default function AppStore() {
   const { t, i18n } = useTranslation(["common", "modules"]);
-  const { isModuleEnabled, refreshModules, hiddenModules } = useModules();
+  const { isModuleEnabled, refreshModules, hiddenModules, focusModule } =
+    useModules();
+  const homePath = homeOf(focusModule);
   const {
     data: allAvailableModules = [],
     isLoading,
@@ -399,7 +405,7 @@ export default function AppStore() {
   if (isError) {
     return (
       <PageContainer wide className="space-y-4 md:space-y-6">
-        <PageHeader title={t("appStore.title")} backTo="/" />
+        <PageHeader title={t("appStore.title")} backTo={homePath} />
         <QueryFailure error={error} onRetry={() => refetch()} />
       </PageContainer>
     );
@@ -407,8 +413,6 @@ export default function AppStore() {
 
   return (
     <PageContainer wide className="space-y-4 md:space-y-6">
-      {/* The shared header's back arrow pops history before falling back to
-          `backTo`, and is hidden on a phone, where the shell bar has one. */}
       <PageHeader
         title={t("appStore.title")}
         subtitle={t("appStore.subtitle", {
@@ -416,7 +420,7 @@ export default function AppStore() {
           active: availableModules.filter((m) => isModuleEnabled(m.name))
             .length,
         })}
-        backTo="/"
+        backTo={homePath}
       />
 
       <div className="flex flex-col lg:flex-row gap-4 md:gap-6">

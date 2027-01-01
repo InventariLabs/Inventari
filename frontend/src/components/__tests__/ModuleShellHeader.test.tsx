@@ -25,7 +25,8 @@ vi.mock("@/lib/moduleRegistry", async () => {
       // No focus module in these tests — the shell stays with the module
       // whose route tree it is.
       getShellModule: () => null,
-      getNavOverrides: () => ({}),
+      getNavOverrides: () => [],
+      subscribe: () => () => {},
     },
   };
 });

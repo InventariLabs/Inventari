@@ -25,6 +25,7 @@ import { FocusBackgroundFeatures } from "@/components/shell/FocusBackgroundFeatu
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ScrollRow } from "@/components/ui/ScrollRow";
+import { useLevelName } from "@/hooks/useLevelName";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import {
   PageHeaderContext,
@@ -39,6 +40,18 @@ interface ModuleShellProps {
  * none at all on a page that draws it itself. */
 function shellTitle(header: PageHeaderData, section: string) {
   return header.untitled ? "" : header.title || section;
+}
+
+/** Under a finger the link to the level above takes the header's inset, as the
+ * menu's own margin already parts them. A phone held sideways is 390px high:
+ * there the header also moves 8px up into that margin, from `md:` up where the
+ * menu is drawn. It takes `-mt-4` to do so, as the link's own -8px collapses
+ * with it. */
+function headerInset(header: PageHeaderData, underMenu: boolean) {
+  const link = header.parent ?? header.backTo;
+  return underMenu && link
+    ? "sm:touch:pt-0 md:touch:[@media(max-height:500px)]:-mt-4"
+    : undefined;
 }
 
 interface ModuleMenuProps {
@@ -109,11 +122,12 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const tDyn = makeTDynamic(t);
   const location = useLocation();
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
+  const backLabel = useLevelName(headerData.backTo, headerData.backLabel);
   const { enabledModules, focusModule } = useModules();
   const canSee = useRoleCheck();
   const user = useAuthStore((s) => s.user);
   // A form holding unsaved work asks before the module tabs throw it away.
-  // The back arrow is guarded inside PageHeader.
+  // The link to the level above is guarded inside PageHeader.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
 
   // As in AppShell: the route's own module, except a core section the focus
@@ -255,11 +269,15 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
         }
         backTo={headerData.backTo}
+        backLabel={backLabel}
         parent={headerData.parent}
         statusBadge={headerData.statusBadge}
         steps={headerData.steps}
         // No side padding below `md`: AppShell already pads the page.
-        className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
+        className={cn(
+          "md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full",
+          headerInset(headerData, showNavBar),
+        )}
       />
 
       <div

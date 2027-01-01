@@ -314,9 +314,14 @@ describe("StockLotPage — the decision", () => {
   it("leads back to the batch list, the way its not-found page does", () => {
     renderWithHeader();
     const calls = setHeader.mock.calls;
-    const last = calls[calls.length - 1]?.[0] as { backTo?: string };
+    const last = calls[calls.length - 1]?.[0] as {
+      backTo?: string;
+      backLabel?: string;
+    };
 
     expect(last.backTo).toBe("/inventory/lots");
+    // No menu lists that screen, so the page names it.
+    expect(last.backLabel).toBe("Batches");
   });
 
   it("carries the status actions the list row has", async () => {
@@ -395,6 +400,7 @@ describe("StockLotPage — a failed request", () => {
       expect(setHeader).toHaveBeenCalledWith({
         title: "Batch",
         backTo: "/inventory/lots",
+        backLabel: "Batches",
       });
     } finally {
       lot = full;

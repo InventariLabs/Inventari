@@ -291,6 +291,9 @@ under each release's tag:
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
+- On a computer, a page inside a module names the level above over its title
+  (**‹ Partners**), and the link goes to that level, in place of the arrow
+  beside the title. In a module of your own the name comes from the menu.
 - On a phone a notification stands at the bottom, above the buttons of the
   screen, the focused field and the keyboard, instead of over the title. While a
   dialog is open it stands at the top; over the full-screen camera, below the

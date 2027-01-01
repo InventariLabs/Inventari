@@ -6,8 +6,9 @@ import * as poHooks from "../hooks/usePurchaseOrders";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { PurchaseOrder } from "@/modules/purchase_orders/types/purchase-orders";
 
+const setHeader = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useModulePageHeader", () => ({
-  useModulePageHeader: () => ({ setHeader: vi.fn() }),
+  useModulePageHeader: () => ({ setHeader }),
 }));
 
 vi.mock("../hooks/usePurchaseOrders", () => ({
@@ -78,6 +79,19 @@ function withOrder(status?: PurchaseOrder["status"]) {
   } as unknown as ReturnType<typeof poHooks.useLinkedReceipts>);
   vi.mocked(poHooks.usePendingQuantities).mockReturnValue({});
 }
+
+describe("LinkedReceiptsPage — the level above", () => {
+  it("is the order, by its number", () => {
+    withOrder();
+    renderPage();
+    expect(setHeader).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        backTo: "/purchase-orders/po-1",
+        backLabel: "PO/2026/002",
+      }),
+    );
+  });
+});
 
 /**
  * The line's progress was the wire string verbatim — "0.000 / 2.000" with

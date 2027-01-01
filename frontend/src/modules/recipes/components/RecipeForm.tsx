@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 import { resolveLang } from "@/i18n/languages";
 import { Button } from "@/components/ui/Button";
@@ -613,16 +613,48 @@ function useIngredientNameLookup(
   };
 }
 
-/** A phone's header bar names the page; from `md` the page speaks for itself. */
-function useEditorHeader(title: string, inReview: boolean, isPhone: boolean) {
+/**
+ * A phone's header bar names the page; from `md` the page speaks for itself, and
+ * the header links to the level above: the saved recipe, or the list.
+ */
+function useEditorHeader(
+  title: string,
+  initial: Partial<Recipe> | undefined,
+  isPhone: boolean,
+  closeReview: (() => void) | null,
+) {
+  const { t } = useTranslation("recipes");
   const { setHeader } = useModulePageHeader();
   useDocumentTitle(title);
+  const latestClose = useRef(closeReview);
   useEffect(() => {
-    // A review stands on the list's address, whose title is not its own.
-    if (!isPhone && !inReview) return;
-    setHeader(isPhone ? { title } : { untitled: true });
+    latestClose.current = closeReview;
+  });
+  const inReview = closeReview !== null;
+  const savedId = initial?.id;
+  const savedName = initial?.name;
+  useEffect(() => {
+    if (isPhone) {
+      setHeader({ title });
+    } else if (inReview) {
+      // A review stands on the list's own address, so going there closes it.
+      setHeader({
+        untitled: true,
+        parent: {
+          label: t("navigation.recipes"),
+          to: "/recipes",
+          onSelect: () => latestClose.current?.(),
+        },
+      });
+    } else {
+      setHeader({
+        untitled: true,
+        backTo: savedId ? `/recipes/${savedId}` : "/recipes",
+        backLabel: savedName,
+      });
+    }
     return () => setHeader({});
-  }, [isPhone, inReview, title, setHeader]);
+  }, [isPhone, inReview, savedId, savedName, title, t, setHeader]);
 }
 
 /** The name and description over the recipe, with the way out and Save beside
@@ -659,19 +691,6 @@ function Heading({
           <CardTitle as="h1" className="sr-only">
             {words.title}
           </CardTitle>
-        )}
-        {!isPhone && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={onLeave}
-            aria-label={t("common:actions.back")}
-            title={t("common:actions.back")}
-            className="shrink-0"
-          >
-            <ArrowLeft size={16} />
-          </Button>
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <Input
@@ -732,7 +751,7 @@ export default function RecipeForm({
   const recipeId = initial?.id ?? null;
   const isNew = !recipeId;
   const words = pageWords(t, !!review, isNew, isPhone, isLoading);
-  useEditorHeader(words.title, !!review, isPhone);
+  useEditorHeader(words.title, initial, isPhone, review ? onCancel : null);
 
   const fields = useRecipeFields(initial);
   const { servings, baseServings, prepTime, tags, isFavorite } = fields;

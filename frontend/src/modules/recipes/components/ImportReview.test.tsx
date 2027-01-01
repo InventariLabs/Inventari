@@ -362,16 +362,24 @@ describe("ImportReview — the page's photo and address", () => {
 });
 
 describe("ImportReview — the heading it stands under", () => {
-  it("takes the list's title off a wide screen", () => {
+  it("takes the list's title off a wide screen, and links back to the list", () => {
+    const onBack = vi.fn();
     render(
       <ImportReview
         preview={preview()}
         onSave={vi.fn()}
-        onBack={vi.fn()}
+        onBack={onBack}
         isSaving={false}
       />,
     );
-    expect(setHeader).toHaveBeenCalledWith({ untitled: true });
+    const header = setHeader.mock.lastCall?.[0];
+    expect(header).toMatchObject({
+      untitled: true,
+      parent: { label: "Recipes", to: "/recipes" },
+    });
+    // The list's address is this one, so the way there is to close the review.
+    header.parent.onSelect();
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,7 +1,15 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, it, expect, vi } from "vitest";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
+import { useShellBack } from "@/hooks/useShellBack";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { PageHeader } from "./PageHeader";
 
@@ -69,15 +77,6 @@ describe("PageHeader steps", () => {
 
 function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
-}
-
-function renderBack(entries: string[], index: number, backTo = "/orders") {
-  return render(
-    <MemoryRouter initialEntries={entries} initialIndex={index}>
-      <PageHeader title="Order 42" backTo={backTo} />
-      <Where />
-    </MemoryRouter>,
-  );
 }
 
 /**
@@ -171,72 +170,201 @@ describe("PageHeader parent", () => {
   });
 });
 
-describe("PageHeader back arrow", () => {
+describe("PageHeader link to the level above", () => {
+  const TO_ORDERS = /^Back:\s*Orders$/;
+  beforeEach(() => sessionStorage.clear());
   afterEach(() => act(() => useFormGuardStore.getState().setDirtyForm(null)));
 
-  it("steps back through history when the reader came from another screen", async () => {
-    renderBack(["/stock", "/orders/42"], 1);
+  /** The app's shell, which keeps track of the entry before this one. */
+  function Shell() {
+    useShellBack("/orders", "/");
+    const { pathname, search } = useLocation();
+    const navigate = useNavigate();
+    return (
+      <>
+        <output data-testid="where">{pathname + search}</output>
+        <button type="button" onClick={() => navigate(-1)}>
+          Browser back
+        </button>
+        <button type="button" onClick={() => navigate(1)}>
+          Browser forward
+        </button>
+        {pathname === "/orders/42" ? (
+          <PageHeader title="Order 42" backTo="/orders" backLabel="Orders" />
+        ) : (
+          <Link to="/orders/42">Open the order</Link>
+        )}
+      </>
+    );
+  }
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-
-    // History wins over `backTo`, so the arrow behaves like the browser button.
-    expect(screen.getByTestId("where")).toHaveTextContent("/stock");
-  });
-
-  it("falls back to the parent screen on a deep link with no history", async () => {
-    renderBack(["/orders/42"], 0);
-
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-
-    expect(screen.getByTestId("where")).toHaveTextContent(/^\/orders$/);
-  });
-
-  it("goes to the parent screen when a redirect replaced the only entry", async () => {
-    // A replace hands the first entry a fresh key, but the browser still
-    // counts one entry, so there is nothing to pop.
-    window.history.replaceState({ idx: 0 }, "");
+  const renderShell = (entries: string[]) =>
     render(
-      <MemoryRouter
-        initialEntries={[{ pathname: "/orders/42", key: "after-redirect" }]}
-      >
-        <PageHeader title="Order 42" backTo="/orders" />
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <Shell />
+      </MemoryRouter>,
+    );
+  const press = (role: "link" | "button", name: string | RegExp) =>
+    userEvent.click(screen.getByRole(role, { name }));
+  const where = () => screen.getByTestId("where");
+
+  it("pops to the level when it is the entry before, so its filters stay", async () => {
+    renderShell(["/start", "/orders?status=open"]);
+    await press("link", "Open the order");
+    await press("link", TO_ORDERS);
+    expect(where()).toHaveTextContent("/orders?status=open");
+    await press("button", "Browser back");
+    expect(where()).toHaveTextContent("/start");
+  });
+
+  it("goes to the level it names, not to the screen the reader came from", async () => {
+    renderShell(["/stock"]);
+    await press("link", "Open the order");
+    await press("link", TO_ORDERS);
+    expect(where()).toHaveTextContent(/^\/orders$/);
+    // The order's page made room for the list, so it is not behind it.
+    await press("button", "Browser back");
+    expect(where()).toHaveTextContent("/stock");
+  });
+
+  it("knows the entry before after the browser's own back and forward", async () => {
+    renderShell(["/start", "/orders?status=open"]);
+    await press("link", "Open the order");
+    await press("button", "Browser back");
+    await press("button", "Browser forward");
+    await press("link", TO_ORDERS);
+    expect(where()).toHaveTextContent("/orders?status=open");
+    await press("button", "Browser back");
+    expect(where()).toHaveTextContent("/start");
+  });
+
+  it("goes to the level when the entry before is unknown", async () => {
+    render(
+      <MemoryRouter initialEntries={["/stock", "/orders/42"]} initialIndex={1}>
+        <PageHeader title="Order 42" backTo="/orders" backLabel="Orders" />
         <Where />
       </MemoryRouter>,
     );
+    await press("link", TO_ORDERS);
+    expect(where()).toHaveTextContent(/^\/orders$/);
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  it("goes to the level from a direct link, with nothing before it", async () => {
+    renderShell(["/orders/42"]);
+    await press("link", TO_ORDERS);
+    expect(where()).toHaveTextContent(/^\/orders$/);
+  });
 
-    expect(screen.getByTestId("where")).toHaveTextContent(/^\/orders$/);
-    window.history.replaceState(null, "");
+  it("says Back alone where the level has no name", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader title="Order 42" backTo="/orders" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      "/orders",
+    );
+  });
+
+  it("stands over the title, and nothing pushes the title off the page's edge", () => {
+    renderShell(["/orders/42"]);
+    const link = screen.getByRole("link", { name: TO_ORDERS });
+    const heading = screen.getByRole("heading");
+    expect(
+      link.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    const row = heading.closest("[data-page-header]")!;
+    expect(row.textContent).toBe("Order 42");
+    expect(row.querySelector("svg")).toBeNull();
+  });
+
+  // jsdom lays nothing out, so the classes that carry the sizes are pinned.
+  it("is 28px high, pressed on 44px under a finger, and left out on a phone", () => {
+    renderShell(["/orders/42"]);
+    expect(screen.getByRole("link", { name: TO_ORDERS })).toHaveClass(
+      "sm:min-h-7",
+      "touch:min-h-touch",
+      "sm:touch:-my-2",
+      "sm:touch:py-2",
+      "sm:touch:max-w-80",
+      "max-sm:hidden",
+    );
+  });
+
+  it("takes the subtitle's line on a low screen, unless a phone keeps it", () => {
+    const LOW = "[@media(max-height:500px)]:hidden";
+    const header = (backTo?: string, subtitleOnPhone = false) => (
+      <MemoryRouter>
+        <PageHeader
+          title="Order 42"
+          subtitle="Due on Friday"
+          subtitleOnPhone={subtitleOnPhone}
+          backTo={backTo}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(header("/orders"));
+    const subtitle = () => screen.getByText("Due on Friday");
+    expect(subtitle()).toHaveClass(LOW);
+
+    rerender(header("/orders", true));
+    expect(subtitle()).not.toHaveClass(LOW);
+    // With no way back there is no link to make room for.
+    rerender(header());
+    expect(subtitle()).not.toHaveClass(LOW);
+  });
+
+  it("wraps a long name inside the page", () => {
+    const long = "A".repeat(200);
+    render(
+      <MemoryRouter>
+        <PageHeader title="Lines" backTo="/orders/42" backLabel={long} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link")).toHaveClass("max-w-full");
+    expect(screen.getByText(long)).toHaveClass("min-w-0", "break-words");
+  });
+
+  it("leaves a click that opens a new tab to the browser", async () => {
+    renderShell(["/orders/42"]);
+    act(() => useFormGuardStore.getState().setDirtyForm("The order form"));
+    const click = createEvent.click(
+      screen.getByRole("link", { name: TO_ORDERS }),
+      { ctrlKey: true },
+    );
+    fireEvent(screen.getByRole("link", { name: TO_ORDERS }), click);
+    expect(click.defaultPrevented).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(where()).toHaveTextContent("/orders/42");
   });
 
   it("asks before leaving a form with unsaved work, and stays put on Cancel", async () => {
-    renderBack(["/orders/42"], 0);
+    renderShell(["/orders/42"]);
     act(() => useFormGuardStore.getState().setDirtyForm("The order form"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await press("link", TO_ORDERS);
 
-    expect(screen.getByTestId("where")).toHaveTextContent("/orders/42");
+    expect(where()).toHaveTextContent("/orders/42");
     await userEvent.click(
       await screen.findByRole("button", { name: "Cancel" }),
     );
-    expect(screen.getByTestId("where")).toHaveTextContent("/orders/42");
+    expect(where()).toHaveTextContent("/orders/42");
   });
 
   it("leaves once the reader confirms the unsaved work may go", async () => {
-    renderBack(["/orders/42"], 0);
+    renderShell(["/orders/42"]);
     act(() => useFormGuardStore.getState().setDirtyForm("The order form"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await press("link", TO_ORDERS);
     await userEvent.click(
       await screen.findByRole("button", { name: "Leave anyway" }),
     );
 
     // The navigation lands a tick after the click resolves, in the confirm
     // promise's continuation; reading the path immediately races the router.
-    await waitFor(() =>
-      expect(screen.getByTestId("where")).toHaveTextContent(/^\/orders$/),
-    );
+    await waitFor(() => expect(where()).toHaveTextContent(/^\/orders$/));
   });
 });
 

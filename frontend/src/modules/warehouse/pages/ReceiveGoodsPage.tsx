@@ -446,6 +446,7 @@ export default function ReceiveGoodsPage() {
             quantity={totalQuantity(totals)}
             shortCount={short.count}
             fromOrder={order.chosen !== null}
+            untouched={!holdsWork}
             problemText={checks.problems.loose}
             postLabel={postLabel(t, source)}
             postError={checks.postError}

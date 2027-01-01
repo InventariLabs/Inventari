@@ -1,23 +1,27 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/stock_takes/module";
 import "@/modules/equipment/module";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Package } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
 
-import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import {
+  useModulePageHeader,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { signInWith } from "@/test/auth";
 
 import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
 
+const enabled = vi.hoisted(() => ({ modules: ["warehouse"] }));
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
-    enabledModules: ["warehouse"],
+    enabledModules: enabled.modules,
     hiddenModules: [],
     focusModule: null,
     focusStatus: "ready",
@@ -337,5 +341,152 @@ describe("ModuleShell — a tab names screens outside its own path", () => {
     } finally {
       reader.isAdmin = true;
     }
+  });
+});
+
+describe("ModuleShell — the link to the level above", () => {
+  const item = (path: string, labelKey: string) => ({
+    path,
+    icon: Package,
+    labelKey,
+  });
+  moduleRegistry.register({
+    name: "level-menu-test",
+    routes: [],
+    moduleNav: {
+      basePath: "/level-menu-test",
+      items: [
+        item("/level-menu-test", "todayTab"),
+        item("/level-menu-test/orders", "ordersTab"),
+      ],
+    },
+  });
+  moduleRegistry.register({
+    name: "level-single-test",
+    routes: [],
+    launcher: { displayName: "moduleName", icon: Package },
+    moduleNav: {
+      basePath: "/level-single-test",
+      items: [item("/level-single-test", "listTab")],
+    },
+  });
+  moduleRegistry.register({
+    name: "level-renaming-test",
+    routes: [],
+    navOverrides: [
+      { targetPath: "/level-menu-test/orders", labelKey: "renamedTab" },
+    ],
+  });
+
+  function RecordPage({ header }: { header: PageHeaderData }) {
+    const { setHeader } = useModulePageHeader();
+    useEffect(
+      () => setHeader({ title: "The record", ...header }),
+      [header, setHeader],
+    );
+    return null;
+  }
+
+  const open = (header: PageHeaderData, modules: string[]) => {
+    enabled.modules = modules;
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/level-menu-test/orders/42"]}>
+          <Routes>
+            <Route element={<ModuleShell moduleName="level-menu-test" />}>
+              <Route path="*" element={<RecordPage header={header} />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+  const link = (name: string | RegExp) => screen.getByRole("link", { name });
+
+  afterEach(() => {
+    enabled.modules = ["warehouse"];
+  });
+
+  it("takes the name a page gives its own level", () => {
+    const onSelect = vi.fn();
+    open(
+      { parent: { label: "Order 42", to: "/level-menu-test/42", onSelect } },
+      ["level-menu-test"],
+    );
+    act(() => link(/^Back:\s*Order 42$/).click());
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("names it by the menu item of the address", () => {
+    open({ backTo: "/level-menu-test/orders?status=open" }, [
+      "level-menu-test",
+    ]);
+    expect(link(/^Back:\s*ordersTab$/)).toHaveAttribute(
+      "href",
+      "/level-menu-test/orders?status=open",
+    );
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("names it as the menu does where another module renames the item", () => {
+    open({ backTo: "/level-menu-test/orders" }, [
+      "level-menu-test",
+      "level-renaming-test",
+    ]);
+    expect(link(/^Back:\s*renamedTab$/)).toBeInTheDocument();
+  });
+
+  it("names a module of one screen by the module", () => {
+    open({ backTo: "/level-single-test" }, [
+      "level-menu-test",
+      "level-single-test",
+    ]);
+    expect(link(/^Back:\s*moduleName$/)).toBeInTheDocument();
+  });
+
+  it("prefers the name a page gives the address", () => {
+    open({ backTo: "/level-menu-test/42", backLabel: "Order 42" }, [
+      "level-menu-test",
+    ]);
+    expect(link(/^Back:\s*Order 42$/)).toBeInTheDocument();
+  });
+
+  it("says Back where no menu has the address", () => {
+    open({ backTo: "/level-menu-test/42" }, ["level-menu-test"]);
+    expect(link("Back")).toHaveAttribute("href", "/level-menu-test/42");
+  });
+
+  // jsdom lays nothing out, so the class that carries the inset is pinned.
+  it("gives the header's inset under a menu up to the link, and keeps it without one", () => {
+    const low = "md:touch:[@media(max-height:500px)]:-mt-4";
+    const inset = () =>
+      document.querySelector("[data-page-header]")!.parentElement!;
+    const { unmount } = open({ backTo: "/level-menu-test/orders" }, [
+      "level-menu-test",
+    ]);
+    expect(inset()).toHaveClass("sm:touch:pt-0", low);
+    unmount();
+    open({ title: "Orders" }, ["level-menu-test"]);
+    expect(inset()).not.toHaveClass("sm:touch:pt-0");
+    expect(inset()).not.toHaveClass(low);
+  });
+
+  it("learns the name of a module whose code arrives later", () => {
+    open({ backTo: "/level-late-test" }, [
+      "level-menu-test",
+      "level-late-test",
+    ]);
+    expect(link("Back")).toBeInTheDocument();
+    act(() =>
+      moduleRegistry.register({
+        name: "level-late-test",
+        routes: [],
+        moduleNav: {
+          basePath: "/level-late-test",
+          items: [item("/level-late-test", "lateTab")],
+        },
+      }),
+    );
+    expect(link(/^Back:\s*lateTab$/)).toBeInTheDocument();
   });
 });

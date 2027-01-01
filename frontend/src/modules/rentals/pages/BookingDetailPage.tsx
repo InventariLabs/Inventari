@@ -51,7 +51,7 @@ export default function BookingDetailPage() {
   const found = Boolean(booking.data);
   useEffect(() => {
     // A booking on screen writes the header itself, with its actions.
-    if (!found) setHeader({ title: t("detail.title"), backTo: "/rentals" });
+    if (!found) setHeader({ title: t("detail.title"), backTo: BOOKINGS });
   }, [setHeader, t, found]);
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;

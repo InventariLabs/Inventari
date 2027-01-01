@@ -221,8 +221,8 @@ describe("useShellBack", () => {
     // reads the entry before from the tab's storage and does not pop to the
     // order as if it were the start.
     sessionStorage.setItem(
-      "inventari.shell-entry-before",
-      JSON.stringify({ key: "receipt", path: "/purchase-orders/7" }),
+      "inventari.shell-entries-before",
+      JSON.stringify([["receipt", "/purchase-orders/7"]]),
     );
     renderApp(
       [
@@ -243,8 +243,11 @@ describe("useShellBack", () => {
     link("order");
     link("receive");
     const saved = JSON.parse(
-      sessionStorage.getItem("inventari.shell-entry-before") ?? "null",
+      sessionStorage.getItem("inventari.shell-entries-before") ?? "[]",
     );
-    expect(saved.path).toBe("/purchase-orders/7");
+    expect(saved.map(([, path]: [string, string]) => path)).toEqual([
+      "/purchase-orders",
+      "/purchase-orders/7",
+    ]);
   });
 });

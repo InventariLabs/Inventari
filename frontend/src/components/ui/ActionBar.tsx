@@ -10,6 +10,9 @@ import { useActionBarClaim } from "@/store/actionBarStore";
 /** Below `md`, where the bar is the bottom of the screen. */
 export const PHONE_QUERY = "(max-width: 767px)";
 
+/** Too low for a bar and a page's first choice at once: a phone held sideways. */
+export const SHORT_QUERY = "(max-height: 500px)";
+
 export interface ActionBarButton {
   /** Names a button that changes places in a phone's bar, so that it stays
    *  the same element and can be given the focus back. */
@@ -126,6 +129,9 @@ interface ActionBarProps extends BarContent {
   /** Off while the bar would cover what the reader has to do first: a phone
    *  then finds the buttons at the end of the page. */
   pinnedOnPhone?: boolean;
+  /** Nothing is entered yet: a short screen then has the buttons at the end of
+   *  the page, at any width, and nothing lies over what is chosen first. */
+  nothingEntered?: boolean;
   /** From `md` up the buttons stand at the end of their form instead of
    *  floating over the page. */
   inline?: boolean;
@@ -143,12 +149,17 @@ export function ActionBar({
   label,
   pinnedOnPhone = true,
   inline = false,
+  nothingEntered = false,
   className,
 }: ActionBarProps) {
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const pinned = useActionBarClaim("page", isPhone && pinnedOnPhone);
+  const atPageEnd = useMediaQuery(SHORT_QUERY) && nothingEntered;
+  const pinned = useActionBarClaim(
+    "page",
+    isPhone && pinnedOnPhone && !atPageEnd,
+  );
   const card = useRef<HTMLDivElement>(null);
-  const floats = !isPhone && !inline;
+  const floats = !isPhone && !inline && !atPageEnd;
   // The shell's scroll padding reads the card's height plus the gap, so a focused
   // field is not hidden under it.
   usePublishedHeight(card, "--sticky-action-clearance", 8, floats);
@@ -192,6 +203,7 @@ export function ActionBar({
         "flex flex-wrap items-center gap-3 p-4 shadow-lg",
         floats && "sticky bottom-2 z-[var(--z-sticky)]",
         className,
+        atPageEnd && "static",
       )}
     >
       {children}

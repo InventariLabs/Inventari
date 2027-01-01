@@ -103,6 +103,7 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   return (
     <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
       {data.actions ? <div>{data.actions}</div> : null}
+      <output aria-label="Level above">{data.backTo}</output>
       {children}
     </PageHeaderContext.Provider>
   );
@@ -135,8 +136,8 @@ async function confirmIn(dialogButton: string) {
   );
 }
 
-describe("AssetDetailPage — recently visited", () => {
-  it("stores the serial number, which tells two assets of one name apart", async () => {
+describe("AssetDetailPage — recently visited, and the level above", () => {
+  it("stores the serial number, and leads up to the list of assets", async () => {
     localStorage.clear();
     server.use(
       http.get(`/api/v1/items/${ITEM_ID}`, () =>
@@ -153,6 +154,10 @@ describe("AssetDetailPage — recently visited", () => {
         expect.objectContaining({ title: "HP EliteBook", detail: "SN-123" }),
       ]),
     );
+    // The register's own list, not the module's overview.
+    expect(
+      screen.getByRole("status", { name: "Level above" }),
+    ).toHaveTextContent(/^\/equipment\/assets$/);
   });
 });
 

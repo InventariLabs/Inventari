@@ -1,11 +1,11 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { hasHistoryToPop } from "@/hooks/useShellBack";
+import { useBackToScreen } from "@/hooks/useShellBack";
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
 
 /** Keeps a number and its metric unit on one line ("200 ml"). */
@@ -23,56 +23,107 @@ interface PageHeaderProps extends PageHeaderData {
   titleElsewhere?: boolean;
 }
 
+/** The link over the title to the level above; "Back" where it has no name. */
+function LevelAbove({
+  label,
+  to,
+  onPhone,
+  onLeave,
+}: {
+  label?: string;
+  to: string;
+  onPhone: boolean;
+  onLeave: () => void;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Link
+      data-level-above=""
+      to={to}
+      onClick={(event) => {
+        // A new tab leaves this page, and what is typed on it, as it is.
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        onLeave();
+      }}
+      className={cn(
+        "-ml-1.5 inline-flex min-h-touch max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline sm:mb-0.5 sm:flex sm:min-h-7 sm:w-fit touch:min-h-touch",
+        // The row stays 28px under a finger; the press area reaches 8px over the
+        // empty space above it and over the title, which is not pressed. No
+        // wider than the title's own minimum, it never meets the actions.
+        "sm:touch:-my-2 sm:touch:max-w-80 sm:touch:py-2",
+        // On a phone the app bar's arrow goes back; only a page that names its
+        // level itself adds the link there.
+        !onPhone && "max-sm:hidden",
+      )}
+    >
+      <ChevronLeft size={18} aria-hidden="true" className="shrink-0" />
+      {label && <span className="sr-only">{t("actions.back")}: </span>}
+      <span className="min-w-0 break-words">{label || t("actions.back")}</span>
+    </Link>
+  );
+}
+
+/** The line under the title. */
+function Subtitle({
+  children,
+  onPhone,
+  underLink,
+}: {
+  children: string;
+  onPhone: boolean;
+  underLink: boolean;
+}) {
+  return (
+    // Fills the title block, and asks for no width of its own.
+    <p
+      className={cn(
+        "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
+        !onPhone && "hidden sm:block",
+        // A phone held sideways has no height for both: there the link takes
+        // the subtitle's line.
+        !onPhone && underLink && "[@media(max-height:500px)]:hidden",
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
   subtitleOnPhone = false,
   actions,
   backTo,
+  backLabel,
   parent,
   statusBadge,
   steps,
   className = "",
   titleElsewhere = false,
 }: PageHeaderProps) {
-  const { t } = useTranslation("common");
-  const navigate = useNavigate();
-  const location = useLocation();
-  // The back arrow navigates by hand, so it asks a dirty form itself.
+  // The link navigates by hand, so it asks a dirty form itself.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
-
-  // Pop when there is in-app history; else (deep link, redirected or sign-in
-  // return entry) go to `backTo` with `replace`.
-  const handleBack = () => {
-    guardNavigate(() => {
-      if (hasHistoryToPop(location)) {
-        navigate(-1);
-      } else if (backTo) {
-        navigate(backTo, { replace: true });
-      }
-    });
-  };
+  const goToBackTo = useBackToScreen(backTo ?? "/");
+  const above =
+    parent ??
+    (backTo && { label: backLabel, to: backTo, onSelect: goToBackTo });
 
   // The heading is the page's name; the tab, bookmark and history say it too.
   useDocumentTitle(typeof title === "string" ? title : null);
 
-  if (!title && !actions && !backTo) return null;
+  if (!title && !actions && !above) return null;
 
   return (
     <div className={className}>
-      {parent && (
-        <Link
-          to={parent.to}
-          onClick={(event) => {
-            event.preventDefault();
-            guardNavigate(parent.onSelect);
-          }}
-          className="-ml-1.5 inline-flex min-h-touch max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline"
-        >
-          <ChevronLeft size={18} aria-hidden="true" className="shrink-0" />
-          <span className="sr-only">{t("actions.back")}: </span>
-          <span className="min-w-0 break-words">{parent.label}</span>
-        </Link>
+      {above && (
+        <LevelAbove
+          label={above.label}
+          to={above.to}
+          onPhone={!!parent}
+          onLeave={() => guardNavigate(above.onSelect)}
+        />
       )}
       {/* The row wraps so wide actions do not squeeze the title (at least
           20rem). On a phone a `PageActions` page stays one row. */}
@@ -81,17 +132,6 @@ export function PageHeader({
         className="group/header flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 max-md:has-[[data-page-actions=row]]:flex-row max-md:has-[[data-page-actions=row]]:flex-nowrap max-md:has-[[data-page-actions=row]]:items-center max-md:has-[[data-page-actions=row]]:gap-2"
       >
         <div className="flex items-center gap-2 min-w-0 sm:flex-1 sm:basis-auto sm:min-w-80 max-md:group-has-[[data-page-actions=row]]/header:min-w-0 max-md:group-has-[[data-page-actions=row]]/header:grow">
-          {backTo && (
-            <button
-              type="button"
-              onClick={handleBack}
-              // Desktop only: on mobile the AppShell bar has the back button.
-              className="hidden sm:inline-flex p-1.5 -ml-1.5 rounded-lg text-on-muted hover:text-on hover:bg-surface-raised transition-colors shrink-0 touch:-my-[7px] touch:-ml-[13px] touch:-mr-[7px] touch:min-h-touch touch:min-w-touch touch:items-center touch:justify-center"
-              aria-label={t("actions.back")}
-            >
-              <ArrowLeft size={18} />
-            </button>
-          )}
           <div className="min-w-0 grow">
             {/* In sentence case a status leaves a document number the room it
                 needs beside it on a 320px screen. */}
@@ -106,15 +146,9 @@ export function PageHeader({
               {statusBadge}
             </div>
             {subtitle && (
-              // Fills the title block, and asks for no width of its own.
-              <p
-                className={cn(
-                  "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
-                  !subtitleOnPhone && "hidden sm:block",
-                )}
-              >
+              <Subtitle onPhone={subtitleOnPhone} underLink={!!above}>
                 {subtitle}
-              </p>
+              </Subtitle>
             )}
           </div>
         </div>

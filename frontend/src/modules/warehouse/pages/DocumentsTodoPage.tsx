@@ -522,7 +522,7 @@ function WaitingApprovals() {
   );
 }
 
-/** Inventory's screens reached from here; their back arrow returns. */
+/** Inventory's screens reached from here; their way back leads here. */
 function RelatedScreens({
   isModuleEnabled,
 }: {

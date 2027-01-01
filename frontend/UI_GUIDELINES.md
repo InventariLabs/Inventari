@@ -813,7 +813,9 @@ Controls that do the same job must **look** like they do the same job. Every for
   chips where exactly one is chosen has no single field for a label to point at.
   `ChoiceGroup` (`components/ui/ChoiceGroup.tsx`) names the group through
   `aria-labelledby` (a `radiogroup`) and marks the chosen chip `aria-checked`, so the choice
-  is not carried by colour alone.
+  is not carried by colour alone. What the chosen option leads to ("The office gets: Receipt") is its
+  `outcome`, not a paragraph of the page's own: it stands under the options, and on a screen no higher
+  than 500px on the label's line, clear of the bar at the bottom.
 - **A quantity field shows its unit, in the field or in a picker right beside it.** A bare number
   does not say whether it is a kilogram, a gram or a piece. `QuantityInput` prints the unit of the
   `uomId` or `uomSymbol` it is given inside the field and reads it with the field; where a picker or
@@ -1713,8 +1715,13 @@ in every maintained language.
 `next` and `second`: the same bar on a phone, a card that stays in reach from `md` up, or a plain row at the
 end of its form with `inline`. When the page and a part of it both have a step that is due, the part's
 stands in the bar and the page's goes into the menu. Do not fix a second bar to the bottom of a screen: the
-footer of a list, a settings page or a packing step is this one. On a phone notifications stand above every
-element that carries `data-keep-clear`, as these bars do; a bar drawn by hand carries it too.
+footer of a list, a settings page or a packing step is this one. A screen no higher than 500px (a phone held
+sideways) is too low for a bar and a first choice at once: while nothing is entered yet, a page that passes
+`nothingEntered` has its buttons at the end of the page (Receive goods, Issue goods, Move goods). Lines an
+order brought are not entered: a receipt opened from one has its buttons there until something is changed.
+On a phone
+notifications stand above every element that carries `data-keep-clear`, as these bars do; a bar drawn by
+hand carries it too.
 
 **From `md` up** every action is a button, in the order of the list, **left-to-right by importance**; one with
 `folded` is in a menu there too:
@@ -1848,9 +1855,26 @@ type and spacing:
 
 ### 11.8 Detail Page Header (with back navigation)
 
-A detail or edit page inside a shell writes no header of its own (§2.6): it passes `backTo`, and the
-shell's `PageHeader` renders the back arrow beside the title. `backTo` is the parent list's path,
-not `navigate(-1)` — a page opened from a link has no history to go back to.
+A detail or edit page inside a shell writes no header of its own (§2.6): it passes `backTo`, and from
+`sm` up the shell's `PageHeader` draws a link over the title, a chevron and the name of the level above
+("‹ Purchase Orders"). The title itself starts on the line of the tabs and the cards; nothing stands
+beside it.
+
+- `backTo` is the address of the screen **directly above**: a list for its record, the record for its
+  form. Not one that redirects, and never "where the reader came from". The link pops when that screen
+  is the entry before, which keeps its filters, page and scroll; otherwise it takes this entry's place.
+- **The name is the menus' own.** The shell looks the address up: the menu item with that path, or the
+  module's own name when the module has one screen (Partners). A new screen writes no text for it.
+- A level no menu lists (a record, the list of batches) is named by the page with `backLabel`: the
+  order's number, the asset's name. With neither, the link says "Back".
+- The row is 28px. Under a finger the link's press area is 44px and reaches 8px past the row above and
+  below, so the page starts no lower than with a mouse; under a module's menu the header also gives up
+  its top inset there. A long name wraps.
+- On a screen no higher than 500px (a phone held sideways) the link takes the subtitle's line: under it a
+  subtitle is drawn only where a phone keeps it too (`subtitleOnPhone`). Under a finger and a module's
+  menu the header also moves up by 8px, into the menu's margin.
+- Below `sm` the app bar's arrow goes back and the link is not drawn, except over a page that passes
+  `parent`.
 
 ```tsx
 const { setHeader } = useModulePageHeader();
@@ -1866,8 +1890,8 @@ useEffect(() => {
 }, [setHeader, po, partnerName, t]);
 ```
 
-A phone that goes through a tree one level at a time passes `parent` instead: a link above the title
-that names the level above (`OccupancyPage`). Give each level its own address, and let `onSelect` go
+A page that goes through a tree one level at a time passes `parent` instead: the same link under a name
+of the page's own, shown on a phone too (`OccupancyPage`). Give each level its own address, and let `onSelect` go
 through `useBackToScreen`, so the link and the phone's back button take the same step.
 
 A record that goes through stages passes them as `steps` (`BookingStages`): from `md` up the header

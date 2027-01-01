@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   render,
@@ -9,8 +9,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
-import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
 import { queryKeys } from "@/hooks/queries/keys";
 import RecipeForm from "./RecipeForm";
 import { recipesApi } from "@/modules/recipes/api/recipes";
@@ -91,6 +95,17 @@ function renderForm(
   return render(options?.strict ? <StrictMode>{form}</StrictMode> : form);
 }
 
+/** The form under a header that draws what it is handed, as the shell does. */
+function FormUnderHeader() {
+  const [data, setHeader] = useState<PageHeaderData>({});
+  return (
+    <PageHeaderContext.Provider value={{ data, setHeader }}>
+      <PageHeader {...data} />
+      <RecipeForm onSubmit={vi.fn()} onCancel={vi.fn()} />
+    </PageHeaderContext.Provider>
+  );
+}
+
 /** A change somebody made, so that Save has something to write. */
 const rename = () =>
   fireEvent.change(screen.getByRole("textbox", { name: "Recipe name" }), {
@@ -124,15 +139,28 @@ describe("RecipeForm — leaving a filled page", () => {
       target: { value: "Grandmother's pierogi" },
     });
 
-  it("asks before the back arrow discards what was typed", () => {
-    const onCancel = vi.fn();
-    renderForm({ onSubmit: vi.fn(), onCancel });
+  it("asks before the link to the level above discards what was typed", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/recipes/new"]}>
+          <Routes>
+            <Route path="/recipes" element={<p>The list</p>} />
+            <Route path="/recipes/new" element={<FormUnderHeader />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
     fillIn();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("The list")).not.toBeInTheDocument();
 
-    expect(onCancel).not.toHaveBeenCalled();
-    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+    expect(await screen.findByText("The list")).toBeInTheDocument();
   });
 
   it("asks before the Cancel button discards it, and leaves on confirmation", () => {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SHORT_QUERY } from "@/components/ui/ActionBar";
 import { mockPhoneViewport } from "@/test/viewport";
 import { ActionFooter } from "./ActionFooter";
 
@@ -40,6 +41,22 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
 
     unmount();
     expect(root.style.getPropertyValue("--sticky-action-clearance")).toBe("");
+  });
+
+  it("leaves a short screen to the choices until a line is listed", () => {
+    mockPhoneViewport(SHORT_QUERY);
+    const props = {
+      error: null,
+      pending: false,
+      label: "Issue",
+      onPost: vi.fn(),
+    };
+    const { rerender } = render(<ActionFooter {...props} count={0} />);
+    const bar = () => screen.getByTestId("action-bar");
+    expect(bar()).not.toHaveClass("sticky");
+
+    rerender(<ActionFooter {...props} count={1} />);
+    expect(bar()).toHaveClass("sticky");
   });
 
   it("holds the camera and the name search on a phone until a line is listed", () => {

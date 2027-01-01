@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { openReceive } from "./helpers/receive-screen";
+import { startSeed } from "./helpers/receive-seed";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -32,7 +33,7 @@ interface Target {
  * The press area of every control of the page, or of the dialog over it. A
  * box to tick answers on the whole of its label, so the label is measured. A
  * link in the content stands in a sentence or in a row that opens as a whole;
- * the links of the two bars are controls.
+ * the links of the two bars and the one over a page's title are controls.
  */
 function pressAreas(page: Page): Promise<Target[]> {
   return page.evaluate(() => {
@@ -42,9 +43,10 @@ function pressAreas(page: Page): Promise<Target[]> {
     const dialog = [...document.querySelectorAll("[role=dialog]")]
       .filter(shown)
       .pop();
-    const inBars = "body > #root header a, nav[aria-label] a";
+    const links =
+      "body > #root header a, nav[aria-label] a, a[data-level-above]";
     const controls = (dialog ?? document).querySelectorAll<HTMLElement>(
-      `button, input, select, textarea, [role=tab], ${inBars}`,
+      `button, input, select, textarea, [role=tab], ${links}`,
     );
     return [...controls].filter(shown).flatMap((el) => {
       const pressed = el.matches("[type=checkbox], [type=radio]")
@@ -241,6 +243,127 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   });
 }
 
+/** Those of `elements` whose foot has something else lying over it. */
+function coveredAtFoot(elements: Locator) {
+  return elements.evaluateAll((all) =>
+    all.filter((element) => {
+      const { x, width, bottom } = element.getBoundingClientRect();
+      return !element.contains(
+        document.elementFromPoint(x + width / 2, bottom - 2),
+      );
+    }),
+  );
+}
+
+/** The account's own language is shared with the other specs. */
+async function readIn(page: Page, language: string) {
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), preferred_language: language },
+    });
+  });
+}
+
+const readInGerman = (page: Page) => readIn(page, "de");
+
+/** What a receipt says the office gets. */
+const OFFICE_GETS = {
+  en: "The office gets: Receipt",
+  pl: "Biuro dostanie: Przyjęcie (PZ)",
+  de: "Das Büro erhält: Wareneingang",
+  fr: "Le bureau reçoit : Réception",
+  es: "La oficina recibe: Recepción",
+  pt: "O escritório recebe: Recebimento",
+};
+
+// German takes the most lines in a card, and a 667px screen is the narrower one.
+for (const viewport of [
+  DEVICES["a phone held sideways"],
+  { width: 667, height: 375 },
+]) {
+  test.describe(`A first choice in German, ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    for (const [screen, firstChoice] of [
+      ["receive", "Lieferanten"],
+      ["issue", "Kunden"],
+    ]) {
+      test(`nothing lies over it on ${screen}`, async ({
+        page,
+        authenticatedPage,
+      }) => {
+        void authenticatedPage;
+        await readInGerman(page);
+        await page.goto(`/warehouse/${screen}`);
+        const choices = page.getByRole("radio");
+        await expect(choices.first()).toContainText(firstChoice, {
+          timeout: 30000,
+        });
+        // The foot of each card, as the page opens: what a finger finds there.
+        await expect.poll(() => coveredAtFoot(choices)).toHaveLength(0);
+      });
+    }
+
+    test("nothing lies over it on a receipt opened from an order, in any language", async ({
+      page,
+      authenticatedPage,
+      playwright,
+      baseURL,
+    }, testInfo) => {
+      void authenticatedPage;
+      const seed = await startSeed({ playwright }, baseURL, testInfo);
+      const supplier = await seed.partner("Supplier", "SUPPLIER");
+      const product = await seed.product("Tea");
+      const order = await seed.order(supplier, [{ product, quantity: 2 }]);
+      for (const [language, officeGets] of Object.entries(OFFICE_GETS)) {
+        await page.unrouteAll({ behavior: "wait" });
+        await readIn(page, language);
+        await page.goto(`/warehouse/receive?order=${order.id}`);
+        // The note over the choice pushes it down, so it is waited for.
+        await expect(
+          page.getByText(new RegExp(`${order.number}.*1`)),
+        ).toBeVisible({ timeout: 30000 });
+        // The order's line is on the sheet once the footer counts it.
+        await expect(page.getByTestId("action-bar")).toContainText(/\b1 /);
+        const choices = page.getByRole("radio");
+        await expect
+          .poll(() => coveredAtFoot(choices), `the choice in ${language}`)
+          .toHaveLength(0);
+        const line = page.getByText(officeGets);
+        await expect
+          .poll(() => coveredAtFoot(line), `"${officeGets}"`)
+          .toHaveLength(0);
+        // Over the options, where a taller card cannot push it under the bar.
+        const [said, card] = [
+          await line.boundingBox(),
+          await choices.first().boundingBox(),
+        ];
+        expect(said!.y + said!.height).toBeLessThanOrEqual(card!.y);
+      }
+    });
+
+    // The line that says what comes of the choice, or the next heading.
+    for (const [screen, next] of [
+      ["issue", "Das Büro erhält: Auslieferung"],
+      ["move", "Was umgelagert wird"],
+    ]) {
+      test(`the bar leaves "${next}" to be read on ${screen}`, async ({
+        page,
+        authenticatedPage,
+      }) => {
+        void authenticatedPage;
+        await readInGerman(page);
+        await page.goto(`/warehouse/${screen}`);
+        const line = page.getByText(next);
+        await expect(line).toBeVisible({ timeout: 30000 });
+        await expect.poll(() => coveredAtFoot(line)).toHaveLength(0);
+      });
+    }
+  });
+}
+
 test.describe("Receiving in German on a tablet held upright", () => {
   test.use({
     viewport: DEVICES["a tablet held upright"],
@@ -253,14 +376,7 @@ test.describe("Receiving in German on a tablet held upright", () => {
     authenticatedPage,
   }) => {
     void authenticatedPage;
-    // The account's own language is shared with the other specs.
-    await page.route("**/api/v1/auth/me", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        json: { ...(await response.json()), preferred_language: "de" },
-      });
-    });
+    await readInGerman(page);
     await page.goto("/warehouse/receive");
     // The longest words of the row: the offer to add prices.
     const prices = page.getByRole("button", { name: /^Preise / });

@@ -23,6 +23,7 @@ import { holdsPermission } from "@/hooks/useHasPermission";
 import { useAuthStore } from "@/store/authStore";
 import { useModules } from "@/contexts/ModulesContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useLevelName } from "@/hooks/useLevelName";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { moduleRegistry, type SettingsSection } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -109,6 +110,7 @@ export default function SettingsShell() {
   const { enabledModules } = useModules();
   const navigate = useNavigate();
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
+  const moduleScreenName = useLevelName(headerData.backTo);
 
   // The sidebar leaves settings forms, so it asks a dirty one like the module
   // tabs.
@@ -231,6 +233,13 @@ export default function SettingsShell() {
       })),
     },
   ];
+  // This shell's own menu first: the module store is in it and in no module's.
+  const backLabel =
+    headerData.backLabel ??
+    allGroups
+      .flatMap((group) => group.items)
+      .find((item) => item.to === headerData.backTo)?.label ??
+    moduleScreenName;
   const groups = allGroups
     .map((group) => ({ ...group, items: group.items.filter(listed) }))
     .filter((group) => group.items.length > 0);
@@ -412,6 +421,7 @@ export default function SettingsShell() {
             subtitleOnPhone={headerData.subtitleOnPhone}
             actions={actionsInBar ? undefined : headerData.actions}
             backTo={headerData.backTo}
+            backLabel={backLabel}
             parent={headerData.parent}
             statusBadge={headerData.statusBadge}
             steps={headerData.steps}

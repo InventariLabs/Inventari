@@ -28,7 +28,7 @@ export interface RecordNotFoundProps {
   icon?: LucideIcon;
   /**
    * Page name for a screen that sets no shell header here; the shell then draws
-   * heading and back arrow. Omit when the screen sets a header.
+   * heading and the link back. Omit when the screen sets a header.
    */
   pageTitle?: string;
 }

@@ -94,7 +94,10 @@ export default function AddItemPage() {
     activeTab === "vision" ? [] : missingProductFields(formData, t);
 
   useEffect(() => {
-    setHeader({ title: t("labels:quickAdd.title"), backTo: "/items" });
+    setHeader({
+      title: t("labels:quickAdd.title"),
+      backTo: "/inventory/items",
+    });
   }, [setHeader, t]);
 
   // The nav-leave guard is armed in `useQuickAdd`; registering here too would fight for

@@ -16,12 +16,18 @@ interface PageHeaderData {
    */
   actionsInPhoneBar?: boolean;
   actions?: ReactNode;
-  /** When set, the shell renders a back arrow button linking to this path. */
-  backTo?: string;
   /**
-   * The level above, named over the title, as the phone's "back" arrow does not
-   * say to what. `onSelect` goes there, so a screen can pop instead of adding an
-   * entry.
+   * The level directly above, by the address its screen lives at (not one that
+   * redirects). From `sm` up the shell links to it over the title, under the
+   * name the menus give it.
+   */
+  backTo?: string;
+  /** The name of the screen at `backTo` when no menu has it: a record's own. */
+  backLabel?: string;
+  /**
+   * The level above under a name of the page's own, shown on a phone too, where
+   * the "back" arrow does not say to what. `onSelect` goes there
+   * (`useBackToScreen`), so a screen can pop instead of adding an entry.
    */
   parent?: { label: string; to: string; onSelect: () => void };
   /** Optional badge rendered next to the title (e.g. status). */

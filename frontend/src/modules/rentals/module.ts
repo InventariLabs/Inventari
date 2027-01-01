@@ -70,7 +70,8 @@ moduleRegistry.register({
         module: "equipment",
         path: "/equipment/assets",
         order: 35,
-        // An asset's card leads back to the register's overview.
+        // A phone's Back climbs from an asset opened by a link to the
+        // register's overview.
         matchPaths: ["/equipment"],
       },
       { module: "equipment", path: "/equipment/templates", order: 36 },

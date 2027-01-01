@@ -438,7 +438,7 @@ test.describe("Maker — production detail page", () => {
     await page
       .waitForLoadState("networkidle", { timeout: 10000 })
       .catch(() => {});
-    // The shell renders backTo via useModulePageHeader; click the back chevron
+    // The shell renders backTo as a link over the title
     const back = page.locator("a[href='/maker'], button:has(svg)").first();
     if ((await back.count()) > 0) {
       // We don't strictly click — verify URL navigation works
