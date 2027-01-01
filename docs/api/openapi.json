@@ -124446,6 +124446,18 @@
             "format": "uuid",
             "title": "Category Id"
           },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name",
+            "description": "The category's name, such as Unit or Weight; None when it was not loaded"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -124571,9 +124583,15 @@
             "default": "0.01"
           },
           "category_name": {
-            "type": "string",
-            "title": "Category Name",
-            "default": ""
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
           }
         },
         "type": "object",

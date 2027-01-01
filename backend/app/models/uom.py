@@ -88,6 +88,15 @@ class Uom(Base):
         back_populates='uoms', lazy='selectin'
     )
 
+    @property
+    def category_name(self) -> str | None:
+        """The kind of unit, or None when the category is not loaded.
+
+        Reading it must not query: an async session refuses a lazy load.
+        """
+        category = self.__dict__.get('category')
+        return category.name if category is not None else None
+
     __table_args__ = (
         UniqueConstraint(
             'organization_id',
