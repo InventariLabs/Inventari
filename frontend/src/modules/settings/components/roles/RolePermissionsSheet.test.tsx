@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { RolePermissionsSheet } from "./RolePermissionsSheet";
@@ -174,10 +174,59 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
 
     await openMenu(user);
     await user.click(await screen.findByRole("button", { name: /delete/i }));
-    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    const confirm = await screen.findByRole("button", { name: /^delete$/i });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
 
     await waitFor(() => expect(deleted).toEqual(["role-1"]));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("offers no delete while it is still reading who holds the role", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/roles/:id/members", async () => {
+        await delay("infinite");
+        return HttpResponse.json(onePage([]));
+      }),
+    );
+    renderSheet(role([]));
+
+    await openMenu(user);
+    await user.click(await screen.findByRole("button", { name: /delete/i }));
+
+    expect(
+      await screen.findByText("Checking who holds this role…"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^delete$/i })).toBeDisabled();
+    expect(screen.queryByText(/nobody holds this role/i)).toBeNull();
+  });
+
+  it("says the holders could not be read, and allows the delete after a retry", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/roles/:id/members", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    renderSheet(role([]));
+
+    await openMenu(user);
+    await user.click(await screen.findByRole("button", { name: /delete/i }));
+
+    expect(
+      await screen.findByText("Could not read who holds this role."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^delete$/i })).toBeDisabled();
+    expect(screen.queryByText(/nobody holds this role/i)).toBeNull();
+
+    withHolders([]);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByText(/nobody holds this role/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^delete$/i })).toBeEnabled();
   });
 
   it("does not ask a deleted role who holds it", async () => {
@@ -200,7 +249,9 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
     await user.click(await screen.findByRole("button", { name: /delete/i }));
     await waitFor(() => expect(memberReads()).toBe(1));
 
-    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    const confirm = await screen.findByRole("button", { name: /^delete$/i });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     // A stale read ordered by the invalidation is sent before the close —
@@ -234,7 +285,9 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
 
     await openMenu(user);
     await user.click(await screen.findByRole("button", { name: /delete/i }));
-    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    const confirm = await screen.findByRole("button", { name: /^delete$/i });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

@@ -6,7 +6,7 @@ import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { ProductTemplate } from "@/lib/api/productTemplates";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { InlineQueryError } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -159,9 +159,18 @@ function ItemEditFooter({
   );
 }
 
-/** What the sheet says when the product cannot be loaded or no longer exists. */
-function ItemNotFound({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation(["items", "common"]);
+/** The small dialog standing in for the sheet when there is no product to edit. */
+function SheetStandIn({
+  labelledBy,
+  label,
+  onClose,
+  children,
+}: {
+  labelledBy?: string;
+  label?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <ModalShell
       open
@@ -173,27 +182,59 @@ function ItemNotFound({ onClose }: { onClose: () => void }) {
         className="bg-surface-card rounded-2xl shadow-lg max-w-md w-full p-6 text-center space-y-4"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="item-not-found-title"
+        aria-labelledby={labelledBy}
+        aria-label={label}
       >
-        <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto">
-          <AlertCircle size={28} className="text-amber-500" />
-        </div>
-        <h2
-          id="item-not-found-title"
-          className="text-base md:text-lg font-semibold text-on"
-        >
-          {t("items:itemNotFound", {
-            defaultValue: "Item could not be loaded",
-          })}
-        </h2>
-        <p className="text-sm text-on-secondary">
-          {t("items:itemNotFoundDescription")}
-        </p>
-        <Button onClick={onClose} className="w-full">
-          {t("common:actions.backToList")}
-        </Button>
+        {children}
       </div>
     </ModalShell>
+  );
+}
+
+/** What the sheet says when the server answers that there is no such product. */
+function ItemNotFound({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(["items", "common"]);
+  return (
+    <SheetStandIn labelledBy="item-not-found-title" onClose={onClose}>
+      <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto">
+        <AlertCircle size={28} className="text-amber-500" />
+      </div>
+      <h2
+        id="item-not-found-title"
+        className="text-base md:text-lg font-semibold text-on"
+      >
+        {t("items:itemNotFound", {
+          defaultValue: "Item could not be loaded",
+        })}
+      </h2>
+      <p className="text-sm text-on-secondary">
+        {t("items:itemNotFoundDescription")}
+      </p>
+      <Button onClick={onClose} className="w-full">
+        {t("common:actions.backToList")}
+      </Button>
+    </SheetStandIn>
+  );
+}
+
+/** The read failed, which says nothing about whether the product exists. */
+function ItemReadFailure({
+  error,
+  onRetry,
+  onClose,
+}: {
+  error: unknown;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["items", "common"]);
+  return (
+    <SheetStandIn label={t("items:detail.pageTitle")} onClose={onClose}>
+      <QueryError error={error} onRetry={onRetry} />
+      <Button variant="outline" onClick={onClose} className="w-full">
+        {t("common:actions.close")}
+      </Button>
+    </SheetStandIn>
   );
 }
 
@@ -234,7 +275,7 @@ export default function ItemEditModal({
 
   const {
     data: item,
-    isLoading: isLoadingItem,
+    isPending: isItemPending,
     isError: isItemError,
     error: itemError,
     refetch: refetchItem,
@@ -330,7 +371,7 @@ export default function ItemEditModal({
     if (!field) return;
     broughtExpiry.current = true;
     centerInScrollBody(field);
-  }, [openAtExpiry, isLoadingItem, fieldDefinitions, modalRef]);
+  }, [openAtExpiry, isItemPending, fieldDefinitions, modalRef]);
 
   const { requestLeave, requestClose } = useLeaveGuard(
     isDirty,
@@ -365,7 +406,8 @@ export default function ItemEditModal({
     onClose();
   };
 
-  if (isLoadingItem) {
+  // Pending, not loading: a read held back while offline has answered nothing yet.
+  if (isItemPending) {
     return (
       <ModalShell open onClose={onClose} backdropOpacity={50} layout="centered">
         <div className="bg-surface-card rounded-xl p-8 shadow-md">
@@ -376,8 +418,18 @@ export default function ItemEditModal({
   }
 
   // A failed re-read keeps the cached copy and unsaved work; only a sheet with no copy
-  // says not found.
-  if (!item) return <ItemNotFound onClose={onClose} />;
+  // gives way.
+  if (!item) {
+    return isNotFoundError(itemError) ? (
+      <ItemNotFound onClose={onClose} />
+    ) : (
+      <ItemReadFailure
+        error={itemError}
+        onRetry={() => void refetchItem()}
+        onClose={onClose}
+      />
+    );
+  }
 
   const sharedProduct = item.template?.organization_id === null;
   const moduleSections = (

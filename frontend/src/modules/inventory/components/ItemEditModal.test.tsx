@@ -565,6 +565,41 @@ describe("ItemEditModal — not found", () => {
     ).toBeInTheDocument();
   });
 
+  it("says the product could not be read when the server fails, and reads it again", async () => {
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 4000 },
+    );
+    expect(screen.queryByText("Product not found")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledOnce();
+
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: 10,
+          added_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    fireEvent.click(retry);
+
+    expect(await screen.findByDisplayValue("Test Item")).toBeInTheDocument();
+  });
+
   describe("footer", () => {
     /**
      * The filled red button belongs to the confirmation dialog, where the
