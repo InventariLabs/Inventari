@@ -6,12 +6,16 @@
 
 import { instantToZonedWall, zonedWallTimeToInstant } from "@/module-sdk";
 
-/** `2026-12-01` + `09:00` on the organization's clock → an ISO instant. */
+/**
+ * `2026-12-01` + `09:00` on the organization's clock → an ISO instant. A day or a
+ * time left empty names no instant: "", which a form must not send.
+ */
 export function wallTimeToIso(
   date: string,
   time: string,
   timeZone?: string,
 ): string {
+  if (!date || !time) return "";
   return zonedWallTimeToInstant(date, time, timeZone).toISOString();
 }
 

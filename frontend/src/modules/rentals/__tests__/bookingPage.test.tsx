@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
@@ -15,8 +15,9 @@ import { signInWith, signOut } from "@/test/auth";
 import { server } from "@/test/mocks/server";
 import { withModules } from "@/test/moduleList";
 import { renderRouted } from "@/test/utils";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 
+import { isoToWall } from "../lib/datetime";
 import BookingDetailPage from "../pages/BookingDetailPage";
 
 vi.mock("sonner", () => ({
@@ -544,6 +545,53 @@ describe("the agreement of a booking", () => {
     expect(
       within(papers).getByRole("button", { name: "Print agreement" }),
     ).toBeVisible();
+  });
+});
+
+describe("extending a booking", () => {
+  it("asks for an emptied date or time and sends only a whole one", async () => {
+    mockWideViewport();
+    const posted: { ends_at: string }[] = [];
+    server.use(
+      http.post("/api/v1/rentals/bookings/:id/extend", async ({ request }) => {
+        posted.push((await request.json()) as { ends_at: string });
+        return posted.length === 1
+          ? HttpResponse.json(
+              { detail: { message: "Not later" } },
+              { status: 422 },
+            )
+          : HttpResponse.json(out);
+      }),
+    );
+    const user = open(out);
+    await user.click(await screen.findByRole("button", { name: "Extend" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    const save = sheet.getByRole("button", { name: "Save the new return" });
+    const date = sheet.getByRole("combobox", { name: "Return: date" });
+    const time = sheet.getByLabelText("Return: time");
+    const day = (date as HTMLInputElement).value;
+    await user.click(save);
+    expect(await sheet.findByText("Not later")).toBeVisible();
+
+    await user.clear(date);
+    await user.tab();
+    expect(date).toHaveAccessibleDescription("Enter the date");
+    expect(sheet.queryByText("Not later")).not.toBeInTheDocument();
+    expect(save).toBeDisabled();
+
+    await user.type(date, day);
+    await user.tab();
+    expect(save).toBeEnabled();
+
+    fireEvent.change(time, { target: { value: "" } });
+    expect(time).toHaveAccessibleDescription("Enter the time");
+    expect(save).toBeDisabled();
+
+    fireEvent.change(time, { target: { value: "17:30" } });
+    await user.click(save);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(isoToWall(posted[1].ends_at).time).toBe("17:30");
+    expect(isoToWall(posted[1].ends_at).date).toBe(isoToWall(out.ends_at).date);
   });
 });
 
