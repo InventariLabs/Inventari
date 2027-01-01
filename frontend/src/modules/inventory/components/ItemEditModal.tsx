@@ -217,8 +217,11 @@ function ItemNotFound({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The read failed, which says nothing about whether the product exists. */
-function ItemReadFailure({
+/**
+ * In place of a product that was not read: only the server's own "not found" says it is
+ * gone, any other failure offers a retry.
+ */
+function ItemUnavailable({
   error,
   onRetry,
   onClose,
@@ -228,6 +231,7 @@ function ItemReadFailure({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["items", "common"]);
+  if (isNotFoundError(error)) return <ItemNotFound onClose={onClose} />;
   return (
     <SheetStandIn label={t("items:detail.pageTitle")} onClose={onClose}>
       <QueryError error={error} onRetry={onRetry} />
@@ -420,10 +424,8 @@ export default function ItemEditModal({
   // A failed re-read keeps the cached copy and unsaved work; only a sheet with no copy
   // gives way.
   if (!item) {
-    return isNotFoundError(itemError) ? (
-      <ItemNotFound onClose={onClose} />
-    ) : (
-      <ItemReadFailure
+    return (
+      <ItemUnavailable
         error={itemError}
         onRetry={() => void refetchItem()}
         onClose={onClose}
