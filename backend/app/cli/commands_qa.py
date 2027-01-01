@@ -20,10 +20,10 @@ profile's modules, with products in packs, a recipe and a meal plan.
 has ``qa-owner@example.com``, the installation's administrator, with a registration
 request to decide.
 
-A second run changes nothing: organizations are looked up by their admin's address
-and volume is topped up to the target. ``--reset`` deletes the organization and its
-accounts first, for state the product cannot undo (a completed stock take, an
-archived location).
+A second run changes nothing: organizations are looked up by their admin's address,
+and volume goes only into an organization holding no records. ``--reset`` deletes
+the organization and its accounts first, for another volume and for state the
+product cannot undo (a completed stock take, an archived location).
 """
 
 from __future__ import annotations
@@ -39,10 +39,12 @@ from app import database
 from app.cli import guard_disposable_install
 from app.core.contracts import UserContextDTO
 from app.core.currencies import default_currency_for
+from app.core.file_storage.service import FileStorageService
 from app.core.module_registry import module_registry
 from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES
 from app.core.public_api import core_api
 from app.models.ai_connection import AiConnection
+from app.models.item import Item
 from app.services.module_lifecycle_service import enable_modules_async
 from app.services.storage._defaults import list_ordinary_locations_async
 
@@ -434,18 +436,17 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     records and ledger drift apart. What gets seeded follows the organization's own
     modules, not the profile it was provisioned with.
 
-    An organization that already holds *items* records is left alone: the seeder
-    stops on the serial numbers it gave before, and would open the stock register a
-    second time for what the application has posted since.
+    Only an organization without records is filled: run over one the application
+    has booked, the seeder repeats serial numbers and opening movements.
     """
+    from sqlalchemy import select
+
     import seed_demo_data as demo  # backend root, not a package
-    from app.models.item import Item
     from app.models.organization import Organization
 
     db = database.SessionLocal()
     try:
-        held = db.query(Item).filter(Item.organization_id == org_id).count()
-        if held >= max(items, 1):
+        if db.scalar(select(Item.id).where(Item.organization_id == org_id).limit(1)):
             return {}
         org = db.get(Organization, org_id)
         modules = list(org.enabled_modules or []) if org is not None else []
@@ -601,6 +602,10 @@ async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
     for org_id in {u.organization_id for u in users if u.organization_id}:
         for table, count in (await wipe_organization_async(db, org_id)).items():
             removed[table] = removed.get(table, 0) + count
+        # With the rows gone, nothing else names the organization's files.
+        storage = FileStorageService()
+        for path in await storage.list_files(str(org_id)):
+            await storage.delete(path)
 
     # Accounts whose organization was already gone.
     leftovers = await db.execute(delete(User).where(User.email.in_(emails)))
@@ -757,6 +762,8 @@ def fixture(
     _guard_environment()
     _validate_password(password)
     wanted = _wanted_variants(variant)
+    # The fixture attaches files, and a command never starts the API that would.
+    FileStorageService.initialize_from_settings()
 
     if reset:
         targets = ', '.join(f'QA {n.title()}' for n in wanted)
@@ -803,6 +810,7 @@ def reset(
     organizations the fixture does not build (``qa-food@example.com``).
     """
     _guard_environment()
+    FileStorageService.initialize_from_settings()
 
     if not yes:
         typer.confirm(
