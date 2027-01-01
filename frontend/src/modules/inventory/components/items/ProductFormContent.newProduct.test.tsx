@@ -1,5 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@/test/utils";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { render, screen, waitFor } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { signInWith, signOut } from "@/test/auth";
@@ -8,6 +16,18 @@ import ProductFormContent from "./ProductFormContent";
 
 const EDIT_HINT = /Changing this price also changes/;
 const EMPTY_AMOUNT = "Left empty, the stock is saved as 0.";
+
+// The form loads its scan buttons lazily: one for the product's code and, on a
+// product that exists, one for its other barcodes. Left to finish on their own,
+// they land inside whichever test is running, and the console gate fails that
+// one on a slow machine. Render a form with both here and wait for them.
+beforeAll(async () => {
+  const { unmount } = renderForm({ existing: true });
+  await waitFor(() =>
+    expect(screen.getAllByRole("button", { name: /^Scan/ })).toHaveLength(2),
+  );
+  unmount();
+});
 
 beforeEach(() => {
   signInWith(["items:write", "locations:read"]);
@@ -28,7 +48,7 @@ function renderForm({
   /** A place that tracks some fields but no unit draws the amount on its own. */
   tracksOnly?: string[];
 } = {}) {
-  render(
+  return render(
     <ProductFormContent
       formData={{ name: "", ...formData }}
       onChange={vi.fn()}
