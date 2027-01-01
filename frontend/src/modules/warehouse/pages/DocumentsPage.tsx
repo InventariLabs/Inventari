@@ -292,8 +292,6 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* Jump-to-page and rows-per-page were already in the shared pager;
-          this list was the one that passed neither. */}
       <Pagination
         skip={skip}
         limit={limit}

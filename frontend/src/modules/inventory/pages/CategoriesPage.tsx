@@ -556,21 +556,19 @@ export default function CategoriesPage() {
         />
       )}
 
-      {totalCategories > pageSize && (
-        <Pagination
-          skip={skip}
-          limit={limit}
-          total={totalCategories}
-          hidden={hidden.count}
-          onPrev={onPrev}
-          onNext={onNext}
-          onLimitChange={(next) => {
-            setPageSize(next);
-            setPage(0);
-          }}
-          pageSizeOptions={[24, 48, 96, 200]}
-        />
-      )}
+      <Pagination
+        skip={skip}
+        limit={limit}
+        total={totalCategories}
+        hidden={hidden.count}
+        onPrev={onPrev}
+        onNext={onNext}
+        onLimitChange={(next) => {
+          setPageSize(next);
+          setPage(0);
+        }}
+        pageSizeOptions={[24, 48, 96, 200]}
+      />
 
       <CategoryFormModal
         isOpen={isModalOpen}

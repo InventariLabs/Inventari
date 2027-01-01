@@ -84,7 +84,7 @@ const last = () => mocks.asked[mocks.asked.length - 1]!;
  * The report's exports and its paging: Export and Print each fetch their own
  * file for the day and place on screen and save it under the day's name; a
  * failed export says so instead of saving nothing; picking another day starts
- * the report from its first page; the page arrows, typed page and page size
+ * the report from its first page; the page arrows and page size
  * move the offset; a server failure can be retried.
  */
 describe("StockAsOfPage — exports, paging and the retry", () => {

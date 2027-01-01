@@ -75,7 +75,7 @@ function renderPage() {
 const last = () => mocks.asked[mocks.asked.length - 1]!;
 
 /**
- * The batch list a page at a time: the arrows and the typed page move the
+ * The batch list a page at a time: the arrows move the
  * offset the list asks for, a status dialog can be backed out of without a
  * change being sent, and a server failure offers the retry that asks again.
  */
