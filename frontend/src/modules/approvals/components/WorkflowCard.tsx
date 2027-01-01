@@ -46,7 +46,7 @@ export function WorkflowCard({
                   "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
                   wf.is_active
                     ? "bg-success-50 text-success-700"
-                    : "bg-surface-inset text-on-muted",
+                    : "bg-surface-inset text-on-secondary",
                 )}
               >
                 {wf.is_active ? t("workflows.active") : t("workflows.inactive")}
@@ -63,7 +63,7 @@ export function WorkflowCard({
             off the irreversible one. */
             <div
               data-testid={`workflow-actions-${wf.id}`}
-              className="flex shrink-0 items-center gap-1 self-end sm:self-auto"
+              className="flex flex-wrap items-center justify-end gap-1 self-end sm:shrink-0 sm:self-auto"
             >
               <Button
                 variant="ghost"
@@ -89,19 +89,22 @@ export function WorkflowCard({
                   ? t("workflows.deactivate")
                   : t("workflows.activate")}
               </Button>
-              <span
-                aria-hidden="true"
-                className="w-px h-5 shrink-0 bg-border mx-1"
-              />
-              <Button
-                variant="ghostDanger"
-                size="sm"
-                leftIcon={<Trash2 size={14} />}
-                onClick={() => onDelete(wf)}
-                aria-label={t("workflows.deleteNamed", { name: wf.name })}
-              >
-                {t("common:actions.delete")}
-              </Button>
+              {/* One item: a narrow phone wraps the divider with what it fences. */}
+              <span className="flex items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className="w-px h-5 shrink-0 bg-border mx-1"
+                />
+                <Button
+                  variant="ghostDanger"
+                  size="sm"
+                  leftIcon={<Trash2 size={14} />}
+                  onClick={() => onDelete(wf)}
+                  aria-label={t("workflows.deleteNamed", { name: wf.name })}
+                >
+                  {t("common:actions.delete")}
+                </Button>
+              </span>
             </div>
           )}
         </div>

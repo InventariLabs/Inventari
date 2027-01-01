@@ -106,8 +106,13 @@ The password must be at least 8 characters with an uppercase letter, a lowercase
 
 | Command | Description |
 |---------|-------------|
-| `manage.py qa fixture [--variant empty\|one\|many\|all] [--profile PROFILE] [--items N] [--password P] [--reset] [--yes]` | Provision the empty / one / many QA organizations for testing the app by hand (default: all three, profile `equipment_wms`); `--reset` wipes them first |
+| `manage.py qa fixture [--variant empty\|blank\|one\|many\|home\|all] [--profile PROFILE] [--items N] [--password P] [--reset] [--yes]` | Provision the QA organizations for testing the app by hand (default: all, profile `equipment_wms`); `--reset` wipes them first |
 | `manage.py qa reset <variant> [--yes]` | Clear one QA organization without rebuilding it |
+
+Each organization's admin is `qa-<variant>@example.com`. `empty` keeps what its profile switched on,
+`blank` has every module on and no records, `one` and `many` hold one and several, and `home` is a
+household on the `food_home` profile. `many` also has `qa-owner@example.com`, the installation's
+administrator, for backups and registration requests.
 
 > The `qa` group goes through the same install check as `db reset`: every account it creates has a known password.
 

@@ -4,7 +4,7 @@ An empty, a one-row and a paginated list are different screens, so the fixture i
 several organizations, not seed levels in one. Every account has a known password,
 so the command refuses to run outside development and staging.
 
-    python manage.py qa fixture              all four, equipment_wms profile
+    python manage.py qa fixture              all five, equipment_wms profile
     python manage.py qa fixture --variant blank --profile equipment_wms
     python manage.py qa fixture --variant many --items 300
     python manage.py qa fixture --profile food_home
@@ -13,10 +13,17 @@ so the command refuses to run outside development and staging.
 
 ``one``, ``many`` and ``blank`` have every module on and hold one, several and no
 records (``blank`` with its locations archived); ``empty`` keeps what its profile
-switched on. A second run changes nothing: organizations are looked up by their
-admin's address and volume is topped up to the target. ``--reset`` deletes the
-organization and its accounts first, for state the product cannot undo (a completed
-stock take, an archived location).
+switched on. ``home`` is a household: always the food_home profile and that
+profile's modules, with products in packs, a recipe and a meal plan.
+
+``one`` and ``many`` also have a manager who sends approval requests, and ``many``
+has ``qa-owner@example.com``, the installation's administrator, with a registration
+request to decide.
+
+A second run changes nothing: organizations are looked up by their admin's address
+and volume is topped up to the target. ``--reset`` deletes the organization and its
+accounts first, for state the product cannot undo (a completed stock take, an
+archived location).
 """
 
 from __future__ import annotations
@@ -56,7 +63,14 @@ DEFAULT_MANY = 150
 #: Must satisfy the API's password policy, or the login screen refuses the account.
 DEFAULT_PASSWORD = 'QaFixture123'  # noqa: S105 — a fixture account, refused outside dev
 
-VARIANT_VOLUMES = {'empty': 0, 'blank': 0, 'one': 1, 'many': DEFAULT_MANY}
+VARIANT_VOLUMES = {'empty': 0, 'blank': 0, 'one': 1, 'many': DEFAULT_MANY, 'home': 0}
+
+#: The installation's administrator, a second admin of the "many" organization:
+#: backups and registration requests are shown to nobody else.
+OWNER_EMAIL = 'qa-owner@example.com'
+
+#: Who asks the installation for an account.
+APPLICANT_EMAIL = 'qa-applicant@example.com'
 
 #: The in-process order reader the "many" fixture binds for the sales screens.
 AI_STUB_NAME = 'QA order reader'
@@ -113,14 +127,20 @@ async def _ensure_org(db: Any, variant: str, password: str) -> tuple[Any, Any]:
     return org, user
 
 
-async def _ensure_member(db: Any, org: Any, variant: str, role: str, password: str):
-    """A member of *org* holding *role*, created if absent."""
+async def _ensure_account(
+    db: AsyncSession,
+    org: Organization,
+    email: str,
+    full_name: str,
+    role: str,
+    password: str,
+) -> User:
+    """A member of *org* holding *role* at *email*, created if absent."""
     from sqlalchemy import select
 
     from app.models.user import User
     from app.services.auth_service import get_password_hash
 
-    email = _email(variant, f'-{role}')
     user = (await db.scalars(select(User).where(User.email == email))).first()
     if user:
         user.organization_id = org.id
@@ -130,7 +150,7 @@ async def _ensure_member(db: Any, org: Any, variant: str, role: str, password: s
     user = User(
         email=email,
         hashed_password=get_password_hash(password),
-        full_name=f'QA {variant.title()} {role.title()}',
+        full_name=full_name,
         role=role,
         is_active=True,
         organization_id=org.id,
@@ -138,6 +158,36 @@ async def _ensure_member(db: Any, org: Any, variant: str, role: str, password: s
     db.add(user)
     await db.flush()
     return user
+
+
+async def _ensure_member(db: Any, org: Any, variant: str, role: str, password: str):
+    """The *variant* organization's member holding *role*."""
+    return await _ensure_account(
+        db,
+        org,
+        _email(variant, f'-{role}'),
+        f'QA {variant.title()} {role.title()}',
+        role,
+        password,
+    )
+
+
+async def _ensure_owner(db: AsyncSession, org: Organization, password: str) -> None:
+    """The installation's administrator, as an admin of *org*."""
+    owner = await _ensure_account(db, org, OWNER_EMAIL, 'QA Owner', 'admin', password)
+    await core_api.users.promote_superuser_async(db, owner.id)
+
+
+def _member_roles(variant: str) -> tuple[str, ...]:
+    # A manager sends the approval requests the filled organizations' admins decide.
+    return (
+        ('viewer', 'user', 'manager')
+        if VARIANT_VOLUMES[variant]
+        else (
+            'viewer',
+            'user',
+        )
+    )
 
 
 async def _apply_profile(db: Any, org: Any, user: Any, profile_id: str) -> None:
@@ -383,13 +433,20 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     Synchronous because the seeder is; a second copy of item creation here would let
     records and ledger drift apart. What gets seeded follows the organization's own
     modules, not the profile it was provisioned with.
+
+    An organization that already holds *items* records is left alone: the seeder
+    stops on the serial numbers it gave before, and would open the stock register a
+    second time for what the application has posted since.
     """
     import seed_demo_data as demo  # backend root, not a package
-    from app.database import SessionLocal
+    from app.models.item import Item
     from app.models.organization import Organization
 
-    db = SessionLocal()
+    db = database.SessionLocal()
     try:
+        held = db.query(Item).filter(Item.organization_id == org_id).count()
+        if held >= max(items, 1):
+            return {}
         org = db.get(Organization, org_id)
         modules = list(org.enabled_modules or []) if org is not None else []
         for needed in ('sales', 'order_link'):
@@ -407,7 +464,8 @@ async def _seed_screens(
 ) -> dict[str, int]:
     """What each module screen of *variant* needs on top of the volume.
 
-    ``blank`` has its profile's locations archived, for the warehouse empty states.
+    ``blank`` has its profile's locations archived, for the warehouse empty states;
+    ``home`` gets a household's records.
     """
     from app.cli._qa_screen_seed import seed_variant
 
@@ -522,12 +580,24 @@ async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
     """
     from sqlalchemy import delete, select
 
-    from app.models.user import User
+    from app.models.user import RegistrationRequest, User
 
-    emails = [_email(variant), _email(variant, '-viewer'), _email(variant, '-user')]
+    emails = [_email(variant)] + [
+        _email(variant, f'-{role}') for role in ('viewer', 'user', 'manager')
+    ]
+    removed: dict[str, int] = {}
+    if variant == 'many':
+        emails.append(OWNER_EMAIL)
+        # No organization holds it, and once approved it names the owner.
+        asked = await db.execute(
+            delete(RegistrationRequest).where(
+                RegistrationRequest.email == APPLICANT_EMAIL
+            )
+        )
+        if asked.rowcount:
+            removed['registration_requests'] = asked.rowcount
     users = (await db.scalars(select(User).where(User.email.in_(emails)))).all()
 
-    removed: dict[str, int] = {}
     for org_id in {u.organization_id for u in users if u.organization_id}:
         for table, count in (await wipe_organization_async(db, org_id)).items():
             removed[table] = removed.get(table, 0) + count
@@ -575,11 +645,14 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
 
     async with factory() as db:
         org, admin = await _ensure_org(db, variant, password)
-        await _apply_profile(db, org, admin, profile_id)
-        await _ensure_member(db, org, variant, 'viewer', password)
-        await _ensure_member(db, org, variant, 'user', password)
-        # ``empty`` keeps only what its profile switched on.
-        if variant != 'empty':
+        home = variant == 'home'
+        await _apply_profile(db, org, admin, 'food_home' if home else profile_id)
+        for role in _member_roles(variant):
+            await _ensure_member(db, org, variant, role, password)
+        if variant == 'many':
+            await _ensure_owner(db, org, password)
+        # ``empty`` and ``home`` keep only what their profiles switched on.
+        if variant not in ('empty', 'home'):
             module_registry.discover_modules()
             await _enable_qa_modules(
                 db,
@@ -642,9 +715,12 @@ def _provision_variants(
             console.print(f'[red]✘ {name}: {exc}[/]')
             sys.exit(1)
 
+        others = [_email(name, f'-{role}') for role in _member_roles(name)]
+        if name == 'many':
+            others.append(OWNER_EMAIL)
         console.print(
             f'[green]✔[/] {result["organization"]} — {result["admin"]} '
-            f'(+ {_email(name, "-viewer")}, {_email(name, "-user")})'
+            f'(+ {", ".join(others)})'
         )
         for key, value in (result['seeded'] or {}).items():
             console.print(f'    {key}: {value}')
@@ -655,7 +731,8 @@ def _provision_variants(
 @qa_app.command()
 def fixture(
     variant: str = typer.Option(
-        'all', help='empty | blank | one | many | all — which organization to provision'
+        'all',
+        help='empty | blank | one | many | home | all — which organization to provision',
     ),
     profile: str = typer.Option(
         'equipment_wms',
@@ -676,7 +753,7 @@ def fixture(
         False, '--yes', '-y', help='Answer the --reset confirmation with yes.'
     ),
 ):
-    """Provision the empty / one / many organizations a manual QA run needs."""
+    """Provision the organizations a manual QA run needs."""
     _guard_environment()
     _validate_password(password)
     wanted = _wanted_variants(variant)
@@ -714,7 +791,7 @@ def reset(
     variant: str = typer.Argument(
         ...,
         help='Which organization to clear: the part between "qa-" and "@" in '
-        'its admin address (empty | one | many | food | ...).',
+        'its admin address (empty | one | many | home | ...).',
     ),
     yes: bool = typer.Option(
         False, '--yes', '-y', help='Answer the confirmation with yes.'

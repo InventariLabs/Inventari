@@ -1,7 +1,8 @@
 """The records that give each module screen of the QA organizations a row.
 
 Every step writes only what is missing, so a second run changes nothing and leaves
-the demo seeder's rows alone. ``several`` tells the two filled organizations apart.
+the demo seeder's rows alone. ``several`` tells the two filled organizations apart;
+``home`` is filled by ``_qa_seed_trade_and_settings``.
 Writes go through the screens' services, so every row is one the application could
 have made.
 
@@ -22,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 import app.modules.purchase_orders as purchase_orders
 from app import database
+from app.cli._qa_seed_trade_and_settings import seed_home, seed_trade_and_settings
 from app.core.contracts import UserContextDTO
 from app.core.interceptors import interceptor_pipeline
 from app.core.public_api import core_api
@@ -751,6 +753,8 @@ async def seed_screens(
     await _kitchen(seed, product)
     await _widgets(seed)
     await _warehouse(seed, product)
+    # Last: the approval flow it switches on holds what the steps above would write.
+    await seed_trade_and_settings(seed, product)
     return seed.created
 
 
@@ -787,6 +791,10 @@ async def seed_variant(
         admin = await db.get_one(User, admin_id)
         if variant == 'blank':
             counts = await empty_the_floor(db, org, admin)
+        elif variant == 'home':
+            seed = _Seed(db, org, admin, several=False)
+            await seed_home(seed)
+            counts = seed.created
         else:
             # Startup wires this in a server; without it an equipment-category
             # record is not an asset anybody can be issued.
