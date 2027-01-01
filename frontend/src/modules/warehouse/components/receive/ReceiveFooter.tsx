@@ -9,6 +9,9 @@ interface Props {
   quantity: { value: string; unit: string } | null;
   shortCount: number;
   fromOrder: boolean;
+  /** Nothing on the sheet is the person's own: it is empty, or it holds only
+   *  what its order brought. */
+  untouched: boolean;
   problemText: string | null;
   /**
    * What the press does for this source: receive a delivery, a return, or add
@@ -30,6 +33,7 @@ export function ReceiveFooter({
   quantity,
   shortCount,
   fromOrder,
+  untouched,
   problemText,
   postLabel,
   postError,
@@ -53,7 +57,7 @@ export function ReceiveFooter({
   return (
     <ActionBar
       className="bottom-0 px-4 py-3"
-      nothingEntered={lineCount === 0}
+      nothingEntered={lineCount === 0 || untouched}
       second={{
         label: savingDraft
           ? t("receive.savingDraft")

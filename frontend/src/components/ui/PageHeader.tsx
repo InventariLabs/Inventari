@@ -64,6 +64,32 @@ function LevelAbove({
   );
 }
 
+/** The line under the title. */
+function Subtitle({
+  children,
+  onPhone,
+  underLink,
+}: {
+  children: string;
+  onPhone: boolean;
+  underLink: boolean;
+}) {
+  return (
+    // Fills the title block, and asks for no width of its own.
+    <p
+      className={cn(
+        "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
+        !onPhone && "hidden sm:block",
+        // A phone held sideways has no height for both: there the link takes
+        // the subtitle's line.
+        !onPhone && underLink && "[@media(max-height:500px)]:hidden",
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -120,15 +146,9 @@ export function PageHeader({
               {statusBadge}
             </div>
             {subtitle && (
-              // Fills the title block, and asks for no width of its own.
-              <p
-                className={cn(
-                  "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
-                  !subtitleOnPhone && "hidden sm:block",
-                )}
-              >
+              <Subtitle onPhone={subtitleOnPhone} underLink={!!above}>
                 {subtitle}
-              </p>
+              </Subtitle>
             )}
           </div>
         </div>

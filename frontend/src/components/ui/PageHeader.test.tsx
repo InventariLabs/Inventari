@@ -293,6 +293,29 @@ describe("PageHeader link to the level above", () => {
     );
   });
 
+  it("takes the subtitle's line on a low screen, unless a phone keeps it", () => {
+    const LOW = "[@media(max-height:500px)]:hidden";
+    const header = (backTo?: string, subtitleOnPhone = false) => (
+      <MemoryRouter>
+        <PageHeader
+          title="Order 42"
+          subtitle="Due on Friday"
+          subtitleOnPhone={subtitleOnPhone}
+          backTo={backTo}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(header("/orders"));
+    const subtitle = () => screen.getByText("Due on Friday");
+    expect(subtitle()).toHaveClass(LOW);
+
+    rerender(header("/orders", true));
+    expect(subtitle()).not.toHaveClass(LOW);
+    // With no way back there is no link to make room for.
+    rerender(header());
+    expect(subtitle()).not.toHaveClass(LOW);
+  });
+
   it("wraps a long name inside the page", () => {
     const long = "A".repeat(200);
     render(

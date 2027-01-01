@@ -1696,7 +1696,9 @@ end of its form with `inline`. When the page and a part of it both have a step t
 stands in the bar and the page's goes into the menu. Do not fix a second bar to the bottom of a screen: the
 footer of a list, a settings page or a packing step is this one. A screen no higher than 500px (a phone held
 sideways) is too low for a bar and a first choice at once: while nothing is entered yet, a page that passes
-`nothingEntered` has its buttons at the end of the page (Receive goods, Issue goods, Move goods). On a phone
+`nothingEntered` has its buttons at the end of the page (Receive goods, Issue goods, Move goods). Lines an
+order brought are not entered: a receipt opened from one has its buttons there until something is changed.
+On a phone
 notifications stand above every element that carries `data-keep-clear`, as these bars do; a bar drawn by
 hand carries it too.
 
@@ -1847,6 +1849,8 @@ beside it.
 - The row is 28px. Under a finger the link's press area is 44px and reaches 8px past the row above and
   below, so the page starts no lower than with a mouse; under a module's menu the header also gives up
   its top inset there. A long name wraps.
+- On a screen no higher than 500px (a phone held sideways) the link takes the subtitle's line: under it a
+  subtitle is drawn only where a phone keeps it too (`subtitleOnPhone`).
 - Below `sm` the app bar's arrow goes back and the link is not drawn, except over a page that passes
   `parent`.
 

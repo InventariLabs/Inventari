@@ -1,7 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { openReceive } from "./helpers/receive-screen";
+import { startSeed } from "./helpers/receive-seed";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -242,6 +243,18 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   });
 }
 
+/** Those of `elements` whose foot has something else lying over it. */
+function coveredAtFoot(elements: Locator) {
+  return elements.evaluateAll((all) =>
+    all.filter((element) => {
+      const { x, width, bottom } = element.getBoundingClientRect();
+      return !element.contains(
+        document.elementFromPoint(x + width / 2, bottom - 2),
+      );
+    }),
+  );
+}
+
 /** The account's own language is shared with the other specs. */
 async function readInGerman(page: Page) {
   await page.route("**/api/v1/auth/me", async (route) => {
@@ -277,18 +290,47 @@ for (const viewport of [
           timeout: 30000,
         });
         // The foot of each card, as the page opens: what a finger finds there.
-        await expect
-          .poll(() =>
-            choices.evaluateAll((cards) =>
-              cards.filter((card) => {
-                const { x, width, bottom } = card.getBoundingClientRect();
-                return !card.contains(
-                  document.elementFromPoint(x + width / 2, bottom - 2),
-                );
-              }),
-            ),
-          )
-          .toHaveLength(0);
+        await expect.poll(() => coveredAtFoot(choices)).toHaveLength(0);
+      });
+    }
+
+    test("nothing lies over it on a receipt opened from an order", async ({
+      page,
+      authenticatedPage,
+      playwright,
+      baseURL,
+    }, testInfo) => {
+      void authenticatedPage;
+      const seed = await startSeed({ playwright }, baseURL, testInfo);
+      const supplier = await seed.partner("Supplier", "SUPPLIER");
+      const product = await seed.product("Tea");
+      const order = await seed.order(supplier, [{ product, quantity: 2 }]);
+      await readInGerman(page);
+      await page.goto(`/warehouse/receive?order=${order.id}`);
+      // The order's line is on the sheet once the footer counts it.
+      await expect(page.getByTestId("action-bar")).toContainText("1 Position", {
+        timeout: 30000,
+      });
+      await expect
+        .poll(() => coveredAtFoot(page.getByRole("radio")))
+        .toHaveLength(0);
+    });
+
+    // The first line under the choice, which the bar of a narrow phone meets.
+    for (const [screen, next] of [
+      ["issue", "Das Büro erhält: Auslieferung"],
+      ["move", "Was umgelagert wird"],
+    ]) {
+      test(`the bar leaves "${next}" to be read on ${screen}`, async ({
+        page,
+        authenticatedPage,
+      }) => {
+        void authenticatedPage;
+        await readInGerman(page);
+        await page.goto(`/warehouse/${screen}`);
+        const line = page.getByText(next);
+        await expect(line).toBeVisible({ timeout: 30000 });
+        await expect.poll(() => coveredAtFoot(line)).toHaveLength(0);
       });
     }
   });

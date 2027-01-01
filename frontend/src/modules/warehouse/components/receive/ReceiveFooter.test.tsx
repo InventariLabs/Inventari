@@ -4,12 +4,13 @@ import { SHORT_QUERY } from "@/components/ui/ActionBar";
 import { mockPhoneViewport } from "@/test/viewport";
 import { ReceiveFooter } from "./ReceiveFooter";
 
-const footer = (lineCount: number) => (
+const footer = (lineCount: number, untouched = false) => (
   <ReceiveFooter
     lineCount={lineCount}
     quantity={null}
     shortCount={0}
     fromOrder={false}
+    untouched={untouched}
     problemText={null}
     postLabel="Receive"
     postError={null}
@@ -29,6 +30,16 @@ describe("ReceiveFooter", () => {
     expect(bar()).not.toHaveClass("sticky");
 
     rerender(footer(1));
+    expect(bar()).toHaveClass("sticky");
+  });
+
+  it("does not float over a short screen with only its order's lines", () => {
+    mockPhoneViewport(SHORT_QUERY);
+    const { rerender } = render(footer(2, true));
+    const bar = () => screen.getByTestId("action-bar");
+    expect(bar()).not.toHaveClass("sticky");
+
+    rerender(footer(2));
     expect(bar()).toHaveClass("sticky");
   });
 });
