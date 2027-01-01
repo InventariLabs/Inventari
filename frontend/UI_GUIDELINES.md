@@ -719,7 +719,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 | `resultCount`           | `number`                                 | Shows "N results" when set                                                        |
 | `resultCountLabel`      | `string`                                 | Custom noun after the count (default: the translated "N results")                 |
 | `resultCountCapped`     | `boolean`                                | The list stopped counting at `resultCount`: reads "more than N"                   |
-| `paging`                | `PagingProps`                            | The list's paging: two arrows beside the count, from `xl` up                      |
+| `paging`                | `PagingProps`                            | Two arrows beside the count, from `xl` up, where they cut no filter               |
 | `className`             | `string`                                 | Extra classes on the outer wrapper (spacing in the page layout)                   |
 
 **Rules:**

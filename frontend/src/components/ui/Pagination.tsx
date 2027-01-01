@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PHONE_QUERY } from "@/components/ui/ActionBar";
@@ -8,8 +8,6 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatNumberLocale } from "@/utils/formatters";
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100, 200];
-/** Where a list's top bar has room for the second pair of arrows. */
-const TOP_ARROWS_QUERY = "(min-width: 1280px)";
 /** In a narrower column the two words leave the range no room: chevrons only. */
 const WORDS_NEED_ROOM = "[@container(max-width:29.99rem)]:sr-only";
 
@@ -72,22 +70,28 @@ function readPage({
 }
 
 /**
- * The two arrows and the range for a list's top bar, beside its count, on a
- * window wide enough to hold them.
+ * The two arrows and the range for a list's top bar, beside its count. The bar
+ * says when they show (`useArrowsRoom` in `ListControlBar.tsx`).
  */
 export function PaginationArrows(props: PagingProps) {
   const { t } = useTranslation("common");
-  const roomy = useMediaQuery(TOP_ARROWS_QUERY);
-  const { range, isFirst, isLast, onePage } = readPage(props);
-  if (!roomy || onePage) return null;
+  const { total, range, isFirst, isLast, onePage } = readPage(props);
+  if (onePage) return null;
+  // The digits of the last page's range: what the first page is measured for.
+  const widest = `${2 * formatNumberLocale(total, 0).length + 1}ch`;
   return (
     // The group's name tells this pair from the one under the list.
     <span
       role="group"
       aria-label={t("pagination.top")}
-      className="flex shrink-0 items-center gap-2"
+      className="flex shrink-0 items-center gap-2 group-data-[arrows=hidden]/filters:hidden"
     >
-      <span className="text-xs font-medium text-on tabular-nums">{range}</span>
+      <span
+        style={{ "--widest": widest } as CSSProperties}
+        className="text-xs font-medium text-on tabular-nums group-data-[arrows=measured]/filters:min-w-[var(--widest)]"
+      >
+        {range}
+      </span>
       <span className="flex items-center gap-1.5">
         <Button
           variant="outline"

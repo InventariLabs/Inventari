@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
+import { mockPhoneViewport } from "@/test/viewport";
 import Pagination, { PaginationArrows } from "./Pagination";
 
 const base = {
@@ -212,10 +212,7 @@ describe("Pagination", () => {
 });
 
 describe("PaginationArrows, beside a list's count", () => {
-  const wide = () => mockWideViewport("(min-width: 1280px)");
-
-  it("shows the page's range and two named arrows on a wide window", () => {
-    wide();
+  it("shows the page's range and two named arrows", () => {
     const onNext = vi.fn();
     render(<PaginationArrows {...base} skip={50} onNext={onNext} />);
 
@@ -228,13 +225,7 @@ describe("PaginationArrows, beside a list's count", () => {
     expect(onNext).toHaveBeenCalledOnce();
   });
 
-  it("is absent on a narrower window", () => {
-    const { container } = render(<PaginationArrows {...base} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("is absent when there is one page, whatever size was chosen", () => {
-    wide();
     const { container } = render(
       <PaginationArrows {...base} limit={200} total={120} />,
     );

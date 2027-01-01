@@ -6,6 +6,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
@@ -200,8 +201,9 @@ export default function RecipeCatalogPage() {
 
       {/* The month's production result. On a phone it sits after the recipes,
           or it would fill the first screen and push the first recipe below the
-          fold. */}
-      <div className="order-last md:order-none">
+          fold; a search puts it there on any screen, as it is not about what
+          was found. */}
+      <div className={cn("order-last", !search && "md:order-none")}>
         <MakerResultWidget />
       </div>
 

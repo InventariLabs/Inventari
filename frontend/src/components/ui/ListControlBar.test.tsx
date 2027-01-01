@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, onTestFinished, vi } from "vitest";
+import { mockWideViewport } from "@/test/viewport";
 import { ListControlBar } from "./ListControlBar";
 
 describe("ListControlBar", () => {
@@ -621,5 +622,80 @@ describe("ListControlBar search limit", () => {
     );
 
     expect(screen.getByRole("textbox")).toHaveAttribute("maxlength", "100");
+  });
+});
+
+describe("ListControlBar arrows beside the count", () => {
+  const paging = {
+    skip: 0,
+    limit: 50,
+    total: 561,
+    onPrev: vi.fn(),
+    onNext: vi.fn(),
+  };
+  const bar = () => (
+    <ListControlBar
+      resultCount={561}
+      paging={paging}
+      secondaryFilters={[
+        { key: "low", label: "Low stock", active: false, onToggle: vi.fn() },
+      ]}
+    />
+  );
+  const arrows = () =>
+    screen.queryByRole("group", { name: "Pages, above the list" });
+  const rowOf = (element: HTMLElement | null) =>
+    element?.closest<HTMLElement>("[data-arrows]");
+
+  /** A filter track of 800px: full of `chips`, less the arrows when drawn. */
+  function stubTrack(chips: number) {
+    const room = (track: Element) =>
+      track.closest("[data-arrows]")?.getAttribute("data-arrows") === "hidden"
+        ? 800
+        : 680;
+    const proto = HTMLElement.prototype;
+    Object.defineProperties(proto, {
+      clientWidth: {
+        configurable: true,
+        get(this: Element) {
+          return room(this);
+        },
+      },
+      scrollWidth: {
+        configurable: true,
+        get(this: Element) {
+          return Math.max(chips, room(this));
+        },
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(proto, "clientWidth");
+      Reflect.deleteProperty(proto, "scrollWidth");
+    });
+  }
+
+  it("draws none below 1280px", () => {
+    render(bar());
+    expect(screen.getByText("561 results")).toBeInTheDocument();
+    expect(arrows()).toBeNull();
+  });
+
+  it("shows them where every filter still fits", () => {
+    mockWideViewport("(min-width: 1280px)");
+    stubTrack(600);
+    render(bar());
+    expect(rowOf(arrows())).toHaveAttribute("data-arrows", "shown");
+  });
+
+  it("leaves them out where they would cut a filter, and keeps them out", () => {
+    mockWideViewport("(min-width: 1280px)");
+    stubTrack(700);
+    const { rerender } = render(bar());
+    expect(rowOf(arrows())).toHaveAttribute("data-arrows", "hidden");
+
+    // Without the arrows the filters fit, which must not bring them back.
+    rerender(bar());
+    expect(rowOf(arrows())).toHaveAttribute("data-arrows", "hidden");
+    expect(arrows()).toHaveClass("group-data-[arrows=hidden]/filters:hidden");
   });
 });
