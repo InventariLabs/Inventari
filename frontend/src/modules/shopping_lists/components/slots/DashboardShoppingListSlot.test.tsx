@@ -1,5 +1,5 @@
 /** What the shopping lists draw on the inventory's start page, in both its layouts. */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -66,6 +66,24 @@ describe("the shopping lists on the inventory's start page", () => {
     );
     expect(
       await screen.findByRole("dialog", { name: "Review Suggestions" }),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it.each([
+    ["the list", [list], "Saturday"],
+    ["the way to a first list", [], "No active shopping lists"],
+  ])("keeps the reordering in one frame with %s", async (_, lists, text) => {
+    serve({ lists });
+    showTile();
+
+    const frame = (await screen.findByText(text)).closest<HTMLElement>(
+      ".border",
+    )!;
+    expect(
+      await within(frame).findByRole("button", {
+        name: "Review what to reorder",
+      }),
     ).toBeInTheDocument();
     await settle();
   });
