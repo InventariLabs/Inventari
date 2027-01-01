@@ -940,6 +940,7 @@
     "updated": "Sammlung aktualisiert",
     "deleted": "Sammlung gelöscht",
     "added": "Zur Sammlung hinzugefügt",
+    "added_some": "Hinzugefügt: {{added}} von {{total}}. Die übrigen bleiben ausgewählt.",
     "error": "Sammlungsvorgang fehlgeschlagen",
     "add_modal_title": "Rezepte zu „{{name}}“ hinzufügen",
     "add_search_placeholder": "Rezepte suchen",

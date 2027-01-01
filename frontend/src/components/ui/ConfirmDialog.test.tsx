@@ -305,6 +305,35 @@ describe("ConfirmDialog — focus on the way out", () => {
   });
 });
 
+describe("ConfirmDialog — Escape while the answer is awaited", () => {
+  it("stays open, so a refusal still has somewhere to be shown", async () => {
+    let refuse: (cause: Error) => void = () => undefined;
+    const onCancel = vi.fn();
+    render(
+      <ConfirmDialog
+        open
+        title="T"
+        message="M"
+        confirmLabel="Do it"
+        onConfirm={() =>
+          new Promise((_resolve, reject) => {
+            refuse = reject;
+          })
+        }
+        onCancel={onCancel}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Do it" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(onCancel).not.toHaveBeenCalled();
+
+    refuse(new Error("refused"));
+    await screen.findByRole("alert");
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ConfirmDialog — unmounted while closing", () => {
   afterEach(() => {
     vi.useRealTimers();

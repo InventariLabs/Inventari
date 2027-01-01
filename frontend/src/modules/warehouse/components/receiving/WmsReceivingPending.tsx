@@ -256,6 +256,24 @@ export default function WmsReceivingPending({
     };
   };
 
+  /** Says which shelf label a count on this line still waits for, if any. */
+  const shelfMissing = (line: WmsReceiveLine): boolean => {
+    const { waiting } = awaitedShelf(line);
+    if (waiting === null) return false;
+    toast.error(t("receiving.toast.shelf_required", { location: waiting }));
+    return true;
+  };
+
+  /**
+   * Opens a sheet the count is typed in, unless a shelf label comes first: with the
+   * sheet open nothing can be scanned. An older refusal is not about this count.
+   */
+  const ask = (open: (asked: HeldAsk) => void, asked: HeldAsk) => {
+    if (shelfMissing(asked.line)) return;
+    setError(null);
+    open(asked);
+  };
+
   /** Opens the page of a receipt that no session can be opened on. */
   const handOver = (documentId: string, state?: UnsavedCountState) => {
     handedOver.current = true;
@@ -286,7 +304,7 @@ export default function WmsReceivingPending({
       confirmed = await confirmReceipt.mutateAsync(document.id);
     } catch (refused) {
       toastConfirmRefusal(refused, t("receive.errors.startFailed"));
-      handOver(document.id);
+      handOver(document.id, { unsavedCount: count });
       return null;
     }
     if (userId) {
@@ -338,14 +356,9 @@ export default function WmsReceivingPending({
     if (receipt.current) return;
     const lineIndex = lines.findIndex((line) => line.key === lineId);
     if (lineIndex < 0) return;
-    const shelf = awaitedShelf(provisionalLines[lineIndex]);
-    if (shelf.waiting !== null) {
-      toast.error(
-        t("receiving.toast.shelf_required", { location: shelf.waiting }),
-      );
-      return;
-    }
     const line = provisionalLines[lineIndex];
+    if (shelfMissing(line)) return;
+    const shelf = awaitedShelf(line);
     await openReceipt(
       {
         product: line.product_name ?? "",
@@ -618,10 +631,10 @@ export default function WmsReceivingPending({
           onClose();
         }}
         onReportHeld={(line, quantity, tracking) =>
-          setHeld({ line, quantity, tracking })
+          ask(setHeld, { line, quantity, tracking })
         }
         onSplitLots={(line, quantity, tracking) =>
-          setSplitting({ line, quantity, tracking })
+          ask(setSplitting, { line, quantity, tracking })
         }
         onComplete={() => undefined}
         onClose={onClose}
@@ -636,8 +649,6 @@ export default function WmsReceivingPending({
           isLoading={submitting}
           serverError={error}
           onConfirm={(id, qty, code, reason, replaceScans, heldQty) => {
-            const tracking = held.tracking;
-            setHeld(null);
             void firstCount(
               id,
               qty,
@@ -645,7 +656,7 @@ export default function WmsReceivingPending({
               reason,
               replaceScans ?? false,
               heldQty,
-              tracking,
+              held.tracking,
             );
           }}
           onCancel={() => setHeld(null)}
@@ -660,11 +671,17 @@ export default function WmsReceivingPending({
             isLoading={submitting}
             serverError={error}
             onConfirm={(total, parts) => {
-              const lineId = splitting.line.id;
-              setSplitting(null);
-              void firstCount(lineId, total, "", undefined, true, undefined, {
-                parts,
-              });
+              void firstCount(
+                splitting.line.id,
+                total,
+                "",
+                undefined,
+                true,
+                undefined,
+                {
+                  parts,
+                },
+              );
             }}
             onCancel={() => setSplitting(null)}
           />
@@ -677,7 +694,7 @@ export default function WmsReceivingPending({
           lines={provisionalLines}
           onPick={(line, tracking) => {
             setCarton(null);
-            setHeld({
+            ask(setHeld, {
               line,
               quantity: Number(line.received_quantity),
               tracking,

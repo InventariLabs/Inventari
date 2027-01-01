@@ -263,6 +263,28 @@ describe("DocumentsPage — what a row asks for", () => {
     );
   });
 
+  it("keeps the dialog and the typed reason when cancelling is refused", async () => {
+    givenList();
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+    press("row-doc-1", "onRequestAction", "cancel", draft);
+    const dialog = await screen.findByRole("alertdialog");
+    const reason = within(dialog).getByLabelText("Reason (optional)");
+    await user.type(reason, "Duplicate entry");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Cancel document" }),
+    );
+    const { onError } = m.cancel.mock.lastCall?.[1] as {
+      onError: (error: unknown) => void;
+    };
+    act(() => onError(refusal("Already shipped")));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Already shipped",
+    );
+    expect(reason).toHaveValue("Duplicate entry");
+  });
+
   it("reads the whole document before opening the edit form, and closes it", () => {
     givenList();
     const full = warehouseDocument({ id: "doc-1" });

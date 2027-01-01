@@ -16,13 +16,14 @@ export interface UnsavedCountState {
 }
 
 /**
- * Says on a receipt waiting for approval that the count which opened it was not
- * saved: nothing can be counted on it before the approval.
+ * Says on a receipt that waits for approval, or was not confirmed, that the count which opened it was
+ * not saved.
  */
 export default function UnsavedCountNotice({ status }: { status: string }) {
   const { t } = useTranslation("warehouse");
   const count = (useLocation().state as UnsavedCountState | null)?.unsavedCount;
-  if (!count || status !== "PENDING_APPROVAL") return null;
+  const waits = status === "PENDING_APPROVAL";
+  if (!count || !(waits || status === "DRAFT")) return null;
   const counted = [
     count.product,
     count.quantity === undefined
@@ -36,7 +37,9 @@ export default function UnsavedCountNotice({ status }: { status: string }) {
       role="status"
       className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-on-warning [overflow-wrap:anywhere]"
     >
-      {t("receiving.phone.countNotSaved", { counted })}
+      {waits
+        ? t("receiving.phone.countNotSaved", { counted })
+        : t("receiving.phone.countNotSavedDraft", { counted })}
     </p>
   );
 }

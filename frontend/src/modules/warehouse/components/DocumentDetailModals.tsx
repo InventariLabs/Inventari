@@ -50,7 +50,8 @@ interface DocumentDetailModalsProps {
   postNowSendsForApproval?: boolean;
   confirmMessage: string;
   confirmVariant: "danger" | "default";
-  onConfirmAction: (reason?: string) => void;
+  /** Answers a promise when the dialog is to wait for it and show its refusal. */
+  onConfirmAction: (reason?: string) => unknown;
   onConfirmCancel: () => void;
   onCompleteDocument?: (id: string) => void;
   unitMismatch?: UnitMismatchPrompt | null;
@@ -247,14 +248,14 @@ export default function DocumentDetailModals({
           // document" would read as opposites.
           confirmLabel={words.confirm}
           cancelLabel={words.keep}
-          onConfirm={() => {
-            if (confirmAction === "cancel") {
-              onConfirmAction(cancelReason.trim() || undefined);
-              setCancelReason("");
-              return;
-            }
-            onConfirmAction();
-          }}
+          errorFallback={
+            confirmAction === "cancel" ? t("errors.cancelFailed") : undefined
+          }
+          onConfirm={() =>
+            confirmAction === "cancel"
+              ? onConfirmAction(cancelReason.trim() || undefined)
+              : onConfirmAction()
+          }
           onCancel={() => {
             setCancelReason("");
             onConfirmCancel();

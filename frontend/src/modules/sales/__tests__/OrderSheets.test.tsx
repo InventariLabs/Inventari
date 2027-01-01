@@ -45,6 +45,7 @@ const LINE_ID = "55555555-5555-4555-8555-555555555555";
 const order = {
   id: ORDER_ID,
   version: 3,
+  lines: [] as OrderLine[],
   invoice_records: [],
   money: { paid: "0.00" } as Partial<Order["money"]> as Order["money"],
 } as Partial<Order> as Order;
@@ -238,6 +239,101 @@ describe("the order sheets' body", () => {
       expect(body).not.toHaveClass("p-4");
       view.unmount();
     }
+  });
+});
+
+describe("adding several lines at once", () => {
+  const added = (name: string): OrderLine => ({ ...line, id: name, name });
+
+  /** The order behind the API; `answer` may refuse the nth request. */
+  function serveLines(answer: (nth: number) => Response | null) {
+    const sent: { name: string; version: number }[] = [];
+    let current = order;
+    server.use(
+      http.post("/api/v1/sales/orders/:id/lines", async ({ request }) => {
+        const body = (await request.json()) as {
+          name: string;
+          version: number;
+        };
+        sent.push({ name: body.name, version: body.version });
+        const refused = answer(sent.length);
+        if (refused) return refused;
+        current = {
+          ...current,
+          version: current.version + 1,
+          lines: [...current.lines, added(body.name)],
+        };
+        return HttpResponse.json(current);
+      }),
+    );
+    return { sent, current: () => current };
+  }
+
+  async function typeServices(names: string[]) {
+    const user = userEvent.setup();
+    for (const [i, name] of names.entries()) {
+      await user.click(screen.getByRole("button", { name: "Add a service" }));
+      const field = screen.getAllByLabelText("Service or fee")[i]!;
+      await user.type(field, name);
+      await user.type(screen.getAllByLabelText("Price before tax")[i]!, "5");
+    }
+    return user;
+  }
+  const submit = () =>
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Add lines",
+    });
+
+  it("sends after a refusal only the lines not added yet, and names the added ones", async () => {
+    const { sent, current } = serveLines((nth) =>
+      nth === 2 ? HttpResponse.json({ detail: "boom" }, { status: 500 }) : null,
+    );
+    const onClose = vi.fn();
+    const view = render(<AddLinesSheet order={order} onClose={onClose} />);
+    const user = await typeServices(["Gift wrap", "Engraving", "Insurance"]);
+    await user.click(submit());
+
+    expect(await screen.findByText("Added: Gift wrap.")).toBeInTheDocument();
+    expect(
+      screen.getByText("The lines below were not added."),
+    ).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Gift wrap")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Engraving")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    view.rerender(<AddLinesSheet order={current()} onClose={onClose} />);
+    await user.click(submit());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent.map((one) => one.name)).toEqual([
+      "Gift wrap",
+      "Engraving",
+      "Engraving",
+      "Insurance",
+    ]);
+  });
+
+  it("names a line the order holds although its answer was lost, before adding it again", async () => {
+    const { sent, current } = serveLines((nth) =>
+      nth === 1 ? HttpResponse.error() : null,
+    );
+    const onClose = vi.fn();
+    const view = render(<AddLinesSheet order={order} onClose={onClose} />);
+    const user = await typeServices(["Gift wrap"]);
+    await user.click(submit());
+    await screen.findByText("The lines below were not added.");
+
+    // Read again, the order has the line whose answer never came.
+    view.rerender(
+      <AddLinesSheet
+        order={{ ...current(), version: 4, lines: [added("Gift wrap")] }}
+        onClose={onClose}
+      />,
+    );
+    await user.click(submit());
+    expect(
+      await screen.findByText(/The order now also has: Gift wrap\./),
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
   });
 });
 

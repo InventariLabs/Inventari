@@ -124,14 +124,27 @@ export default function DocumentsPage() {
     if (!confirmAction) return;
     const { type, doc } = confirmAction;
 
+    if (type === "cancel") {
+      const reason = cancelReason.trim();
+      // The dialog holds the typed reason, so it stays open on a refusal and
+      // shows it.
+      return new Promise<void>((resolve, reject) => {
+        cancelDocument.mutate(reason ? { id: doc.id, reason } : doc.id, {
+          onSuccess: () => {
+            toast.success(t("toast.cancelled"));
+            setConfirmAction(null);
+            setCancelReason("");
+            resolve();
+          },
+          onError: reject,
+        });
+      });
+    }
+
     const toastMap = {
       confirm: {
         success: t("toast.confirmed"),
         error: t("errors.confirmFailed"),
-      },
-      cancel: {
-        success: t("toast.cancelled"),
-        error: t("errors.cancelFailed"),
       },
       delete: { success: t("toast.deleted"), error: t("errors.deleteFailed") },
     };
@@ -139,12 +152,10 @@ export default function DocumentsPage() {
       onSuccess: () => {
         toast.success(toastMap[type].success);
         setConfirmAction(null);
-        setCancelReason("");
       },
       onError: (err: unknown) => {
         toast.error(extractApiError(err, toastMap[type].error));
         setConfirmAction(null);
-        setCancelReason("");
       },
     };
 
@@ -152,12 +163,7 @@ export default function DocumentsPage() {
       confirmDocument.mutate(doc.id, callbacks);
       return;
     }
-    if (type === "delete") {
-      deleteDocument.mutate(doc.id, callbacks);
-      return;
-    }
-    const reason = cancelReason.trim();
-    cancelDocument.mutate(reason ? { id: doc.id, reason } : doc.id, callbacks);
+    deleteDocument.mutate(doc.id, callbacks);
   };
 
   const bulk = useDocumentBulkActions(documents, {
@@ -348,6 +354,7 @@ export default function DocumentsPage() {
           message={t(`confirmDialog.${confirmAction.type}Message`)}
           variant={confirmAction.type === "confirm" ? "default" : "danger"}
           {...confirmButtonLabels(confirmAction.type, t)}
+          errorFallback={t("errors.cancelFailed")}
           onConfirm={handleAction}
           onCancel={() => {
             setConfirmAction(null);

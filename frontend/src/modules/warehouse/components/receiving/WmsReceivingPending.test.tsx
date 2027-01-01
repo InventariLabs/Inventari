@@ -698,10 +698,7 @@ describe("WmsReceivingPending", () => {
         "/warehouse/documents/doc-9",
         {
           replace: true,
-          state:
-            answer instanceof Error
-              ? undefined
-              : { unsavedCount: { product: "Sugar" } },
+          state: { unsavedCount: { product: "Sugar" } },
         },
       );
       // The second scan has had its turn once the queue is through.
@@ -850,6 +847,54 @@ describe("WmsReceivingPending", () => {
         discrepancy_code: "DAMAGE",
       }),
     );
+  });
+
+  it("keeps the held answer typed when the receipt could not be created, and sends it again", async () => {
+    state.create.mockRejectedValueOnce(new Error("down"));
+    const user = userEvent.setup();
+    const build = vi.fn((): DocumentCreate => ({
+      type: "IN",
+      lines: [{ product_template_id: "tpl-rice", expected_quantity: "3" }],
+    }));
+    renderPending([draft()], vi.fn(), build);
+    await screen.findByRole("region", { name: "Rice" });
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    const sheet = within(
+      await screen.findByRole("dialog", { name: "Record received quantity" }),
+    );
+    const held = sheet.getByTestId("short-receive-held");
+    await user.clear(held);
+    await user.type(held, "2");
+    await user.click(sheet.getByRole("button", { name: /Confirm/ }));
+
+    expect(await sheet.findByRole("alert")).toHaveTextContent(
+      "Could not save the draft.",
+    );
+    expect(held).toHaveValue(2);
+
+    await user.click(sheet.getByRole("button", { name: /Confirm/ }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+    expect(state.create.mock.calls[1][0].data.lines[0]).toEqual(
+      expect.objectContaining({ held_quantity: 2, discrepancy_code: "DAMAGE" }),
+    );
+  });
+
+  it("asks for the shelf label before the held sheet opens", async () => {
+    state.profile.confirm_shelf_by_scan = true;
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Shelf A"),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Record received quantity" }),
+    ).not.toBeInTheDocument();
   });
 
   it("says why a receipt could not be created and stays on the card", async () => {

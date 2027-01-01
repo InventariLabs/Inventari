@@ -298,7 +298,9 @@ export function ConfirmDialog({
     <AlertDialog
       open={open}
       onOpenChange={(isOpen) => {
-        if (isOpen || answeredRef.current) return;
+        // Escape closes past the disabled cancel button; a dialog closed halfway
+        // would take a refusal, and what was typed, with it.
+        if (isOpen || busy || answeredRef.current) return;
         onCancel();
       }}
     >

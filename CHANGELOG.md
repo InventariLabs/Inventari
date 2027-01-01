@@ -563,6 +563,11 @@ under each release's tag:
 
 ### Fixed
 
+- **After a save that failed, a second press no longer does something else than
+  the screen shows.** Confirming a customer's order could reserve the old
+  quantity while the box showed the new one, and adding lines to an order again
+  could enter the same line twice. What you typed now stays, the screen says
+  what was not saved, and the next press sends only that.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

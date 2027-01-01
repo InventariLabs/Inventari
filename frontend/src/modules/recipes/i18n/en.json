@@ -940,6 +940,7 @@
     "updated": "Collection updated",
     "deleted": "Collection deleted",
     "added": "Added to collection",
+    "added_some": "Added: {{added}} of {{total}}. The ones not added stay selected.",
     "error": "Collection operation failed",
     "add_modal_title": "Add recipes to \"{{name}}\"",
     "add_search_placeholder": "Search recipes",
