@@ -1514,12 +1514,11 @@ describe("the customer's order page", () => {
   });
 
   it("writes the year of an order handed over in an earlier one", async () => {
-    vi.setSystemTime(new Date("2028-01-20T12:00:00Z"));
     server.use(
       http.get(`${ROOT}/page`, () =>
         HttpResponse.json(
           live({
-            orders: [{ ...order, state: "shipped", shipped_on: "2026-11-30" }],
+            orders: [{ ...order, state: "shipped", shipped_on: "2025-11-28" }],
           }),
         ),
       ),
@@ -1527,7 +1526,7 @@ describe("the customer's order page", () => {
     open();
 
     expect(
-      await screen.findByText(/^for .* · on Mon, Nov 30, 2026$/),
+      await screen.findByText(/^for .* · on Fri, Nov 28, 2025$/),
     ).toBeInTheDocument();
   });
 });

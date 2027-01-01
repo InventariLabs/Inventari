@@ -206,14 +206,13 @@ describe("the customer's order link tab", () => {
   });
 
   it.each([
-    ["without the year in the same year", "2026-12-20T12:00:00Z", undefined],
-    ["with the year in a later one", "2028-01-20T12:00:00Z", "numeric"],
+    ["without the year in the same year", "2026-11-24T23:30:00Z", undefined],
+    ["with the year in a later one", "2025-11-24T23:30:00Z", "numeric"],
   ] as const)(
     "stamps a use on the reader's clock %s",
-    async (_case, today, year) => {
+    async (_case, used, year) => {
       vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date(today));
-      const used = "2026-11-24T23:30:00Z";
+      vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
       tab({ ...none, link: { ...link, last_used_at: used } });
 
       const reader = new Intl.DateTimeFormat("en", {
