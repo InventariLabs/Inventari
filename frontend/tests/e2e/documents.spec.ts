@@ -318,7 +318,8 @@ test.describe("New receipt — the lines are on the first screen", () => {
   const openForm = async (page: Page) => {
     // "New" on a phone, "New document" from a tablet up.
     await page.getByRole("button", { name: /^New( document)?$/ }).click();
-    await page.getByRole("menuitem", { name: "Receipt", exact: true }).click();
+    // The organization may add its own label: "Receipt (PZ)".
+    await page.getByRole("menuitem", { name: /^Receipt\b/ }).click();
     return page.getByRole("dialog", { name: "New document" });
   };
 
