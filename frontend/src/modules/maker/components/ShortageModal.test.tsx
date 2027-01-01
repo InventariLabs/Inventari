@@ -118,18 +118,6 @@ describe("ShortageModal", () => {
     expect(screen.getByText("unit mismatch")).toBeInTheDocument();
   });
 
-  it("supports title/hint overrides (complete-time shortage)", () => {
-    renderModal({
-      variant: "danger",
-      canConfirm: false,
-      title: "Cannot complete — insufficient stock",
-      hint: "These ingredients ran out since the batch was planned.",
-    });
-    expect(
-      screen.getByText("Cannot complete — insufficient stock"),
-    ).toBeInTheDocument();
-  });
-
   it("shows a phone each shortage as a card, with every amount labelled", () => {
     const realMatchMedia = window.matchMedia;
     mockPhoneViewport("(max-width: 639px)");

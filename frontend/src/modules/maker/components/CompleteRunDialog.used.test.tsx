@@ -121,6 +121,21 @@ describe("closing a draft with what each ingredient really used", () => {
     ]);
   });
 
+  it("puts the amounts right under what came out, ahead of the fields that have a default", () => {
+    openDialog("WARN");
+
+    const used = screen.getByTestId("maker-used-ingredients");
+    const follows = (a: Node, b: Node) =>
+      a.compareDocumentPosition(b) === Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(
+      follows(screen.getByTestId("maker-complete-actual-qty-input"), used),
+    ).toBe(true);
+    expect(
+      follows(used, document.getElementById("maker-complete-made-on")!),
+    ).toBe(true);
+  });
+
   it("warns with the line and amount, and closes once the person ticks it", async () => {
     const complete = openDialog("WARN");
 

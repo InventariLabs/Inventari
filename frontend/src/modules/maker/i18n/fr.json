@@ -572,13 +572,9 @@
     "warnTitle": "Certains ingrédients manquent",
     "warnHint": "Vous pouvez tout de même planifier la préparation — la disponibilité sera revérifiée à l'achèvement.",
     "warnConfirm": "Planifier quand même",
-    "completeShortage": "Impossible de terminer la préparation — stock insuffisant",
-    "completeNeedsStock": "Seul « Déjà fabriqué » enregistre une préparation sans cela, car elle existe déjà.",
-    "completeShortageHint": "Ces ingrédients se sont épuisés depuis la planification de la préparation.",
     "unknown_one": "{{count}} ingrédient non comparable",
     "unknown_other": "{{count}} ingrédients non comparables",
     "shortUnknown": "inconnu",
-    "completeShortageHintNever": "Ces ingrédients n'ont jamais suffi pour cette préparation — elle a été prévue pour plus que ce que vous avez.",
     "unitMismatchTitle": "Impossible de continuer — une unité ne correspond pas",
     "unitMismatchHint": "Aucune quantité ne manque : l'unité de la ligne ne peut pas être comparée au stock. Corrigez l'unité de la ligne de la formule."
   },

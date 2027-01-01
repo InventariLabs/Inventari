@@ -4,11 +4,6 @@ import type { ShortageEntry } from "@/modules/maker/types/maker";
 interface ShortageErrorInfo {
   error: "shortage_blocked" | "shortage_warning" | "insufficient_stock";
   shortages: ShortageEntry[];
-  /**
-   * Whether the run was already short when created, as the server recorded it.
-   * Undefined when an older backend omits it.
-   */
-  shortAtCreate?: boolean;
 }
 
 /**
@@ -18,8 +13,7 @@ interface ShortageErrorInfo {
  */
 export function parseShortageError(err: unknown): ShortageErrorInfo | null {
   const detail = extractApiErrorDetail(err) as
-    | { error?: string; shortages?: unknown; short_at_create?: unknown }
-    | undefined;
+    { error?: string; shortages?: unknown } | undefined;
   if (
     detail &&
     typeof detail === "object" &&
@@ -31,10 +25,6 @@ export function parseShortageError(err: unknown): ShortageErrorInfo | null {
     return {
       error: detail.error,
       shortages: detail.shortages as ShortageEntry[],
-      shortAtCreate:
-        typeof detail.short_at_create === "boolean"
-          ? detail.short_at_create
-          : undefined,
     };
   }
   return null;

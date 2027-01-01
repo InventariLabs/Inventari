@@ -245,10 +245,11 @@ under each release's tag:
     what to weigh out, each line with a box to tick. A shortage warns and no
     longer stops the start: what is in stock is taken and the rest is recorded
     as missing. One date starts the batch, plans it or records an earlier
-    start, and **Already made** records it in one go. In the API, `POST
+    start, and **Already made** records it in one go, for a planned batch too
+    and short of stock or not. In the API, `POST
     /api/v1/maker/production/orders/started` creates and starts a batch at
-    once, starting takes `used`, and a planned batch can be sized again with
-    `from_ingredients`.
+    once, starting takes `used`, completing takes `allow_shortfall`, and a
+    planned batch can be sized again with `from_ingredients`.
   - A batch under way shows its steps in a line, each with the day it was done
     or falls on. Today's step stands open with **Done** and a place for the
     weight, and the last one asks what came out.

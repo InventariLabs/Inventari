@@ -836,3 +836,112 @@ class TestSentTwice:
         assert first.status_code == again.status_code == 201, again.text
         assert again.json() == first.json()
         assert _on_hand(db_session, seed['butter']) == Decimal('1')
+
+
+class TestAPlanThatWasAlreadyMade:
+    """The same promise for a run that was planned first and is then recorded."""
+
+    def _plan(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        butter: ProductTemplate,
+        pantry: StorageLocation,
+    ) -> str:
+        orders = '/api/v1/maker/production/orders'
+        planned = client.post(
+            orders,
+            headers=headers,
+            json={**_run(butter, pantry, '20'), 'confirm_shortage': True},
+        )
+        assert planned.status_code == 201, planned.text
+        return f'{orders}/{planned.json()["id"]}/complete'
+
+    def test_it_takes_what_is_recorded_and_keeps_the_rest(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        complete = self._plan(client, headers, seed['butter'], pantry)
+
+        done = client.post(complete, headers=headers, json={'allow_shortfall': True})
+
+        assert done.status_code == 200, done.text
+        assert done.json()['status'] == 'COMPLETED'
+        run = client.get(complete.removesuffix('/complete'), headers=headers)
+        line = run.json()['lines'][0]
+        assert Decimal(line['consumed_qty']) == Decimal('22')
+        assert Decimal(line['shortfall_qty']) == Decimal('4')
+        assert _on_hand(db_session, seed['plums']) == Decimal('0')
+        assert _on_hand(db_session, seed['butter']) == Decimal('20')
+
+    def test_undoing_it_puts_back_only_what_was_taken(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        complete = self._plan(client, headers, seed['butter'], pantry)
+        client.post(complete, headers=headers, json={'allow_shortfall': True})
+
+        undone = client.post(
+            complete.removesuffix('/complete') + '/reverse', headers=headers, json={}
+        )
+
+        assert undone.status_code == 200, undone.text
+        assert _on_hand(db_session, seed['plums']) == Decimal('18')
+        assert _on_hand(db_session, seed['butter']) == Decimal('0')
+
+    def test_a_completion_that_does_not_ask_for_it_is_still_refused(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        complete = self._plan(client, headers, seed['butter'], pantry)
+
+        refused = client.post(complete, headers=headers, json={})
+
+        assert refused.status_code == 422, refused.text
+        assert refused.json()['detail']['code'] == 'insufficient_stock'
+        assert _on_hand(db_session, seed['plums']) == Decimal('18')
+
+    def test_an_ingredient_it_cannot_measure_is_named_as_such(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        complete = self._plan(client, headers, seed['butter'], pantry)
+        pieces = db_session.scalars(select(Uom).where(Uom.symbol == 'pcs')).one()
+        seed['plums'].uom_id = pieces.id
+        db_session.commit()
+
+        refused = client.post(complete, headers=headers, json={'allow_shortfall': True})
+
+        assert refused.status_code == 422, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'insufficient_stock'
+        assert detail['shortages'][0]['shortage'] is None
+        assert 'unit' in detail['message']

@@ -8,19 +8,19 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 /**
  * The missing amount stays on a phone, in every table that names a shortage.
  *
- * The shortage list of the question before a short plan and of the refused
- * completion, and the production plan's ingredient table, keep their figures
- * in table columns only on a desktop. At 390 and 360 px the last column — the
- * amount missing, the answer each of these screens exists to give — would sit
- * behind a sideways scroll, so each ingredient is a card with its figures
- * labelled underneath.
+ * The shortage list of the question before a short plan and the production
+ * plan's ingredient table keep their figures in table columns only on a
+ * desktop. At 390 and 360 px the last column — the amount missing, the answer
+ * each of these screens exists to give — would sit behind a sideways scroll, so
+ * each ingredient is a card with its figures labelled underneath.
  *
- * A planned run's page lists the same beside its first step.
+ * A planned run's page lists the same beside its first step, and recording that
+ * run as already made is not refused for what is missing.
  *
  * JSDOM has no layout, so the component tests can only say the card branch
- * renders. Here a real browser opens all four at both widths with an
- * ingredient name long enough to wrap, reads the missing amount, and measures
- * that neither the list nor the figure leaves the viewport.
+ * renders. Here a real browser opens them at both widths with an ingredient
+ * name long enough to wrap, reads the amounts, and measures that neither a list
+ * nor a figure leaves the viewport.
  */
 
 const VIEWPORTS = [
@@ -244,7 +244,7 @@ for (const viewport of VIEWPORTS) {
       await expect(warning).toBeHidden();
     });
 
-    test("the refused completion names what is missing", async ({
+    test("a plan already made is recorded, short as it is", async ({
       page,
       authenticatedPage,
     }) => {
@@ -255,30 +255,18 @@ for (const viewport of VIEWPORTS) {
         name: "Finish this batch?",
       });
       await expect(finish).toBeVisible({ timeout: 15000 });
+      await settle(finish);
+      // What leaves stock is on screen before anyone scrolls the dialog.
+      const used = finish.getByTestId(`maker-used-${complete.ingredient.id}`);
+      await expect(used).toHaveValue("3", { timeout: 15000 });
+      await expect(used).toBeInViewport({ ratio: 1 });
       await finish.getByTestId("maker-complete-actual-qty-input").fill("1");
       await finish.getByRole("button", { name: "Finish batch" }).click();
 
-      const refusal = page.getByRole("alertdialog", {
-        name: "Cannot finish the batch — not enough stock",
+      await expect(finish).toBeHidden({ timeout: 15000 });
+      await expect(page.getByTestId("maker-output-batch-card")).toBeVisible({
+        timeout: 15000,
       });
-      await expect(refusal).toBeVisible({ timeout: 15000 });
-      const card = refusal
-        .getByTestId("shortage-card")
-        .filter({ hasText: complete.ingredient.name });
-      await expect(card).toBeVisible();
-      await expect(card.getByText("Needed")).toBeVisible();
-      await expect(card.getByText("Available")).toBeVisible();
-      await expect(card.getByText("Short")).toBeVisible();
-      await expect(card.getByTestId("shortage-card-missing")).toHaveText(
-        "2 pcs.",
-      );
-      await expect(refusal.getByRole("table")).toHaveCount(0);
-      await settle(refusal);
-      await expectReadable(
-        refusal.getByTestId("shortage-list"),
-        card,
-        viewport.width,
-      );
     });
 
     test("a planned run's page names what is missing", async ({

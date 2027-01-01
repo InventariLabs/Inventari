@@ -73,11 +73,6 @@ const draftOrder: ProductionOrder = {
   good_batch: false,
 };
 
-// Ordering what is missing has its own tests; here it is only a button.
-vi.mock("@/modules/maker/components/OrderMissingButton", () => ({
-  OrderMissingButton: () => null,
-}));
-
 let currentOrder: ProductionOrder = draftOrder;
 const stockMovesRead = vi.hoisted(() => ({ failed: false, refetch: vi.fn() }));
 
@@ -277,27 +272,23 @@ describe("ProductionDetailPage — the cancel question", () => {
   });
 });
 
-describe("ProductionDetailPage — the refusal says which shortage happened", () => {
-  const shortageError = (
-    shortAtCreate: boolean,
-    entry: Record<string, unknown> = {},
-  ) => {
+describe("ProductionDetailPage — a shortage does not stop what is being made", () => {
+  /** The one refusal left: a line whose unit cannot be compared with stock. */
+  const unitMismatch = () => {
     const response: AxiosResponse = {
       data: {
         detail: {
           error: "insufficient_stock",
-          short_at_create: shortAtCreate,
           shortages: [
             {
               child_template_id: "tpl-wax",
               child_template_name: "Soy wax",
               needed: "200",
               available: "6",
-              shortage: "194",
+              shortage: null,
               uom_symbol: "kg",
-              convertible: true,
+              convertible: false,
               available_uom_symbol: "kg",
-              ...entry,
             },
           ],
         },
@@ -316,55 +307,11 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     );
   };
 
-  it("says the run was never enough when it was born over stock", async () => {
-    // An order for 1000 candles against stock for 30 was never satisfiable —
-    // "ran out since the batch was planned" sent the reader looking for a
-    // theft of wax that never happened.
-    currentOrder = draftOrder;
-    completeMutate.mockRejectedValueOnce(shortageError(true));
-    renderPage();
-    fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
-    typeWhatCameOut("5");
-    const confirmButtons = screen.getAllByRole("button", {
-      name: "Finish batch",
-    });
-    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
-
-    expect(
-      await screen.findByText(/never enough for this batch/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/ran out since the batch was planned/i),
-    ).not.toBeInTheDocument();
-  });
-
-  it("keeps the ran-out sentence for a run that was satisfiable at birth", async () => {
-    currentOrder = draftOrder;
-    completeMutate.mockRejectedValueOnce(shortageError(false));
-    renderPage();
-    fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
-    typeWhatCameOut("5");
-    const confirmButtons = screen.getAllByRole("button", {
-      name: "Finish batch",
-    });
-    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
-
-    expect(
-      await screen.findByText(/ran out since the batch was planned/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/never enough for this batch/i),
-    ).not.toBeInTheDocument();
-  });
-
   it("starts a plan allowing a shortage, and names a unit it cannot count", async () => {
-    // What is short is taken as far as the records go; only a line whose unit
-    // cannot be compared with its stock still refuses.
+    // What is short is taken as far as the records go.
     currentOrder = draftOrder;
     startMutate.mockClear();
-    startMutate.mockRejectedValueOnce(
-      shortageError(true, { shortage: null, convertible: false }),
-    );
+    startMutate.mockRejectedValueOnce(unitMismatch());
     renderPage();
     await act(async () => {
       fireEvent.click(screen.getByTestId("maker-detail-start-button"));
@@ -383,24 +330,23 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     expect(screen.queryByText(/cannot finish/i)).not.toBeInTheDocument();
   });
 
-  it("names the refused step as its button does, and says why", async () => {
-    // "Already made" takes a batch over the same shortage, so a refused
-    // finish has to say what makes it different.
+  it("records a plan already made, short or not, and names a unit it cannot count", async () => {
     currentOrder = draftOrder;
-    completeMutate.mockRejectedValueOnce(shortageError(false));
+    completeMutate.mockClear();
+    completeMutate.mockRejectedValueOnce(unitMismatch());
     renderPage();
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     typeWhatCameOut("5");
-    const confirmButtons = screen.getAllByRole("button", {
-      name: "Finish batch",
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Finish batch" }));
     });
-    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
+    expect(completeMutate).toHaveBeenCalledWith({
+      orderId: "ord-1",
+      data: expect.objectContaining({ allow_shortfall: true }),
+    });
     expect(
-      await screen.findByText("Cannot finish the batch — not enough stock"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Only “Already made” saves a batch without it/),
+      await screen.findByText("Cannot continue — a unit does not match"),
     ).toBeInTheDocument();
   });
 });
@@ -663,7 +609,7 @@ describe("ProductionDetailPage — changing a plan, and duplicating", () => {
 
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
-      data: { actual_qty: "5", made_on: todayIso() },
+      data: { allow_shortfall: true, actual_qty: "5", made_on: todayIso() },
     });
   });
 
@@ -698,7 +644,7 @@ describe("ProductionDetailPage — changing a plan, and duplicating", () => {
 
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
-      data: { actual_qty: "6", made_on: todayIso() },
+      data: { allow_shortfall: true, actual_qty: "6", made_on: todayIso() },
     });
     // The refusal stands inside the dialog, beside what was typed.
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -1068,6 +1014,7 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
       data: {
+        allow_shortfall: true,
         actual_qty: "5",
         made_on: todayIso(),
         best_before: keepsUntil(30, todayIso()),

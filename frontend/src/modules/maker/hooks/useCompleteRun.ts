@@ -19,9 +19,10 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * Completing a production run, with its confirmation state and typed fields. A
- * 422 may carry a shortage list the operator can act on, or say that the BOM
- * lists no ingredients; both are handled here rather than on the page.
+ * Recording a planned run as already made, with its confirmation state and typed
+ * fields. A 422 may name ingredients whose unit cannot be compared with their
+ * stock, or say that the BOM lists no ingredients; both are handled here rather
+ * than on the page.
  */
 export function useCompleteRun(order: ProductionOrder | undefined) {
   const { t } = useTranslation("maker");
@@ -81,10 +82,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setShowConfirmState(open);
   }
   const [shortages, setShortages] = useState<ShortageEntry[] | null>(null);
-  // Whether the run was already short when created (recorded by the server):
-  // the dialog says "never enough" rather than "ran out since the draft was
-  // created".
-  const [shortAtCreate, setShortAtCreate] = useState<boolean | null>(null);
   /**
    * Resolves when the run is closed or the refusal has its own surface (the
    * shortage list, the empty-BOM notice). Any other refusal rejects, so the
@@ -93,6 +90,8 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   async function complete() {
     if (!order) return;
     const payload = {
+      // The goods exist, so a shortage means the records are wrong.
+      allow_shortfall: true,
       ...(actualQty.trim() !== "" && { actual_qty: actualQty.trim() }),
       ...(madeOn && { made_on: madeOn }),
       ...(bestBefore && { best_before: bestBefore }),
@@ -111,7 +110,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       if (shortageInfo?.error === "insufficient_stock") {
         setShowConfirm(false);
         setShortages(shortageInfo.shortages);
-        setShortAtCreate(shortageInfo.shortAtCreate ?? null);
         return;
       }
       // A BOM with no ingredients would create the output against zero
@@ -152,7 +150,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     used,
     shortages,
     setShortages,
-    shortAtCreate,
     complete,
   };
 }

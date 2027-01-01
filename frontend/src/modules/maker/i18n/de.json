@@ -572,13 +572,9 @@
     "warnTitle": "Einige Zutaten fehlen",
     "warnHint": "Sie können den Ansatz dennoch planen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
     "warnConfirm": "Trotzdem planen",
-    "completeShortage": "Ansatz kann nicht abgeschlossen werden — Bestand reicht nicht",
-    "completeNeedsStock": "Nur „Schon hergestellt“ speichert einen Ansatz ohne diese Menge, denn er ist schon fertig.",
-    "completeShortageHint": "Diese Zutaten sind seit der Planung des Ansatzes ausgegangen.",
     "unknown_one": "{{count}} Zutat ist nicht vergleichbar",
     "unknown_other": "{{count}} Zutaten sind nicht vergleichbar",
     "shortUnknown": "unbekannt",
-    "completeShortageHintNever": "Diese Zutaten reichten nie für diesen Ansatz — er wurde für mehr geplant, als vorhanden ist.",
     "unitMismatchTitle": "Weiter nicht möglich — eine Einheit passt nicht",
     "unitMismatchHint": "Es fehlt keine Menge: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen. Korrigieren Sie die Einheit in der Formelzeile."
   },

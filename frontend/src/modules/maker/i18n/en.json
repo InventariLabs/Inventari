@@ -572,13 +572,9 @@
     "warnTitle": "Some ingredients are short",
     "warnHint": "You can still plan the batch — availability is checked again when it is completed.",
     "warnConfirm": "Plan anyway",
-    "completeShortage": "Cannot finish the batch — not enough stock",
-    "completeNeedsStock": "Only “Already made” saves a batch without it, as that one already exists.",
-    "completeShortageHint": "These ingredients ran out since the batch was planned.",
     "unknown_one": "{{count}} ingredient cannot be compared",
     "unknown_other": "{{count}} ingredients cannot be compared",
     "shortUnknown": "unknown",
-    "completeShortageHintNever": "These ingredients were never enough for this batch — it was planned for more than you have.",
     "unitMismatchTitle": "Cannot continue — a unit does not match",
     "unitMismatchHint": "No quantity is missing: the ingredient's unit cannot be compared with the stock. Fix the unit in the recipe."
   },

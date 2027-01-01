@@ -572,13 +572,9 @@
     "warnTitle": "Faltan algunos ingredientes",
     "warnHint": "Aun así puedes planificar la tanda — la disponibilidad se vuelve a comprobar al completarla.",
     "warnConfirm": "Planificar de todos modos",
-    "completeShortage": "No se puede terminar la tanda — stock insuficiente",
-    "completeNeedsStock": "Solo «Ya fabricado» guarda una tanda sin ello, porque ya existe.",
-    "completeShortageHint": "Estos ingredientes se agotaron desde que se planificó la tanda.",
     "unknown_one": "{{count}} ingrediente no comparable",
     "unknown_other": "{{count}} ingredientes no comparables",
     "shortUnknown": "se desconoce",
-    "completeShortageHintNever": "Estos ingredientes nunca bastaron para esta tanda: se planificó para más de lo que tienes.",
     "unitMismatchTitle": "No se puede continuar: una unidad no coincide",
     "unitMismatchHint": "No falta ninguna cantidad: la unidad de la línea no se puede comparar con el stock. Corrija la unidad de la línea de la fórmula."
   },
