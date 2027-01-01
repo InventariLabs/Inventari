@@ -131,7 +131,7 @@ export default function LinksPage() {
         </Tabs>
       </div>
 
-      <QueryResult query={links}>
+      <QueryResult query={links} errorMessage={t("links.loadFailed")}>
         {(page) =>
           page.items.length === 0 ? (
             debounced || state !== "active" ? (

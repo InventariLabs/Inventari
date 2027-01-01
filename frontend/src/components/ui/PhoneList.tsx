@@ -66,7 +66,8 @@ export interface PhoneListTopProps {
   summary?: React.ReactNode;
   /** Records the list leaves out: the words to tap, and what the tap shows. */
   hidden?: { label: string; notice: React.ReactNode };
-  /** The order in force, named at the end of the count line. */
+  /** The order in force, named at the end of the count line; only beside a
+   *  `summary`, as there is no list to order without one. */
   sortLabel?: string;
 }
 
@@ -318,7 +319,9 @@ function CountLine({
   sortLabel,
 }: Pick<PhoneListTopProps, "summary" | "hidden" | "sortLabel">) {
   const [shown, setShown] = useState(false);
-  if (!summary && !hidden && !sortLabel) return null;
+  // A count of 0 is still a count; none at all means no list.
+  const order = summary !== undefined && sortLabel;
+  if (!summary && !hidden && !order) return null;
   return (
     <>
       <div className="flex items-center justify-between gap-3 text-xs text-on-secondary">
@@ -338,7 +341,7 @@ function CountLine({
             </button>
           )}
         </span>
-        {sortLabel && <span className="shrink-0">{sortLabel}</span>}
+        {order && <span className="shrink-0">{order}</span>}
       </div>
       {shown && hidden?.notice}
     </>

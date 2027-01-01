@@ -6,6 +6,7 @@ import PartnersPage from "./PartnersPage";
 import type { Partner } from "@/types";
 import { toast } from "sonner";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const partnerActions = vi.hoisted(() => ({
   deactivateOptions: null as { onSuccess?: () => void } | null,
@@ -59,6 +60,8 @@ let mockListParams: Record<string, unknown> | undefined;
 let mockPartners: Partner[] = manyPartners;
 let mockTotal = 30;
 let mockDetailPartner: Partner | undefined;
+// A list read that failed; `data` stays, as after a failed re-read.
+let mockListError: Error | null = null;
 // How many partners are stored, where the empty list's counts differ from it.
 let mockStored: { active: number; inactive: number } | undefined;
 
@@ -86,6 +89,8 @@ vi.mock("@/modules/partners/hooks/usePartners", () => ({
         total: mockTotal,
       },
       isLoading: false,
+      isError: mockListError !== null,
+      error: mockListError,
     };
   },
   usePartner: () => ({ data: mockDetailPartner }),
@@ -379,5 +384,39 @@ describe("PartnersPage opened from a link", () => {
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PartnersPage when the list cannot be read", () => {
+  beforeEach(() => {
+    mockPartners = manyPartners;
+    mockTotal = 30;
+    mockListError = new Error("boom");
+  });
+
+  afterEach(() => {
+    mockListError = null;
+  });
+
+  it("names what failed, with no count or pager of a list", () => {
+    render(<PartnersPage />);
+
+    expect(
+      screen.getByText("Could not load the partners."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/30/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /next/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names no order on a phone either", () => {
+    mockPhoneViewport();
+    render(<PartnersPage />);
+
+    expect(
+      screen.getByText("Could not load the partners."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Name")).not.toBeInTheDocument();
   });
 });

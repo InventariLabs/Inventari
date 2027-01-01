@@ -196,6 +196,11 @@ describe("ModuleSettingsPage — auto-UI for module settings", () => {
     renderPage("webhooks");
 
     const retry = await screen.findByRole("button", { name: "Try again" });
+    // The likely press after a passing failure stays on the screen.
+    expect(retry).toHaveClass("bg-primary-700");
+    expect(screen.getByRole("link", { name: "Open Modules" })).not.toHaveClass(
+      "bg-primary-700",
+    );
     fails = false;
     await userEvent.click(retry);
 

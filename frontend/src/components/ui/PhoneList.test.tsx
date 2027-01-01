@@ -55,6 +55,21 @@ describe("PhoneListTop with nothing to filter", () => {
     expect(screen.getByRole("textbox")).toBeInTheDocument();
     expect(screen.queryByTestId("list-filters")).not.toBeInTheDocument();
   });
+
+  it("names the order only beside the count of a list", () => {
+    const { rerender } = render(
+      <PhoneListTop search={search} sortLabel="Name" />,
+    );
+    expect(screen.queryByText("Name")).not.toBeInTheDocument();
+
+    rerender(
+      <PhoneListTop search={search} summary="3 products" sortLabel="Name" />,
+    );
+    expect(screen.getByText("Name")).toBeInTheDocument();
+
+    rerender(<PhoneListTop search={search} summary={0} sortLabel="Name" />);
+    expect(screen.getByText("Name")).toBeInTheDocument();
+  });
 });
 
 describe("PhoneListTop without a search", () => {

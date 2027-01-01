@@ -2055,7 +2055,7 @@ List pages MUST NOT hand-roll `isLoading ? <Spinner/> : error ? ... : data.map(.
 </QueryResult>
 ```
 
-- `QueryResult` (`@/components/ui/QueryResult`) renders loading (default `<LoadingSpinner/>`), error (default retry panel), or `children(data)`; with no data (null or undefined) it renders nothing unless `renderWhenEmpty` is set.
+- `QueryResult` (`@/components/ui/QueryResult`) renders loading (default `<LoadingSpinner/>`), error (default retry panel), or `children(data)`; with no data (null or undefined) it renders nothing unless `renderWhenEmpty` is set. Give a list `errorMessage`, so the panel names what could not be loaded.
 - `EmptyState` (`@/components/ui/EmptyState`) is the canonical empty state (§11.7 styling built in): `icon`, `title`, `description`, `primaryAction`, `secondaryAction`, `variant="default" | "compact" | "steps"`.
 
 ---

@@ -115,7 +115,8 @@ export default function PartnersPage() {
     limit: list.limit,
     offset: list.skip,
   });
-  const { data } = partnersQuery;
+  // A failed read shows no list, so nothing counts, orders or pages one.
+  const data = partnersQuery.isError ? undefined : partnersQuery.data;
 
   const { toggleActive: handleToggleActive, confirmDialogProps } =
     usePartnerToggleActive();
@@ -147,7 +148,6 @@ export default function PartnersPage() {
     });
   }, [t, setHeader, canWrite, isPhone]);
 
-  const partners = data?.items ?? [];
   const count = data?.total ?? 0;
   const countLabels: Record<Filter, string> = {
     active: t("count.active", { count }),
@@ -194,7 +194,7 @@ export default function PartnersPage() {
       )}
 
       {/* Partner list */}
-      <QueryResult query={partnersQuery}>
+      <QueryResult query={partnersQuery} errorMessage={t("loadFailed")}>
         {(data) => {
           const list = data?.items ?? [];
           if (list.length === 0) {
@@ -217,7 +217,7 @@ export default function PartnersPage() {
         }}
       </QueryResult>
 
-      {partners.length > 0 && data && data.total > list.limit && (
+      {data && data.items.length > 0 && data.total > list.limit && (
         <Pagination
           skip={list.skip}
           limit={list.limit}

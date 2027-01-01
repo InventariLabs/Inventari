@@ -175,9 +175,11 @@ function Assistants() {
             {t("assistants.title")}
           </h3>
           <p className="text-xs text-on-muted">{t("assistants.description")}</p>
-          {choices.isError && (
+          {/* A list that failed too is reported once, below. */}
+          {choices.isError && !isError && (
             <InlineQueryError
               error={choices.error}
+              message={t("assistants.choicesLoadFailed")}
               onRetry={() => void choices.refetch()}
             />
           )}
@@ -194,7 +196,14 @@ function Assistants() {
       </div>
 
       {isError ? (
-        <QueryFailure error={error} onRetry={() => void refetch()} />
+        <QueryFailure
+          error={error}
+          message={t("assistants.loadFailed")}
+          onRetry={() => {
+            void refetch();
+            if (choices.isError) void choices.refetch();
+          }}
+        />
       ) : !assistants ? (
         <div className="py-4 flex justify-center">
           <Loader2 size={18} className="animate-spin text-on-muted" />

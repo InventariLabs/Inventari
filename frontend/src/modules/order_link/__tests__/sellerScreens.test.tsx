@@ -269,6 +269,27 @@ describe("the order links screen", () => {
     expect(body).toHaveClass("p-5");
   });
 
+  it("names what failed when the list cannot be read", async () => {
+    server.use(
+      http.get(
+        "*/order-link/links",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(
+      await screen.findByText("Could not load the order links."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+
   it("points no tab of its filter at a panel that is not drawn", async () => {
     server.use(
       http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),

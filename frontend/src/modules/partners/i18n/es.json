@@ -14,6 +14,7 @@
   "noPartnersDesc": "Añada su primer socio para comenzar",
   "noMatches": "Ningún socio coincide",
   "noMatchesDesc": "Cambia la búsqueda o elige otra pestaña.",
+  "loadFailed": "No se pudieron cargar los socios.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_other": "{{count}} documentos",

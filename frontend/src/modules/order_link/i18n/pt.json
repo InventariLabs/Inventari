@@ -233,6 +233,7 @@
     },
     "noMatch": "Nenhum link corresponde",
     "noMatchHint": "Altere a pesquisa ou o estado.",
+    "loadFailed": "Não foi possível carregar os links de pedidos.",
     "empty": "Ainda nenhum cliente tem link",
     "emptyHint": "Emita um link e o cliente faz os pedidos sozinho aos seus preços; você confirma cada pedido.",
     "footnote": "Um link é enviado, substituído e desativado na página do cliente, no separador «Link de pedidos». Aqui vê todos de uma vez.",
