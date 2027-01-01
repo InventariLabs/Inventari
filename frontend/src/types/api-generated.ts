@@ -38712,6 +38712,11 @@ export interface components {
              * Format: uuid
              */
             category_id: string;
+            /**
+             * Category Name
+             * @description The category's name, such as Unit or Weight; None when it was not loaded
+             */
+            category_name?: string | null;
             /** Name */
             name: string;
             /** Symbol */
@@ -38808,11 +38813,8 @@ export interface components {
              * @default 0.01
              */
             rounding: string;
-            /**
-             * Category Name
-             * @default
-             */
-            category_name: string;
+            /** Category Name */
+            category_name?: string | null;
         };
         /**
          * UsedIngredient

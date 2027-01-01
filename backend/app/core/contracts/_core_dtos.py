@@ -848,6 +848,11 @@ class UomDTO(BaseModel):
     id: UUID
     organization_id: UUID | None = None
     category_id: UUID
+    category_name: str | None = Field(
+        None,
+        description="The category's name, such as Unit or Weight; None when it "
+        'was not loaded',
+    )
     name: str
     symbol: str
     factor: Decimal = Field(

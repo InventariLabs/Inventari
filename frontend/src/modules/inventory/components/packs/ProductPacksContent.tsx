@@ -368,7 +368,9 @@ function PackOverlays({
 
       {over?.kind === "add" && (
         <AddPack
-          product={item}
+          // A place's row, which may have opened the card, names no template;
+          // the listed records do.
+          product={{ ...item, template: lead.template }}
           goesTo={lead.location_id}
           units={units}
           placeName={(id) => placeName(id, null)}

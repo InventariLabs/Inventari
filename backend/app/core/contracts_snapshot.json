@@ -5409,6 +5409,7 @@
         "ITEM_RESTORE",
         "LOCATION_RELOCATION",
         "MAKER_PRODUCTION",
+        "MEAL_PLAN",
         "OPENING_BALANCE",
         "RECIPE_PICKING"
       ]
@@ -6116,6 +6117,10 @@
           "required": true,
           "type": "<class 'uuid.UUID'>"
         },
+        "category_name": {
+          "required": false,
+          "type": "str | None"
+        },
         "factor": {
           "required": false,
           "type": "<class 'decimal.Decimal'>"
@@ -6286,6 +6291,10 @@
     },
     "UserProfileDTO": {
       "fields": {
+        "credentials_changed_at": {
+          "required": false,
+          "type": "'datetime | None'"
+        },
         "email": {
           "required": true,
           "type": "'str'"

@@ -575,22 +575,9 @@ class Item(ItemBase):
     @model_validator(mode='before')
     @classmethod
     def map_meta_data_to_metadata(cls, data: Any) -> Any:
-        # A Pydantic instance, such as the CoreAPI's ItemDTO. Its UomDTO has no
-        # ``category`` relation, so ``from_orm_with_category`` would raise
-        # AttributeError: build UomInfo from the flat fields.
+        # A Pydantic instance, such as the CoreAPI's ItemDTO.
         if isinstance(data, BaseModel):
             data_dict = data.model_dump()
-            uom = data_dict.get('uom')
-            if isinstance(uom, dict) and uom.get('id') is not None:
-                # Without a rounding in the DTO the schema default stands in.
-                step = uom.get('rounding')
-                data_dict['uom'] = UomInfo(
-                    id=uom['id'],
-                    name=uom.get('name', ''),
-                    symbol=uom.get('symbol', ''),
-                    category_name='',
-                    **({'rounding': step} if step is not None else {}),
-                )
             if 'meta_data' in data_dict:
                 data_dict['metadata'] = data_dict.pop('meta_data')
             elif 'metadata' not in data_dict:

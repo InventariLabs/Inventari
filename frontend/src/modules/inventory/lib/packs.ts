@@ -33,7 +33,7 @@ export function rowKeyOf(row: ListRow): string {
  * up.
  */
 export function unitKindOf(record: Item): string | undefined {
-  return record.uom?.category_name;
+  return record.uom?.category_name ?? undefined;
 }
 
 /** The product a record belongs to, counted one way. */

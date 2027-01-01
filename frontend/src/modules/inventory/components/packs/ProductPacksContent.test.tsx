@@ -185,6 +185,29 @@ describe("A home's product card", () => {
     });
   });
 
+  it("proposes the product's date when the opened row names no template", async () => {
+    const user = userEvent.setup();
+    // What a place's row carries; the products list sends the template.
+    render(card({ ...later, template: null }));
+    await rows();
+
+    await user.click(screen.getByRole("button", { name: "Add more" }));
+    const sheet = await screen.findByRole("dialog", {
+      name: "Add more: Smoked bacon",
+    });
+    await user.type(
+      within(sheet).getByRole("spinbutton", { name: /^Amount/ }),
+      "0.4",
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Add more" }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.body).toMatchObject({
+      expiry_date: keepsUntil(14),
+      unit_confirmed_over_template: false,
+    });
+  });
+
   it.each([
     { screenIs: "a desktop", mockViewport: mockWideViewport, tag: "INPUT" },
     { screenIs: "a phone", mockViewport: mockPhoneViewport, tag: "BUTTON" },
