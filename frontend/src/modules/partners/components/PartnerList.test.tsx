@@ -55,6 +55,19 @@ describe("PartnerList", () => {
     expect(within(row).getByText("a@acme.test")).toBeInTheDocument();
   });
 
+  it("says at the turnover heading what the amount counts, on request", async () => {
+    const user = userEvent.setup();
+    render(<PartnerList partners={[partner]} {...handlers} />);
+    const sentence = "Turnover on warehouse documents, all time";
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "What does Turnover mean?" }),
+    );
+
+    expect(screen.getByText(sentence)).toBeInTheDocument();
+  });
+
   it("shows no turnover for a partner whose documents carry no value", () => {
     const valueless: Partner = {
       ...partner,
@@ -102,6 +115,8 @@ describe("PartnerList", () => {
     const user = userEvent.setup();
     render(<PartnerList partners={[partner]} {...handlers} onOpen={onOpen} />);
 
+    // The "?" of the turnover heading comes first.
+    await user.tab();
     await user.tab();
     expect(screen.getByRole("button", { name: "Acme Foods" })).toHaveFocus();
     await user.keyboard("{Enter}");
@@ -119,7 +134,8 @@ describe("PartnerList on a phone", () => {
     const row = screen.getByRole("listitem");
     expect(row).toHaveTextContent("Supplier · a@acme.test");
     expect(row).toHaveTextContent("120.50");
-    expect(row).toHaveTextContent("4 documents");
+    // The amount is named: alone it reads as money owed.
+    expect(row).toHaveTextContent("Turnover · 4 documents");
     await userEvent.click(within(row).getByRole("button"));
     expect(onOpen).toHaveBeenCalledWith(partner);
   });
@@ -141,6 +157,19 @@ describe("PartnerList on a phone", () => {
       />,
     );
     expect(screen.getByRole("listitem").textContent).toBe("Acme FoodsSupplier");
+  });
+
+  it("names no turnover where there is no amount", () => {
+    mockPhoneViewport();
+    render(
+      <PartnerList
+        partners={[{ ...partner, total_amount: "0", turnover_currency: null }]}
+        {...handlers}
+      />,
+    );
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent("4 documents");
+    expect(row).not.toHaveTextContent("Turnover");
   });
 
   it("says that a partner is inactive", () => {
