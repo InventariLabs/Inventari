@@ -4,6 +4,7 @@ import { AlertTriangle, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button, type ButtonProps } from "@/components/ui/Button";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { queryKeys } from "@/hooks/queries/keys";
 import { documentsApi } from "@/modules/warehouse/api/documents";
@@ -63,7 +64,11 @@ function HeldDocuments({
   selected?: string[];
 }) {
   const { t } = useTranslation("warehouse");
-  const { data: session } = useDocumentScanSession(documentId);
+  const {
+    data: session,
+    isLoading,
+    isError,
+  } = useDocumentScanSession(documentId);
   const covered = session?.deliveries ?? [];
   const leftOut = useQueries({
     queries: (session ? selected : [])
@@ -75,6 +80,15 @@ function HeldDocuments({
   });
   const names = (numbers: (string | null | undefined)[]) =>
     numbers.filter(Boolean).join(", ");
+  if (isLoading) return <LoadingSpinner />;
+  // A list with a document missing from it would read as the whole answer.
+  if (isError || leftOut.some((query) => query.isError)) {
+    return (
+      <p className="max-w-sm text-sm text-on-warning">
+        {t("scanSession.contentsUnread")}
+      </p>
+    );
+  }
   const inSession = names(covered.map((d) => d.number));
   const outside = names(leftOut.map((query) => query.data?.number));
   return (

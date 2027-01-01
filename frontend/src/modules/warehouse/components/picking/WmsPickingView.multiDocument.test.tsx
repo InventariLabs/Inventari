@@ -469,7 +469,7 @@ describe("WmsPickingView over several dispatches", () => {
       );
     }
 
-    /** Opens the discard question and returns it once it has its contents. */
+    /** Opens the discard question and waits for its contents. */
     async function askToDiscard(name: string) {
       await userEvent.click(await screen.findByRole("button", { name }));
       const question = await screen.findByRole("alertdialog");
@@ -547,6 +547,23 @@ describe("WmsPickingView over several dispatches", () => {
         await screen.findByText(
           "Not in this session, start separately: WZ/2026/001.",
         ),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ["the session", "/api/v1/warehouse/documents/doc-2/receiving"],
+      ["a left-out document", "/api/v1/warehouse/documents/doc-1"],
+    ])("says so when %s cannot be read", async (_what, path) => {
+      heldLists("Me");
+      server.use(
+        http.get(path, () => new HttpResponse(null, { status: 500 })),
+        http.post(START_PATH, () => held("SESSION_HELD_BY_YOU")),
+      );
+
+      render(view());
+
+      expect(
+        await screen.findByText("What the session holds could not be read."),
       ).toBeInTheDocument();
     });
 
