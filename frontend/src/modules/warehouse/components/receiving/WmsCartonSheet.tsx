@@ -84,6 +84,7 @@ export default function WmsCartonSheet({
             .map((line) => (
               <li key={line.id}>
                 <Button
+                  saves
                   type="button"
                   variant="outline"
                   size="row"

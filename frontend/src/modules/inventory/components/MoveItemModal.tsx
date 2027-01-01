@@ -171,6 +171,7 @@ export function MoveItemModal({
             {t("actions.cancel")}
           </Button>
           <Button
+            saves
             onClick={() =>
               selectedStorageId && moveMutation.mutate(selectedStorageId)
             }

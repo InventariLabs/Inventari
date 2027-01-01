@@ -1,7 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { addDays, format } from "date-fns";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
+import { mockWideViewport } from "@/test/viewport";
+import { formatDate, formatDateNumeric } from "@/utils/formatters";
 import { CopyPlanModal } from "./CopyPlanModal";
 
 const t = tFor("recipes");
@@ -57,5 +61,93 @@ describe("CopyPlanModal — the copy result reads as a sentence", () => {
         /^Skopiowano 4 posiłki/,
       );
     });
+  });
+});
+
+/** The dialog as its page holds it: the dates live outside and come back in. */
+function Held({ onConfirm }: { onConfirm: (range: string[]) => void }) {
+  const [start, setStart] = useState(day(7));
+  const [end, setEnd] = useState(day(13));
+  return (
+    <CopyPlanModal
+      copyStart={start}
+      copyEnd={end}
+      planName="Christmas week"
+      sourceStart={day(0)}
+      sourceEnd={day(6)}
+      isPending={false}
+      onStartChange={setStart}
+      onEndChange={setEnd}
+      onConfirm={() => onConfirm([start, end])}
+      onClose={vi.fn()}
+      t={t}
+    />
+  );
+}
+
+describe("CopyPlanModal — the dates saved are the dates shown", () => {
+  beforeEach(() => mockWideViewport());
+
+  const copyButton = () => screen.getByRole("button", { name: "Copy" });
+  const startField = () => screen.getByRole("combobox", { name: /Start date/ });
+  const endField = () => screen.getByRole("combobox", { name: /End date/ });
+
+  /** Replaces a field's text and presses Copy straight from the box. */
+  async function typeAndCopy(field: HTMLElement, text: string) {
+    const user = userEvent.setup();
+    await user.clear(field);
+    if (text) await user.type(field, text);
+    await user.click(copyButton());
+  }
+
+  it("does not copy an end typed before the start, and says why", async () => {
+    const onConfirm = vi.fn();
+    render(<Held onConfirm={onConfirm} />);
+
+    await typeAndCopy(endField(), formatDateNumeric(day(2)));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(copyButton()).toBeDisabled();
+    expect(endField()).toHaveAccessibleDescription(
+      `Choose ${formatDate(day(7))} or a later day.`,
+    );
+  });
+
+  it("names a cleared date on its field", async () => {
+    const onConfirm = vi.fn();
+    render(<Held onConfirm={onConfirm} />);
+
+    await typeAndCopy(startField(), "");
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(copyButton()).toBeDisabled();
+    expect(startField()).toHaveAccessibleDescription("Enter a date");
+  });
+
+  it("marks the end when the start is moved past it", async () => {
+    const onConfirm = vi.fn();
+    render(<Held onConfirm={onConfirm} />);
+
+    await typeAndCopy(startField(), formatDateNumeric(day(20)));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(copyButton()).toBeDisabled();
+    expect(endField()).toHaveAccessibleDescription(
+      `Choose ${formatDate(day(20))} or a later day.`,
+    );
+  });
+
+  it("takes a refused end once the start moves before it", async () => {
+    const onConfirm = vi.fn();
+    render(<Held onConfirm={onConfirm} />);
+    const user = userEvent.setup();
+
+    await typeAndCopy(endField(), formatDateNumeric(day(2)));
+    await user.clear(startField());
+    await user.type(startField(), formatDateNumeric(day(1)));
+    await user.click(copyButton());
+
+    expect(onConfirm).toHaveBeenCalledWith([day(1), day(2)]);
+    expect(endField()).not.toHaveAccessibleDescription();
   });
 });

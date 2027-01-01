@@ -165,6 +165,7 @@ export default function PartlyUsedSheet({
         <SheetActions>
           {measure ? (
             <Button
+              saves
               disabled={!typedValid || busy}
               onClick={() =>
                 send({ left: typedValue, leftUomId: measure.uomId })
@@ -175,13 +176,14 @@ export default function PartlyUsedSheet({
           ) : (
             <>
               <Button
+                saves
                 variant="secondary"
                 disabled={busy}
                 onClick={() => send({})}
               >
                 {t("stockActions.markOpened")}
               </Button>
-              <Button disabled={busy} onClick={() => send({ left: 0 })}>
+              <Button saves disabled={busy} onClick={() => send({ left: 0 })}>
                 {t("stockActions.finished")}
               </Button>
             </>

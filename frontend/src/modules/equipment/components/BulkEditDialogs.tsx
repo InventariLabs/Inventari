@@ -202,6 +202,7 @@ export function BulkEditDialogs({
             {t("common:actions.cancel", "Cancel")}
           </Button>
           <Button
+            saves
             onClick={handleSubmit}
             disabled={
               isPending ||

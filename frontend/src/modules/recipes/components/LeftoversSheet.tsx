@@ -273,7 +273,12 @@ export function LeftoversSheet({
           <Button variant="outline" onClick={onClose}>
             {t("common:form.cancel")}
           </Button>
-          <Button onClick={submit} disabled={!valid} isLoading={save.isPending}>
+          <Button
+            saves
+            onClick={submit}
+            disabled={!valid}
+            isLoading={save.isPending}
+          >
             {t("leftovers.save")}
           </Button>
         </SheetActions>

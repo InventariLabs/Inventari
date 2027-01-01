@@ -152,6 +152,7 @@ export function RequestView({
       ) : null}
       {onNext && chosen.length ? (
         <Button
+          saves
           type="button"
           variant="primary"
           className="w-full"

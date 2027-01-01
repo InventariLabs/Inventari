@@ -325,6 +325,7 @@ export function DateInput({
               ref={typed.inputRef}
               type="text"
               {...triggerProps}
+              {...typed.mark}
               autoComplete="off"
               spellCheck={false}
               // A finger opens the calendar; the keyboard would cover it.
