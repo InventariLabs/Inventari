@@ -303,6 +303,25 @@ def test_a_second_run_adds_no_record(provision, variant):
     assert tally() == first
 
 
+def test_a_reset_removes_a_count_of_a_batch(provision):
+    """A count's line holds its batch by a key that does not cascade."""
+    db, org = provision('one')
+    org_id = org.id
+    line = db.scalars(
+        select(StockTakeItem).join(StockTake).where(StockTake.organization_id == org_id)
+    ).first()
+    line.lot_id = db.scalars(
+        select(StockLot.id).where(StockLot.organization_id == org_id)
+    ).first()
+    # Committed, so the reset's own session sees it and no lock holds it back.
+    db.commit()
+
+    asyncio.run(commands_qa._reset('one'))
+
+    db.expire_all()
+    assert db.get(Organization, org_id) is None
+
+
 @pytest.mark.parametrize('variant', ['blank', 'empty'])
 def test_the_organizations_without_records_get_none(provision, variant):
     db, org = provision(variant)
