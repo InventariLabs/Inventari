@@ -781,7 +781,7 @@ ERRORS_ES: ErrorMessages = {
     'rental_return_not_picked_up': 'Solo se puede devolver una reserva entregada',
     'rental_return_needs_every_unit': 'La devolución incluye todos los equipos de la reserva',
     'rental_extend_not_active': 'Solo se puede ampliar una reserva activa',
-    'rental_extend_not_later': 'La nueva devolución es posterior a la actual',
+    'rental_extend_not_later': 'La nueva devolución debe ser posterior a la actual',
     'rental_move_needs_same_model': 'Una reserva solo se mueve a un equipo del mismo modelo',
     'rental_move_target_taken': 'El equipo elegido no está libre para esa reserva',
     'rental_block_not_found': 'Bloqueo de servicio no encontrado',

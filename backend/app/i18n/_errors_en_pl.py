@@ -2208,7 +2208,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'rental_return_not_picked_up': 'Przyjąć zwrot można tylko wydanego sprzętu',
         'rental_return_needs_every_unit': 'Zwrot obejmuje wszystkie sztuki rezerwacji',
         'rental_extend_not_active': 'Przedłużyć można tylko zarezerwowaną lub wydaną rezerwację',
-        'rental_extend_not_later': 'Nowy termin zwrotu jest późniejszy niż obecny',
+        'rental_extend_not_later': 'Nowy termin zwrotu musi być późniejszy niż obecny',
         'rental_move_needs_same_model': 'Rezerwacja przenosi się tylko na sztukę tego samego modelu',
         'rental_move_target_taken': 'Wybrana sztuka nie jest wolna w terminie tej rezerwacji',
         'rental_block_not_found': 'Blokada serwisowa nie została znaleziona',
