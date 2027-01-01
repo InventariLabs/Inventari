@@ -24255,6 +24255,12 @@ export interface components {
             item_id?: string | null;
             /** Item Name */
             item_name?: string | null;
+            /** Item Serial Number */
+            item_serial_number?: string | null;
+            /** Item Asset Tag */
+            item_asset_tag?: string | null;
+            /** Item Label Code */
+            item_label_code?: string | null;
             /** Model */
             model?: string | null;
             /** Quantity */

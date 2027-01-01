@@ -10,7 +10,7 @@ import type {
   CatalogueUnit,
 } from "../api/rentals";
 import type { RequestDetail } from "../api/customerPage";
-import { unitNames } from "./unit";
+import { folded, unitNames } from "./unit";
 
 export type LineDraft = {
   key: number;
@@ -133,9 +133,6 @@ export function shelfOf(catalogue: Catalogue | undefined): Shelf {
   }
   return { entries, byId };
 }
-
-const folded = (text: string | null | undefined) =>
-  (text ?? "").trim().toLocaleLowerCase();
 
 const codesOf = (unit: CatalogueUnit) =>
   [unit.serial_number, unit.asset_tag, unit.barcode, unit.label_code].map(

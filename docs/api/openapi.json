@@ -83666,6 +83666,39 @@
             ],
             "title": "Item Name"
           },
+          "item_serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Serial Number"
+          },
+          "item_asset_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Asset Tag"
+          },
+          "item_label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Label Code"
+          },
           "model": {
             "anyOf": [
               {

@@ -1865,7 +1865,7 @@ describe("rentals screens", () => {
     }
   });
 
-  it("a hand-out before the start leaves out a unit busy until then", async () => {
+  it("a hand-out before the start does not offer a unit busy until then", async () => {
     let askedFrom = "";
     server.use(
       http.get("/api/v1/rentals/calendar", ({ request }) => {
@@ -1906,8 +1906,10 @@ describe("rentals screens", () => {
     expect(new Date(askedFrom).getTime()).toBeLessThanOrEqual(Date.now());
     await waitFor(() =>
       expect(
-        within(select).queryByRole("option", { name: /Projektor 4K #1/ }),
-      ).not.toBeInTheDocument(),
+        within(select).getByRole("option", {
+          name: "Projektor 4K #1 · PRJ-1 (not free: Jan Wiśniewski)",
+        }),
+      ).toBeDisabled(),
     );
   });
 

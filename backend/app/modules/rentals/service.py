@@ -232,14 +232,14 @@ def _line_image(
 def _line_schema(
     line: RentalBookingLine, assets: dict[UUID, EquipmentAssetDTO]
 ) -> LineSchema:
+    booked = assets.get(line.item_id) if line.item_id is not None else None
     return LineSchema(
         id=line.id,
         item_id=line.item_id,
-        item_name=(
-            assets[line.item_id].name
-            if line.item_id is not None and line.item_id in assets
-            else None
-        ),
+        item_name=booked.name if booked is not None else None,
+        item_serial_number=booked.serial_number if booked is not None else None,
+        item_asset_tag=booked.asset_tag if booked is not None else None,
+        item_label_code=booked.label_code if booked is not None else None,
         model=line.model,
         quantity=line.quantity,
         resolved_count=len(line.units),

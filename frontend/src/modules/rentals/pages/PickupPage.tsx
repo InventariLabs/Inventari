@@ -21,6 +21,7 @@ import {
   useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
+  scannedCode,
   StaleRecordNotice,
   ActionBar,
   PHONE_QUERY,
@@ -28,7 +29,7 @@ import {
 } from "@/module-sdk";
 
 import type { AssetOption, Booking, CalendarBar } from "../api/rentals";
-import { rentalsApi } from "../api/rentals";
+import { ChoicesFailed } from "../components/ChoicesFailed";
 import {
   useBooking,
   useCalendar,
@@ -37,6 +38,7 @@ import {
   useRentalAssets,
 } from "../hooks/useRentals";
 import { useUnitNames } from "../hooks/useUnitNames";
+import { bookedUnit, folded, unitsByCode, type NamedUnit } from "../lib/unit";
 
 type Slot = {
   key: string;
@@ -44,6 +46,8 @@ type Slot = {
   itemId: string | null;
   model: string | null;
   label: string;
+  /** The booked unit as the booking names it, known without the equipment list. */
+  unit: NamedUnit | null;
   kitId?: string | null;
   kitName?: string | null;
 };
@@ -71,50 +75,86 @@ function takenUnit(error: unknown): TakenUnit | null {
   return (extractApiErrorRows(error, "units")?.[0] as TakenUnit) ?? null;
 }
 
+const DAY_MS = 86_400_000;
+
 /**
- * The units another booking, block or buffer holds before this booking ends: not
- * offered at pickup, and a scan of one is refused with the reason. An early hand-out
- * takes its units from now on, so the time up to the start counts too.
+ * The units another booking, block or buffer holds before this booking ends, each with
+ * the bar that holds it. An early hand-out takes its units from now on, so the time up to
+ * the start counts too.
  */
 function useUnitsBusyForHandOut(booking: Booking | undefined) {
   const [openedAt] = useState(() => new Date().toISOString());
   const startsAt = booking?.starts_at ?? "";
-  const from =
-    startsAt && new Date(startsAt) > new Date(openedAt) ? openedAt : startsAt;
-  const { data, isError, isLoading } = useCalendar(
-    from,
+  const early = Boolean(startsAt) && new Date(startsAt) > new Date(openedAt);
+  const from = early ? openedAt : startsAt;
+  // An overdue loan is drawn only up to the server's now. Read from a day earlier, it is
+  // in the answer even where this device's clock runs ahead.
+  const readFrom = from
+    ? new Date(new Date(from).getTime() - DAY_MS).toISOString()
+    : "";
+  const calendar = useCalendar(
+    readFrom,
     booking?.ends_at ?? "",
     undefined,
     undefined,
     Boolean(booking),
   );
+  const { data } = calendar;
   const busy = useMemo(() => {
     const found = new Map<string, CalendarBar>();
     // While the calendar is loading or failed, guess nothing: the confirm names a taken
     // unit and what holds it.
-    if (!booking || isLoading || isError) return found;
+    if (!booking || !data) return found;
     const starts = new Date(from).getTime();
     const ends = new Date(booking.ends_at).getTime();
-    for (const group of data?.groups ?? []) {
+    const holds = (bar: CalendarBar) => {
+      if (bar.kind === "returned" || bar.booking_id === booking.id)
+        return false;
+      // Still with somebody: whatever its bar's end, it is not here to hand out.
+      if (bar.kind === "out" || bar.kind === "late") return true;
+      return (
+        new Date(bar.starts_at).getTime() < ends &&
+        starts < new Date(bar.ends_at).getTime()
+      );
+    };
+    for (const group of data.groups) {
       for (const unit of group.units) {
-        const bar = (unit.bars ?? []).find(
-          (entry) =>
-            entry.kind !== "returned" &&
-            entry.booking_id !== booking.id &&
-            new Date(entry.starts_at).getTime() < ends &&
-            starts < new Date(entry.ends_at).getTime(),
-        );
+        const bar = (unit.bars ?? []).find(holds);
         if (bar) found.set(unit.item_id, bar);
       }
     }
     return found;
-  }, [booking, data, from, isError, isLoading]);
-  return { busy, isError };
+  }, [booking, data, from]);
+  return { busy, early, calendar };
+}
+
+/** The units of a model no other line of this booking names, free or not. */
+function unitsOfModel(
+  model: string | null,
+  assets: AssetOption[],
+  allSlots: Slot[],
+): AssetOption[] {
+  return assets.filter(
+    (asset) =>
+      asset.model === model &&
+      !allSlots.some(
+        (entry) => entry.model === null && entry.itemId === asset.id,
+      ),
+  );
+}
+
+/** A list as loaded, or asked for again where it is not; undefined when that fails too. */
+async function loaded<T>(query: {
+  data: T | undefined;
+  refetch: () => Promise<{ data: T | undefined }>;
+}): Promise<T | undefined> {
+  return query.data ?? (await query.refetch()).data;
 }
 
 /**
  * The slots a kit scan fills: its own members and, for a model member, the first free
- * units of that model.
+ * units of that model. `null` where there are too few; the caller has checked that the
+ * kit's own members are free.
  */
 function resolveKit(
   kitSlots: Slot[],
@@ -125,26 +165,13 @@ function resolveKit(
 ): Record<string, string> | null {
   const next = { ...picked };
   const used = new Set(Object.values(picked));
-  const candidates = (model: string | null) =>
-    assets.filter(
-      (asset) =>
-        asset.model === model &&
-        !used.has(asset.id) &&
-        !busy.has(asset.id) &&
-        !allSlots.some(
-          (entry) => entry.model === null && entry.itemId === asset.id,
-        ),
-    );
   for (const slot of kitSlots) {
-    if (next[slot.key]) {
-      used.add(next[slot.key]);
-      continue;
-    }
-    let chosen = slot.itemId;
-    if (!chosen) {
-      chosen =
-        candidates(slot.model).find((asset) => !used.has(asset.id))?.id ?? null;
-    }
+    if (next[slot.key]) continue;
+    const chosen =
+      slot.itemId ??
+      unitsOfModel(slot.model, assets, allSlots).find(
+        (asset) => !used.has(asset.id) && !busy.has(asset.id),
+      )?.id;
     if (!chosen) return null;
     next[slot.key] = chosen;
     used.add(chosen);
@@ -152,6 +179,7 @@ function resolveKit(
   return next;
 }
 
+/** The units a slot's list shows, the free ones first. */
 function optionsForSlot(
   slot: Slot,
   selected: string,
@@ -164,14 +192,31 @@ function optionsForSlot(
     return assets.filter((asset) => asset.id === slot.itemId);
   }
   const taken = new Set(Object.values(picked));
-  return assets.filter(
-    (asset) =>
-      asset.model === slot.model &&
-      (asset.id === selected || !taken.has(asset.id)) &&
-      !busy.has(asset.id) &&
-      !allSlots.some(
-        (entry) => entry.model === null && entry.itemId === asset.id,
-      ),
+  const offered = unitsOfModel(slot.model, assets, allSlots).filter(
+    (asset) => asset.id === selected || !taken.has(asset.id),
+  );
+  return [
+    ...offered.filter((asset) => !busy.has(asset.id)),
+    ...offered.filter((asset) => busy.has(asset.id)),
+  ];
+}
+
+type Message = { ok: boolean; text: string };
+
+/** What the last scan did, or why it did nothing. */
+function ScanMessage({ message }: { message: Message | null }) {
+  if (!message) return null;
+  return (
+    <div
+      role="status"
+      className={`flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm ${
+        message.ok
+          ? "bg-success-50 text-on-success"
+          : "bg-red-50 text-on-danger"
+      }`}
+    >
+      <span className="font-semibold">{message.text}</span>
+    </div>
   );
 }
 
@@ -187,15 +232,19 @@ export default function PickupPage() {
   const units = useUnitNames();
   const kits = useKits();
   const pickup = usePickupBooking();
-  const { busy, isError: calendarFailed } = useUnitsBusyForHandOut(
-    booking.data,
+  const { busy, early, calendar } = useUnitsBusyForHandOut(booking.data);
+  const [choices, setPicked] = useState<Record<string, string>>({});
+  // A chosen unit that somebody else has since taken does not count as a choice.
+  const picked = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(choices).filter(([, itemId]) => !busy.has(itemId)),
+      ),
+    [choices, busy],
   );
-  const [picked, setPicked] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<Message | null>(null);
 
   const borrower = booking.data?.borrower_name;
   useEffect(() => {
@@ -217,6 +266,7 @@ export default function PickupPage() {
           itemId: line.item_id,
           model: null,
           label: line.item_name ?? "",
+          unit: bookedUnit(line),
           kitId: line.kit_id,
           kitName: line.kit_name,
         });
@@ -229,6 +279,7 @@ export default function PickupPage() {
           itemId: null,
           model: line.model ?? null,
           label: line.model ?? "",
+          unit: null,
           kitId: line.kit_id,
           kitName: line.kit_name,
         });
@@ -253,32 +304,53 @@ export default function PickupPage() {
   const busyReason = (bar: CalendarBar) =>
     bar.label || t(BAR_KIND_KEYS[bar.kind] ?? "calendar.legend.block");
 
-  function assignSlot(slot: Slot, itemId: string, viaScan: boolean) {
+  function sayBusy(itemId: string, unit: NamedUnit | null) {
+    const bar = busy.get(itemId);
+    if (!bar) return;
+    setMessage({
+      ok: false,
+      text: t("pickup.busyUnit", {
+        name: units.label(itemId, unit ?? { name: "" }),
+        reason: busyReason(bar),
+      }),
+    });
+  }
+
+  function assignSlot(slot: Slot, itemId: string, scannedName?: string) {
     setPicked((current) => ({ ...current, [slot.key]: itemId }));
-    const asset = assetsById.get(itemId);
-    const name = asset ? units.label(asset.id, asset) : itemId;
-    if (viaScan) {
+    if (scannedName) {
       setMessage({
         ok: true,
         text:
           slot.model !== null
             ? t("pickup.scanResolvedModel", {
-                name,
+                name: scannedName,
                 model: slot.model,
               })
-            : t("pickup.scanMatched", { name }),
+            : t("pickup.scanMatched", { name: scannedName }),
       });
     }
   }
 
-  function handOutKit(kitId: string, kitName: string) {
+  function handOutKit(
+    kitId: string,
+    kitName: string,
+    fleet: AssetOption[] | undefined,
+  ) {
     const kitSlots = slots.filter((slot) => slot.kitId === kitId);
     if (kitSlots.length === 0) return false;
-    const next = resolveKit(kitSlots, picked, assets.data ?? [], busy, slots);
+    const held = kitSlots.find((slot) => slot.itemId && busy.has(slot.itemId));
+    if (held?.itemId) {
+      sayBusy(held.itemId, assetsById.get(held.itemId) ?? held.unit);
+      return false;
+    }
+    const next = resolveKit(kitSlots, picked, fleet ?? [], busy, slots);
     if (!next) {
       setMessage({
         ok: false,
-        text: t("pickup.kitUnitsMissing", { name: kitName }),
+        text: fleet
+          ? t("pickup.kitUnitsMissing", { name: kitName })
+          : t("errors.loadChoices"),
       });
       return false;
     }
@@ -288,77 +360,64 @@ export default function PickupPage() {
   }
 
   async function scan(raw: string) {
-    const value = raw.trim();
+    const value = scannedCode(raw);
     if (!value) return;
     setCode("");
-    const kit = kits.isLoading
-      ? undefined
-      : (kits.data ?? []).find(
-          (entry) =>
-            entry.code.toLowerCase() === value.toLowerCase() ||
-            entry.name.toLowerCase() === value.toLowerCase(),
-        );
+    const [kitList, fleet] = await Promise.all([loaded(kits), loaded(assets)]);
+    const kit = kitList?.find(
+      (entry) =>
+        folded(entry.code) === folded(value) ||
+        folded(entry.name) === folded(value),
+    );
     if (kit) {
-      handOutKit(kit.id, kit.name);
+      handOutKit(kit.id, kit.name, fleet);
       return;
     }
-    try {
-      const matches = await rentalsApi.assets({ search: value });
-      const exact =
-        matches.find(
-          (asset) =>
-            asset.barcode === value ||
-            asset.serial_number === value ||
-            asset.asset_tag === value ||
-            asset.label_code === value,
-        ) ?? matches[0];
-      if (!exact) {
-        setMessage({ ok: false, text: t("pickup.nothingFound") });
+    let matches = unitsByCode(fleet ?? [], value);
+    if (matches.length === 0) {
+      // The code may be newer than the list on the page.
+      const reread = fleet ? await assets.refetch() : undefined;
+      matches = unitsByCode(reread?.data ?? [], value);
+      if (matches.length === 0 && (!kitList || !reread || reread.isError)) {
+        setMessage({ ok: false, text: t("errors.loadChoices") });
         return;
       }
-      if (Object.values(picked).includes(exact.id)) {
-        setMessage({
-          ok: false,
-          text: t("pickup.alreadyPicked", {
-            name: units.label(exact.id, exact),
-          }),
-        });
-        return;
-      }
-      const slot =
-        slots.find(
-          (entry) =>
-            entry.itemId === exact.id &&
-            !picked[entry.key] &&
-            entry.model === null,
-        ) ??
-        slots.find(
-          (entry) => entry.model === exact.model && !picked[entry.key],
-        );
-      if (!slot) {
-        setMessage({
-          ok: false,
-          text: t("pickup.notOnThisBooking", {
-            name: units.label(exact.id, exact),
-          }),
-        });
-        return;
-      }
-      const taken = busy.get(exact.id);
-      if (taken) {
-        setMessage({
-          ok: false,
-          text: t("pickup.busyUnit", {
-            name: units.label(exact.id, exact),
-            reason: busyReason(taken),
-          }),
-        });
-        return;
-      }
-      assignSlot(slot, exact.id, true);
-    } catch {
-      setMessage({ ok: false, text: t("pickup.nothingFound") });
     }
+    const [exact] = matches;
+    if (!exact) {
+      setMessage({ ok: false, text: t("pickup.nothingFound") });
+      return;
+    }
+    if (matches.length > 1) {
+      setMessage({ ok: false, text: t("pickup.sharedCode") });
+      return;
+    }
+    takeUnit(exact);
+  }
+
+  function takeUnit(exact: AssetOption) {
+    const name = units.label(exact.id, exact);
+    if (Object.values(picked).includes(exact.id)) {
+      setMessage({ ok: false, text: t("pickup.alreadyPicked", { name }) });
+      return;
+    }
+    const slot =
+      slots.find((entry) => entry.itemId === exact.id) ??
+      slots.find(
+        (entry) =>
+          entry.model !== null &&
+          entry.model === exact.model &&
+          !picked[entry.key],
+      );
+    if (!slot) {
+      setMessage({ ok: false, text: t("pickup.notOnThisBooking", { name }) });
+      return;
+    }
+    if (busy.has(exact.id)) {
+      sayBusy(exact.id, exact);
+      return;
+    }
+    assignSlot(slot, exact.id, name);
   }
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
@@ -407,16 +466,11 @@ export default function PickupPage() {
         error={booking.error}
         onRetry={() => void booking.refetch()}
       />
-      {assets.isError || kits.isError || calendarFailed ? (
-        <p
-          role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
-        >
-          {t("errors.loadChoices")}
-        </p>
+      {assets.isError || kits.isError || calendar.isError ? (
+        <ChoicesFailed choices={[assets, kits, calendar]} />
       ) : null}
 
-      <Card className="px-4 py-3">
+      <Card className="flex flex-col gap-1 px-4 py-3">
         <span className="text-sm text-on-secondary">
           {t("pickup.returnBy", {
             name: data.borrower_name,
@@ -427,20 +481,18 @@ export default function PickupPage() {
             )}`,
           })}
         </span>
+        {early ? (
+          <span className="text-sm text-on-warning">
+            {t("pickup.early", {
+              date: formatDateInZone(data.starts_at, timezone, {
+                variant: "datetime",
+              }),
+            })}
+          </span>
+        ) : null}
       </Card>
 
-      {message ? (
-        <div
-          role="status"
-          className={`flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm ${
-            message.ok
-              ? "bg-success-50 text-on-success"
-              : "bg-red-50 text-on-danger"
-          }`}
-        >
-          <span className="font-semibold">{message.text}</span>
-        </div>
-      ) : null}
+      <ScanMessage message={message} />
 
       <ScanCard
         code={code}
@@ -458,6 +510,9 @@ export default function PickupPage() {
         optionsFor={(slot, selected) =>
           optionsForSlot(slot, selected, assets.data ?? [], picked, busy, slots)
         }
+        busy={busy}
+        busyReason={busyReason}
+        known={Boolean(assets.data && calendar.data)}
         onAssign={assignSlot}
       />
       {data.charges ? (
@@ -498,6 +553,19 @@ export default function PickupPage() {
               onError: (failure: unknown) => {
                 const taken = takenUnit(failure);
                 if (taken) {
+                  const refused = new Set(
+                    extractApiErrorRows(failure, "units")?.map(
+                      (row) => (row as TakenUnit).item_id,
+                    ),
+                  );
+                  setPicked((current) =>
+                    Object.fromEntries(
+                      Object.entries(current).filter(
+                        ([, itemId]) => !refused.has(itemId),
+                      ),
+                    ),
+                  );
+                  void calendar.refetch();
                   const reason = taken.reasons?.[0];
                   setMessage({
                     ok: false,
@@ -535,6 +603,9 @@ function PickupSlots({
   totalSlots,
   assetsById,
   optionsFor,
+  busy,
+  busyReason,
+  known,
   onAssign,
 }: {
   slots: Slot[];
@@ -543,10 +614,30 @@ function PickupSlots({
   totalSlots: number;
   assetsById: Map<string, AssetOption>;
   optionsFor: (slot: Slot, selected: string) => AssetOption[];
-  onAssign: (slot: Slot, itemId: string, viaScan: boolean) => void;
+  busy: Map<string, CalendarBar>;
+  busyReason: (bar: CalendarBar) => string;
+  /** The units and what holds them have loaded, so an empty list means none is free. */
+  known: boolean;
+  onAssign: (slot: Slot, itemId: string) => void;
 }) {
   const { t } = useTranslation("rentals");
   const units = useUnitNames();
+
+  /** Why nothing in the slot's list can be chosen, or null where something can. */
+  function stuck(slot: Slot, options: AssetOption[]): string | null {
+    const bar = slot.itemId ? busy.get(slot.itemId) : undefined;
+    if (bar) return t("pickup.specificUnitHeld", { reason: busyReason(bar) });
+    if (!known || options.some((option) => !busy.has(option.id))) return null;
+    return slot.itemId ? t("pickup.specificUnitGone") : t("pickup.noneFree");
+  }
+
+  function slotState(slot: Slot, value: string, reason: string | null) {
+    if (!slot.itemId) return t("pickup.anyUnitLine");
+    if (value) return t("pickup.specificUnitReady");
+    // No scan helps a unit that cannot go out.
+    return reason ? null : t("pickup.specificUnit");
+  }
+
   return (
     <Card className="overflow-hidden">
       <h2 className="m-0 border-b border-border px-3.5 py-3 text-sm font-semibold">
@@ -564,8 +655,10 @@ function PickupSlots({
         const name = shown
           ? units.label(shown.id, shown)
           : slot.itemId
-            ? units.label(slot.itemId, { name: slot.label })
+            ? units.label(slot.itemId, slot.unit ?? { name: slot.label })
             : slot.label;
+        const options = optionsFor(slot, value);
+        const reason = value ? null : stuck(slot, options);
         return (
           <div
             key={slot.key}
@@ -579,31 +672,45 @@ function PickupSlots({
             <div className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{name}</span>
               <span className="block text-xs text-on-muted">
-                {slot.itemId
-                  ? value
-                    ? t("pickup.specificUnitReady")
-                    : t("pickup.specificUnit")
-                  : t("pickup.anyUnitLine")}
-                {slot.kitName
-                  ? ` · ${t("pickup.kitPart", { name: slot.kitName })}`
-                  : ""}
+                {[
+                  slotState(slot, value, reason),
+                  slot.kitName && t("pickup.kitPart", { name: slot.kitName }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
+              {reason ? (
+                <span className="block text-xs text-on-danger [overflow-wrap:anywhere]">
+                  {reason}
+                </span>
+              ) : null}
             </div>
             {slot.itemId && value ? null : (
               <div className="w-full sm:w-56">
                 <NativeSelect
                   aria-label={t("pickup.choose", { name })}
                   value={value}
-                  onChange={(event) =>
-                    onAssign(slot, event.target.value, false)
-                  }
+                  onChange={(event) => onAssign(slot, event.target.value)}
                 >
                   <option value="">{t("pickup.chooseUnit")}</option>
-                  {optionsFor(slot, value).map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {units.label(option.id, option)}
-                    </option>
-                  ))}
+                  {options.map((option) => {
+                    const bar = busy.get(option.id);
+                    const label = units.label(option.id, option);
+                    return (
+                      <option
+                        key={option.id}
+                        value={option.id}
+                        disabled={Boolean(bar)}
+                      >
+                        {bar
+                          ? t("pickup.heldOption", {
+                              name: label,
+                              reason: busyReason(bar),
+                            })
+                          : label}
+                      </option>
+                    );
+                  })}
                 </NativeSelect>
               </div>
             )}
