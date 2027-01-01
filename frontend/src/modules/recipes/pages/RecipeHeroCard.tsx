@@ -167,23 +167,26 @@ export function RecipeHeroCard({
           )}
         </div>
 
-        {/* The union of the ingredients' allergens (EU 1169/2011). */}
-        {recipe.allergens && recipe.allergens.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5 mt-3">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 uppercase tracking-wide shrink-0">
-              <AlertTriangle size={11} className="text-amber-600" />
-              {t("recipes:allergens.title")}:
-            </span>
-            {allergenBadges}
-            <p className="basis-full text-xs text-on-muted">
-              {t("recipes:allergens.note")}
+        {/* The union of the ingredients' allergens (EU 1169/2011). The caveat
+            is tinted with them: a short or empty list is not a clean one. */}
+        <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-on-warning">
+          {recipe.allergens && recipe.allergens.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <span className="text-xs font-medium uppercase tracking-wide shrink-0">
+                {t("recipes:allergens.title")}:
+              </span>
+              {allergenBadges}
+            </div>
+          )}
+          <div className="flex items-start gap-2 text-sm font-medium">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5" aria-hidden />
+            <p>
+              {recipe.allergens && recipe.allergens.length > 0
+                ? t("recipes:allergens.note")
+                : t("recipes:allergens.none_marked")}
             </p>
           </div>
-        ) : (
-          <p className="mt-3 text-xs text-on-muted">
-            {t("recipes:allergens.none_marked")}
-          </p>
-        )}
+        </div>
 
         {recipe.tags?.length ? (
           <div className="flex flex-wrap gap-1.5 items-center mt-3">

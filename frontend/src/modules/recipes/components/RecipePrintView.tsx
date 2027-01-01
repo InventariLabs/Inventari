@@ -63,7 +63,10 @@ function PrintAllergens({ allergens }: { allergens: string[] }) {
           {allergens.map((key) => t(`recipes:allergens.${key}`)).join(", ")}
         </p>
       )}
-      <p className="text-xs mt-1 italic" data-testid="print-allergen-note">
+      <p
+        className="text-sm mt-1 font-semibold"
+        data-testid="print-allergen-note"
+      >
         {marked
           ? t("recipes:allergens.note")
           : t("recipes:allergens.none_marked")}
