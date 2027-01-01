@@ -554,6 +554,7 @@
     },
     "reportCsv": "Report CSV columns: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Cost and margin are empty where the cost is not known."
   },
+  "downloadFailed": "Could not download the file {{filename}}.",
   "guardName": "The order form",
   "supply": {
     "failed": "The stock could not be read.",

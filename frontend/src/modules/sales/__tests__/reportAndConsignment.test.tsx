@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -205,6 +206,27 @@ describe("the sales and margin report", () => {
   beforeEach(() => {
     server.use(
       http.get("/api/v1/sales/report", () => HttpResponse.json(report)),
+    );
+  });
+
+  it("says which file did not download when the server refuses it", async () => {
+    server.use(
+      http.get("/api/v1/sales/report.csv", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const user = renderWithin(<ReportPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Download CSV" }),
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Could not download the file sales-[\d-]+\.csv\.$/,
+        ),
+      ),
     );
   });
 

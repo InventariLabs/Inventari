@@ -562,6 +562,7 @@
     },
     "reportCsv": "Kolumny CSV raportu: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Koszt i marża są puste, gdy koszt nie jest znany."
   },
+  "downloadFailed": "Nie udało się pobrać pliku {{filename}}.",
   "guardName": "Formularz zamówienia",
   "supply": {
     "failed": "Nie udało się odczytać stanu.",

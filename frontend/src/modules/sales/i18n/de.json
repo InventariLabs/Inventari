@@ -554,6 +554,7 @@
     },
     "reportCsv": "Spalten der Berichts-CSV: date, order_number, customer_name, description, is_service, quantity, unit, sales_net, cost_of_goods, margin, currency. Kosten und Marge bleiben leer, wenn die Kosten unbekannt sind."
   },
+  "downloadFailed": "Die Datei {{filename}} konnte nicht heruntergeladen werden.",
   "guardName": "Das Auftragsformular",
   "supply": {
     "failed": "Der Bestand konnte nicht gelesen werden.",
