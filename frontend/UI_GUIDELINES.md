@@ -813,7 +813,9 @@ Controls that do the same job must **look** like they do the same job. Every for
   chips where exactly one is chosen has no single field for a label to point at.
   `ChoiceGroup` (`components/ui/ChoiceGroup.tsx`) names the group through
   `aria-labelledby` (a `radiogroup`) and marks the chosen chip `aria-checked`, so the choice
-  is not carried by colour alone.
+  is not carried by colour alone. What the chosen option leads to ("The office gets: Receipt") is its
+  `outcome`, not a paragraph of the page's own: it stands under the options, and on a screen no higher
+  than 500px on the label's line, clear of the bar at the bottom.
 - **A quantity field shows its unit, in the field or in a picker right beside it.** A bare number
   does not say whether it is a kilogram, a gram or a piece. `QuantityInput` prints the unit of the
   `uomId` or `uomSymbol` it is given inside the field and reads it with the field; where a picker or

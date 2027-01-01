@@ -274,11 +274,9 @@ export function ReceiveHeaderFields({
         // A phone draws the three answers in one column, as the issue screen's
         // purpose choice does.
         layout={isPhone ? "grid2" : "grid"}
+        outcome={t("receive.documentNote", { type: t(`types.${docType}`) })}
         required
       />
-      <p className="text-xs text-on-muted">
-        {t("receive.documentNote", { type: t(`types.${docType}`) })}
-      </p>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {partner.enabled && source !== "internal" && (
           <PartnerField

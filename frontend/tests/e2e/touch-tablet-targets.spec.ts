@@ -256,15 +256,27 @@ function coveredAtFoot(elements: Locator) {
 }
 
 /** The account's own language is shared with the other specs. */
-async function readInGerman(page: Page) {
+async function readIn(page: Page, language: string) {
   await page.route("**/api/v1/auth/me", async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,
-      json: { ...(await response.json()), preferred_language: "de" },
+      json: { ...(await response.json()), preferred_language: language },
     });
   });
 }
+
+const readInGerman = (page: Page) => readIn(page, "de");
+
+/** What a receipt says the office gets. */
+const OFFICE_GETS = {
+  en: "The office gets: Receipt",
+  pl: "Biuro dostanie: Przyjęcie (PZ)",
+  de: "Das Büro erhält: Wareneingang",
+  fr: "Le bureau reçoit : Réception",
+  es: "La oficina recibe: Recepción",
+  pt: "O escritório recebe: Recebimento",
+};
 
 // German takes the most lines in a card, and a 667px screen is the narrower one.
 for (const viewport of [
@@ -294,7 +306,7 @@ for (const viewport of [
       });
     }
 
-    test("nothing lies over it on a receipt opened from an order", async ({
+    test("nothing lies over it on a receipt opened from an order, in any language", async ({
       page,
       authenticatedPage,
       playwright,
@@ -305,18 +317,34 @@ for (const viewport of [
       const supplier = await seed.partner("Supplier", "SUPPLIER");
       const product = await seed.product("Tea");
       const order = await seed.order(supplier, [{ product, quantity: 2 }]);
-      await readInGerman(page);
-      await page.goto(`/warehouse/receive?order=${order.id}`);
-      // The order's line is on the sheet once the footer counts it.
-      await expect(page.getByTestId("action-bar")).toContainText("1 Position", {
-        timeout: 30000,
-      });
-      await expect
-        .poll(() => coveredAtFoot(page.getByRole("radio")))
-        .toHaveLength(0);
+      for (const [language, officeGets] of Object.entries(OFFICE_GETS)) {
+        await page.unrouteAll({ behavior: "wait" });
+        await readIn(page, language);
+        await page.goto(`/warehouse/receive?order=${order.id}`);
+        // The note over the choice pushes it down, so it is waited for.
+        await expect(
+          page.getByText(new RegExp(`${order.number}.*1`)),
+        ).toBeVisible({ timeout: 30000 });
+        // The order's line is on the sheet once the footer counts it.
+        await expect(page.getByTestId("action-bar")).toContainText(/\b1 /);
+        const choices = page.getByRole("radio");
+        await expect
+          .poll(() => coveredAtFoot(choices), `the choice in ${language}`)
+          .toHaveLength(0);
+        const line = page.getByText(officeGets);
+        await expect
+          .poll(() => coveredAtFoot(line), `"${officeGets}"`)
+          .toHaveLength(0);
+        // Over the options, where a taller card cannot push it under the bar.
+        const [said, card] = [
+          await line.boundingBox(),
+          await choices.first().boundingBox(),
+        ];
+        expect(said!.y + said!.height).toBeLessThanOrEqual(card!.y);
+      }
     });
 
-    // The first line under the choice, which the bar of a narrow phone meets.
+    // The line that says what comes of the choice, or the next heading.
     for (const [screen, next] of [
       ["issue", "Das Büro erhält: Auslieferung"],
       ["move", "Was umgelagert wird"],

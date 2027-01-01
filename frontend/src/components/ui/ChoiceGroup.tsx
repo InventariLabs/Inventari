@@ -34,6 +34,13 @@ export interface ChoiceGroupProps {
    */
   error?: string;
   /**
+   * What the chosen option leads to: a line under the options. On a low screen
+   * (a phone held sideways) it stands on the label's line, so nothing above
+   * the options can push it under the bar at the bottom. With `help` it stays
+   * under the options there too.
+   */
+  outcome?: string;
+  /**
    * `wrap`: chips on a line; `grid`: a column per option (stacked on a phone with
    * descriptions); `grid2`: two long explanations; `pair`: two short answers side
    * by side on a phone too.
@@ -45,6 +52,12 @@ export interface ChoiceGroupProps {
 const SELECTED_DEFAULT =
   "border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-on-primary";
 const UNSELECTED = "border-border text-on-secondary hover:border-primary-400";
+
+/** On a low screen: the label and the outcome share a line, the rest follows. */
+const OUTCOME_ROW =
+  "sm:[@media(max-height:500px)]:flex sm:[@media(max-height:500px)]:flex-wrap sm:[@media(max-height:500px)]:items-baseline sm:[@media(max-height:500px)]:justify-between sm:[@media(max-height:500px)]:gap-x-4 sm:[@media(max-height:500px)]:gap-y-1.5 sm:[@media(max-height:500px)]:space-y-0";
+const UNDER_OUTCOME =
+  "sm:[@media(max-height:500px)]:order-1 sm:[@media(max-height:500px)]:w-full";
 
 /**
  * Chips with exactly one chosen: a `radiogroup` (not toggle buttons), so
@@ -60,9 +73,12 @@ export function ChoiceGroup({
   onChange,
   required,
   error,
+  outcome,
   layout = "wrap",
   className,
 }: ChoiceGroupProps) {
+  const sharesRow = Boolean(outcome) && !help;
+  const below = sharesRow && UNDER_OUTCOME;
   const labelId = React.useId();
   const errorId = React.useId();
   const groupRef = React.useRef<HTMLDivElement>(null);
@@ -89,7 +105,7 @@ export function ChoiceGroup({
 
   const body = (
     <>
-      {hint && <p className="text-xs text-on-muted">{hint}</p>}
+      {hint && <p className={cn("text-xs text-on-muted", below)}>{hint}</p>}
       <div
         ref={groupRef}
         role="radiogroup"
@@ -113,6 +129,7 @@ export function ChoiceGroup({
               : layout === "pair"
                 ? "grid grid-cols-2 gap-2"
                 : "flex flex-wrap gap-2",
+          below,
         )}
       >
         {options.map((option, index) => {
@@ -155,8 +172,22 @@ export function ChoiceGroup({
         })}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-on-danger">
+        <p
+          id={errorId}
+          role="alert"
+          className={cn("text-xs text-on-danger", below)}
+        >
           {error}
+        </p>
+      )}
+      {outcome && (
+        <p
+          className={cn(
+            "mt-4 text-xs text-on-muted",
+            sharesRow && "sm:[@media(max-height:500px)]:mt-0",
+          )}
+        >
+          {outcome}
         </p>
       )}
     </>
@@ -177,7 +208,9 @@ export function ChoiceGroup({
   }
 
   return (
-    <div className={cn("w-full space-y-1.5", className)}>
+    <div
+      className={cn("w-full space-y-1.5", sharesRow && OUTCOME_ROW, className)}
+    >
       <p id={labelId} className={FIELD_LABEL_CLASS}>
         {label}
         {required && <RequiredStar />}

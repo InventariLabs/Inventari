@@ -50,3 +50,38 @@ describe("ChoiceGroup pair", () => {
     );
   });
 });
+
+describe("ChoiceGroup outcome", () => {
+  const LOW = "sm:[@media(max-height:500px)]:";
+  const group = (props: { outcome?: string; help?: string }) => (
+    <ChoiceGroup
+      label="Source"
+      value="a"
+      onChange={vi.fn()}
+      options={[{ id: "a", label: "Supplier" }]}
+      {...props}
+    />
+  );
+
+  // jsdom lays nothing out, so the classes that move the line are pinned.
+  it("says it under the options, and on the label's line on a low screen", () => {
+    render(group({ outcome: "The office gets: Receipt" }));
+    const line = screen.getByText("The office gets: Receipt");
+    const options = screen.getByRole("radiogroup");
+    expect(options.nextElementSibling).toBe(line);
+    expect(line).toHaveClass("mt-4", `${LOW}mt-0`);
+    expect(line.parentElement).toHaveClass(`${LOW}flex`);
+    expect(options).toHaveClass(`${LOW}order-1`, `${LOW}w-full`);
+  });
+
+  it("leaves a group without one, or with help, in its usual order", () => {
+    const { rerender } = render(group({}));
+    const options = () => screen.getByRole("radiogroup");
+    expect(options().className).not.toContain(LOW);
+    expect(options().parentElement!.className).not.toContain(LOW);
+
+    rerender(group({ outcome: "The office gets: Receipt", help: "Why" }));
+    expect(options().className).not.toContain(LOW);
+    expect(screen.getByText("The office gets: Receipt")).toHaveClass("mt-4");
+  });
+});
