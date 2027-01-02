@@ -1541,9 +1541,22 @@
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",
       "cardShown_one": "{{shown}} of {{count}} position on this card",
-      "cardShown_other": "{{shown}} of {{count}} positions on this card"
+      "cardShown_other": "{{shown}} of {{count}} positions on this card",
+      "short": {
+        "expired_one": "{{count}} expired",
+        "expired_other": "{{count}} expired",
+        "expiring_one": "{{count}} expiring",
+        "expiring_other": "{{count}} expiring",
+        "low_one": "{{count}} low",
+        "low_other": "{{count}} low"
+      }
     },
-    "replenishAlreadyListed": "Already on your shopping list:"
+    "replenishAlreadyListed": "Already on your shopping list:",
+    "allCount": "All ({{number}})",
+    "tiles": {
+      "label": "Lists on the start page",
+      "shopping": "Shopping"
+    }
   },
   "search": "Search",
   "noResults": "No results",

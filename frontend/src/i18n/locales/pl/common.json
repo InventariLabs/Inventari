@@ -1617,9 +1617,28 @@
       "cardShown_one": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_few": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_many": "{{shown}} z {{count}} pozycji na karcie",
-      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie"
+      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie",
+      "short": {
+        "expired_one": "{{count}} po terminie",
+        "expired_few": "{{count}} po terminie",
+        "expired_many": "{{count}} po terminie",
+        "expired_other": "{{count}} po terminie",
+        "expiring_one": "{{count}} wygasa",
+        "expiring_few": "{{count}} wygasają",
+        "expiring_many": "{{count}} wygasa",
+        "expiring_other": "{{count}} wygasa",
+        "low_one": "{{count}} mało",
+        "low_few": "{{count}} mało",
+        "low_many": "{{count}} mało",
+        "low_other": "{{count}} mało"
+      }
     },
-    "replenishAlreadyListed": "Już na liście zakupów:"
+    "replenishAlreadyListed": "Już na liście zakupów:",
+    "allCount": "Wszystkie ({{number}})",
+    "tiles": {
+      "label": "Listy na stronie startowej",
+      "shopping": "Zakupy"
+    }
   },
   "search": "Szukaj",
   "noResults": "Brak wyników",

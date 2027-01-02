@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigationType } from "react-router-dom";
 import {
   ListControlBar,
   type ListControlBarPrimaryTabsProps,
@@ -51,6 +52,10 @@ export function ItemsPhoneTop({
   hiddenCount,
 }: ItemsPhoneTopProps) {
   const { t } = useTranslation(["items", "common"]);
+  // The start page's search field opens this list to type in; Back to the list does
+  // not.
+  const { state } = useLocation();
+  const cameToSearch = useNavigationType() === "PUSH" && state?.focusSearch;
   const shortcuts = chips.filter((chip) => PHONE_CHIPS.includes(chip.key));
   const expiring = chips.find((chip) => chip.key === "expiring");
   const sort = `${filters.sortBy}_${filters.sortOrder}`;
@@ -117,6 +122,7 @@ export function ItemsPhoneTop({
         value: filters.searchInput,
         onChange: filters.setSearchInput,
         placeholder: t("items:searchPlaceholder"),
+        autoFocus: cameToSearch === true,
       }}
       chips={showControls ? [all, ...shortcuts] : undefined}
       summary={summary}

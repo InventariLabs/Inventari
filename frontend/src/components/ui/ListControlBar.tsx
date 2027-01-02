@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LayoutGrid, List, Search, X, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ export interface ListControlBarSearchProps {
   placeholder?: string;
   /** The longest search the list's server accepts. */
   maxLength?: number;
+  /** The field takes the focus when the list opens: the reader came to search. */
+  autoFocus?: boolean;
 }
 
 export interface ListControlBarTabOption {
@@ -98,8 +100,14 @@ export function SearchField({
   className?: string;
 }) {
   const { t } = useTranslation("common");
+  const input = useRef<HTMLInputElement>(null);
+  const { autoFocus = false } = search;
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
   return (
     <Input
+      ref={input}
       // A floor width: `flex-1` alone (0% basis) collapsed the field to its icon
       // in a full row. Below `sm:` the row stacks.
       wrapperClassName="min-w-0 flex-1 sm:min-w-56 sm:basis-56"

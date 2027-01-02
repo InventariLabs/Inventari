@@ -23,6 +23,7 @@ export type {
   SearchResult,
   SettingsSection,
   SlotContribution,
+  SlotTab,
 } from "./moduleRegistry/moduleInterfaces";
 export type {
   DocumentFormAction,

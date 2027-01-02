@@ -37616,6 +37616,8 @@ export interface components {
              * @default 0
              */
             subtree_items_count: number;
+            /** Subtree Products Count */
+            subtree_products_count?: number | null;
             /**
              * Children Count
              * @default 0
@@ -48274,6 +48276,8 @@ export interface operations {
                 depth?: number | null;
                 /** @description Count the records in each node. A screen that draws no number passes false: the counts are an aggregate over every record below the nodes answered. */
                 counts?: boolean;
+                /** @description Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once. */
+                products?: boolean;
             };
             header?: never;
             path?: never;

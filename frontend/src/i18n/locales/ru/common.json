@@ -634,7 +634,26 @@
       "partial": "Требует внимания",
       "quiet": "Всё в порядке",
       "unavailable": "Не удалось загрузить сведения о проблемах, поэтому нельзя подтвердить, что всё в порядке.",
-      "summaryInAll": "Всего: {{summary}}"
+      "summaryInAll": "Всего: {{summary}}",
+      "short": {
+        "expired_one": "{{count}} просрочен",
+        "expired_few": "{{count}} просрочено",
+        "expired_many": "{{count}} просрочено",
+        "expired_other": "{{count}} просрочено",
+        "expiring_one": "{{count}} истекает",
+        "expiring_few": "{{count}} истекают",
+        "expiring_many": "{{count}} истекает",
+        "expiring_other": "{{count}} истекает",
+        "low_one": "{{count}} мало",
+        "low_few": "{{count}} мало",
+        "low_many": "{{count}} мало",
+        "low_other": "{{count}} мало"
+      }
+    },
+    "allCount": "Все ({{number}})",
+    "tiles": {
+      "label": "Списки на главной странице",
+      "shopping": "Покупки"
     }
   },
   "units": {
