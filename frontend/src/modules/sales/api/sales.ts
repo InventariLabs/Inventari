@@ -6,6 +6,9 @@ export type OrderPage =
   components["schemas"]["KeysetPaginatedResponse_OrderRow_"];
 export type OrderCreate = components["schemas"]["OrderCreate"];
 export type OrderUpdate = components["schemas"]["OrderUpdate"];
+export type OrderPreviewIn = components["schemas"]["OrderPreviewIn"];
+export type OrderPreview = components["schemas"]["OrderPreviewOut"];
+export type PreviewLine = components["schemas"]["PreviewLineOut"];
 export type LineInput = components["schemas"]["OrderLineInput-Input"];
 export type LineUpdate = components["schemas"]["LineUpdate"];
 export type PaymentCreate = components["schemas"]["PaymentCreate"];
@@ -83,6 +86,9 @@ export const salesApi = {
 
   createOrder: async (data: OrderCreate): Promise<Order> =>
     (await api.post<Order>("/sales/orders", data)).data,
+
+  previewOrder: async (data: OrderPreviewIn): Promise<OrderPreview> =>
+    (await api.post<OrderPreview>("/sales/orders/preview", data)).data,
 
   updateOrder: async (id: string, data: OrderUpdate): Promise<Order> =>
     (await api.patch<Order>(`/sales/orders/${id}`, data)).data,

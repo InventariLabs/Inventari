@@ -73,6 +73,33 @@ describe("the order lines editor", () => {
     expect(await screen.findByText("No such product")).toBeInTheDocument();
   });
 
+  it("says so on every form when the lines cannot be priced", async () => {
+    withModules("sales");
+    server.use(
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.post("*/api/v1/sales/orders/preview", () =>
+        HttpResponse.json({ detail: "no" }, { status: 400 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
+      "syrup",
+    );
+    await user.click(
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The prices could not be worked out.",
+    );
+  });
+
   it("puts the picked product's unit beside its quantity", async () => {
     withModules("sales");
     server.use(

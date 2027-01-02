@@ -13,8 +13,10 @@ import {
   useHasPermission,
   useOrganizationCurrency,
   FIELD_LABEL_CLASS,
+  formatQuantityLocalized,
 } from "@/module-sdk";
 
+import { usePricedLines } from "../hooks/usePricedLines";
 import { useProductSearch } from "../hooks/useSales";
 import {
   emptyLine,
@@ -25,6 +27,7 @@ import {
 import { useUnitMoney } from "../lib/money";
 import { KeepPrice } from "./KeepPrice";
 import { LineSupply } from "./LineSupply";
+import { PriceSource } from "./OrderStateBadge";
 
 /** The desktop grid of a line, and where its last two cells sit in it. */
 const COLUMNS = {
@@ -96,7 +99,6 @@ export function OrderLinesEditor({
   discounts?: boolean;
 }) {
   const { t } = useTranslation("sales");
-  const money = useUnitMoney();
   const mayPrice = useHasPermission("sales:manage");
   const ownCurrency = useOrganizationCurrency();
   // A product's price is in the organization's currency, so an order in another one has
@@ -129,10 +131,14 @@ export function OrderLinesEditor({
       ),
     );
 
+  // What is shown is read for each line's quantity; a change goes to the line as typed.
+  const pricing = usePricedLines(lines, partnerId, currency);
+  const shown = pricing.lines;
+
   // A standing order has no discounts, and until one of its lines has a price the price
   // column would only squeeze the product's name.
   const priced =
-    !standing || lines.some((line) => hasPrice(line, standing, currency));
+    !standing || shown.some((line) => hasPrice(line, standing, currency));
   const columns = !priced
     ? COLUMNS.unpriced
     : discounts
@@ -148,7 +154,7 @@ export function OrderLinesEditor({
   return (
     <div className="flex flex-col gap-3">
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {lines.map((line, index) => (
+        {shown.map((line, index) => (
           <li
             key={line.key}
             className={cn(
@@ -211,37 +217,15 @@ export function OrderLinesEditor({
                       update(line.key, { unitPrice: event.target.value })
                     }
                   />
-                ) : !standing &&
-                  line.product &&
-                  !priceInCurrency(line.product, currency) ? (
-                  <Input
-                    label={t("lines.netPrice")}
-                    description={
-                      kept[line.product.id]
-                        ? undefined
-                        : line.pricePending
-                          ? t("lines.priceOptional")
-                          : t("lines.needsPrice")
-                    }
-                    inputMode="decimal"
-                    suffix={currency}
-                    value={line.unitPrice}
-                    error={typedNumberError(line.unitPrice)}
-                    onChange={(event) =>
-                      update(line.key, { unitPrice: event.target.value })
-                    }
+                ) : line.product ? (
+                  <ProductPrice
+                    product={line.product}
+                    line={line}
+                    currency={currency}
+                    standing={standing}
+                    kept={Boolean(kept[line.product.id])}
+                    onType={(unitPrice) => update(line.key, { unitPrice })}
                   />
-                ) : line.product &&
-                  priceInCurrency(line.product, currency) &&
-                  line.product.price !== null ? (
-                  <div className="space-y-1.5">
-                    <span className={FIELD_LABEL_CLASS}>
-                      {t("lines.netPrice")}
-                    </span>
-                    <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">
-                      {money(line.product.price, currency)}
-                    </span>
-                  </div>
                 ) : null}
               </div>
               <div className={cn("min-w-0 md:row-start-1", columns.quantity)}>
@@ -320,6 +304,11 @@ export function OrderLinesEditor({
           </li>
         ))}
       </ul>
+      {pricing.failed ? (
+        <p role="alert" className="m-0 text-sm text-on-danger">
+          {t("new.pricesFailed")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => addLine("product")}>
           <Plus className="mr-1.5 h-4 w-4" />
@@ -331,6 +320,82 @@ export function OrderLinesEditor({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** A product's price: shown where it is known, a field to type it in where it is not. */
+function ProductPrice({
+  product,
+  line,
+  currency,
+  standing,
+  kept,
+  onType,
+}: {
+  product: NonNullable<LineDraft["product"]>;
+  line: LineDraft;
+  currency?: string;
+  standing: boolean;
+  /** Its price was kept from this form, so the field needs no hint. */
+  kept: boolean;
+  onType: (unitPrice: string) => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useUnitMoney();
+  const known = priceInCurrency(product, currency);
+  if (known ? product.price === null : standing) return null;
+
+  const hint = () => {
+    if (kept) return undefined;
+    if (product.quoted)
+      return t("lines.priceIfEmpty", {
+        price: money(product.quoted, currency),
+      });
+    return t(line.pricePending ? "lines.priceOptional" : "lines.needsPrice");
+  };
+  return (
+    <div className="space-y-1.5">
+      {known ? (
+        <>
+          <span className={FIELD_LABEL_CLASS}>{t("lines.netPrice")}</span>
+          <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">
+            {money(product.price, currency)}
+          </span>
+        </>
+      ) : (
+        <Input
+          label={t("lines.netPrice")}
+          description={hint()}
+          inputMode="decimal"
+          suffix={currency}
+          value={line.unitPrice}
+          error={typedNumberError(line.unitPrice)}
+          onChange={(event) => onType(event.target.value)}
+        />
+      )}
+      <PriceOrigin product={product} />
+    </div>
+  );
+}
+
+/** The price list, quantity step or other source the shown price comes from. */
+function PriceOrigin({
+  product,
+}: {
+  product: NonNullable<LineDraft["product"]>;
+}) {
+  const { t } = useTranslation("sales");
+  const { origin } = product;
+  if (!origin) return null;
+  return (
+    <p data-field-note className="m-0 text-xs break-words text-on-muted">
+      <PriceSource source={origin.source} name={origin.name} />
+      {origin.from
+        ? ` · ${t("incoming.priceFrom", {
+            quantity: formatQuantityLocalized(t, origin.from, product.unit),
+          })}`
+        : null}
+    </p>
   );
 }
 

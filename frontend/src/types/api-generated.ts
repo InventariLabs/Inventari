@@ -9415,6 +9415,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What the typed lines would be saved with; no order is stored.
+         */
+        post: operations["preview_api_v1_sales_orders_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -26140,6 +26160,32 @@ export interface components {
             /** Invoice Records */
             invoice_records: components["schemas"]["InvoiceRecordOut"][];
         };
+        /**
+         * OrderPreviewIn
+         * @description The lines of an order being typed; nothing is saved.
+         */
+        OrderPreviewIn: {
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Lines */
+            lines: components["schemas"]["PreviewLineIn"][];
+        };
+        /**
+         * OrderPreviewOut
+         * @description The sent lines, in their order, and what the priced ones come to.
+         */
+        OrderPreviewOut: {
+            /** Lines */
+            lines: components["schemas"]["PreviewLineOut"][];
+            /** Total Net */
+            total_net: string;
+            /** Total Tax */
+            total_tax: string;
+            /** Total Gross */
+            total_gross: string;
+        };
         /** OrderRow */
         OrderRow: {
             /**
@@ -29640,6 +29686,42 @@ export interface components {
             original_unit_text?: string | null;
             /** Unit Display */
             unit_display?: string | null;
+        };
+        /**
+         * PreviewLineIn
+         * @description What prices one typed line.
+         */
+        PreviewLineIn: {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Discount Percent */
+            discount_percent?: number | string;
+            /** Tax Rate */
+            tax_rate?: number | string | null;
+        };
+        /**
+         * PreviewLineOut
+         * @description What one line would be saved with; all empty when nothing prices it.
+         */
+        PreviewLineOut: {
+            /** List Price */
+            list_price: string | null;
+            /** Price Source */
+            price_source: string | null;
+            /** Price Source Name */
+            price_source_name: string | null;
+            /** Price From Quantity */
+            price_from_quantity: string | null;
+            /** Line Net */
+            line_net: string | null;
+            /** Line Tax */
+            line_tax: string | null;
+            /** Line Gross */
+            line_gross: string | null;
         };
         /**
          * PreviousMeasurement
@@ -59402,6 +59484,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_sales_orders_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPreviewOut"];
                 };
             };
             /** @description Validation Error */

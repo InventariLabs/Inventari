@@ -33,7 +33,14 @@ from ._documents import order_pdf, send_order_email
 from ._draft import draft_from
 from ._import import import_orders
 from ._journal import journal_order
-from ._orders import check_version, create_order, load_order, touch, update_header
+from ._orders import (
+    check_version,
+    create_order,
+    load_order,
+    preview_order,
+    touch,
+    update_header,
+)
 from ._orders import last_rate as last_used_rate
 from ._promises import add_promise, order_from_supplier, supply_for
 from ._reading import read_order, scale_photo
@@ -52,6 +59,8 @@ from .schemas import (
     OrderImportResult,
     OrderLineInput,
     OrderOut,
+    OrderPreviewIn,
+    OrderPreviewOut,
     OrderRow,
     OrderUpdate,
     PaymentCreate,
@@ -407,7 +416,7 @@ _MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
 def _draft_routes(router: APIRouter) -> None:
-    """Read an order for the person to check; neither route saves anything."""
+    """Read or price an order that is not saved yet; none of these stores one."""
 
     @router.post('/orders/draft/text', response_model=OrderDraft)
     @map_service_errors
@@ -433,6 +442,17 @@ def _draft_routes(router: APIRouter) -> None:
             db, org_id, current_user.id, photo=scale_photo(content)
         )
         return await draft_from(db, org_id, reading)
+
+    @router.post('/orders/preview', response_model=OrderPreviewOut)
+    async def preview(
+        data: OrderPreviewIn,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderPreviewOut:
+        """What the typed lines would be saved with; no order is stored."""
+
+        return await preview_order(db, org_id, data)
 
 
 def _line_and_payment_routes(router: APIRouter) -> None:

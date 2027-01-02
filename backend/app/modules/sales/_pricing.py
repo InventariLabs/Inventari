@@ -43,6 +43,13 @@ class ResolvedPrice:
     #: The quantity a list row's price starts at.
     from_quantity: Decimal | None = None
 
+    @property
+    def price_break(self) -> Decimal | None:
+        """The step's quantity where the price starts above one piece."""
+
+        start = self.from_quantity
+        return start if start is not None and start > 1 else None
+
 
 def discounted_unit_price(list_price: Decimal, discount_percent: Decimal) -> Decimal:
     """The net unit price after the discount, to the places a price is kept with.

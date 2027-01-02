@@ -35,6 +35,7 @@ import {
   useUpdateLine,
   useUpdateOrder,
 } from "../hooks/useSales";
+import { usePricedLines } from "../hooks/usePricedLines";
 import {
   emptyLine,
   needsRunDay,
@@ -446,7 +447,12 @@ export function AddLinesSheet({
   const { t } = useTranslation("sales");
   const add = useAddLine();
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
-  const ready = lines.flatMap((draft) => {
+  const priced = usePricedLines(
+    lines,
+    order.partner_id ?? "",
+    order.currency || undefined,
+  );
+  const ready = priced.lines.flatMap((draft) => {
     const line = payloadOf(draft, order.currency || undefined);
     return line ? [{ key: draft.key, line, name: nameOf(draft) }] : [];
   });
@@ -474,7 +480,9 @@ export function AddLinesSheet({
   const blocked =
     ready.length === 0 ||
     needsRunDay(lines) ||
-    lines.some((line) => lineNumberError(line, order.currency || undefined));
+    priced.lines.some((line) =>
+      lineNumberError(line, order.currency || undefined),
+    );
   // One line at a time, each on the version the last one left. An added line leaves the
   // sheet, so the next press sends only what a refusal stopped.
   const save = async () => {
