@@ -13,6 +13,7 @@ import {
   readableAmount,
 } from "@/modules/maker/lib/readableAmount";
 import { fromLine, type Row } from "@/modules/maker/lib/runLines";
+import { heldText } from "@/modules/maker/lib/heldText";
 import { LineEstimateNote } from "@/modules/maker/components/LineEstimateNote";
 import type {
   CostBreakdownEntry,
@@ -216,6 +217,9 @@ export function ProductionIngredientsTable({
               ? t("detail.line.unmeasurableShort")
               : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
           </div>
+        )}
+        {short && heldText(t, short) && (
+          <div className="text-xs text-on-warning">{heldText(t, short)}</div>
         )}
         {row.shortfall && (
           <div

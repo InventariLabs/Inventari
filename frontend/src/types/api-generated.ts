@@ -21791,6 +21791,8 @@ export interface components {
             to_buy_uom_symbol?: string | null;
             /** Recorded */
             recorded?: string | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * IngredientBatchDraw
@@ -35949,6 +35951,8 @@ export interface components {
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
             in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * ShortagePurchaseOrderResponse

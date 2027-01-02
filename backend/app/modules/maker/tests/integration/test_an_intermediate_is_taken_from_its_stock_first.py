@@ -11,19 +11,23 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
+from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe
-from tests.integration._shelf import post_on_shelf
+from tests.integration._shelf import post_on_shelf, put_on_shelf, run_in_async_session
 
 pytestmark = pytest.mark.integration
 
@@ -341,3 +345,230 @@ def test_a_line_is_marked_fresh_through_the_recipe_endpoint(
 
     assert patched.status_code == 200, patched.text
     assert patched.json()['make_fresh'] is True
+
+
+def _held_dough(
+    db: Session,
+    engine: AsyncEngine,
+    bakery: _Bakery,
+    shelf: StorageLocation,
+    qty: str,
+    *,
+    status: LotStatus = LotStatus.HELD,
+) -> None:
+    """A batch of dough on the shelf that nothing may draw."""
+    lot = StockLot(
+        organization_id=bakery.dough.organization_id,
+        product_template_id=bakery.dough.id,
+        name=f'D-{uuid.uuid4().hex[:6]}',
+    )
+    db.add(lot)
+    db.commit()
+    keeper = db.scalars(
+        select(User).where(User.organization_id == bakery.dough.organization_id)
+    ).first()
+    assert keeper is not None
+    run_in_async_session(
+        engine,
+        lambda session: put_on_shelf(
+            session, keeper, bakery.dough, shelf.id, qty, lot_id=lot.id
+        ),
+    )
+    db.expire_all()
+    lot.status = status
+    db.commit()
+
+
+def _preview(bakery: _Bakery, shelf: StorageLocation, qty: str) -> dict[str, Any]:
+    response = bakery.client.post(
+        f'{API}/production/orders/preview',
+        headers=bakery.headers,
+        json={
+            'output_template_id': str(bakery.bread.id),
+            'planned_qty': qty,
+            'output_location_id': str(shelf.id),
+        },
+    )
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+def _row(
+    ingredients: list[dict[str, Any]], template: ProductTemplate
+) -> dict[str, Any]:
+    (row,) = [i for i in ingredients if i['child_template_id'] == str(template.id)]
+    return row
+
+
+def _figure(value: object) -> Decimal:
+    return Decimal(str(value))
+
+
+@pytest.mark.parametrize('status', [LotStatus.HELD, LotStatus.QUARANTINED])
+def test_a_held_intermediate_is_short_instead_of_being_made(
+    status: LotStatus,
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='0', flour='10'
+    )
+    _held_dough(
+        db_session, async_engine_fixture, bakery, mk_input_loc, '8', status=status
+    )
+
+    body = _preview(bakery, mk_output_loc, '5')
+
+    ingredients = body['ingredients']
+    assert _figure(_row(ingredients, bakery.flour)['needed']) == Decimal('0')
+    dough = _row(ingredients, bakery.dough)
+    assert _figure(dough['needed']) == Decimal('5')
+    assert _figure(dough['shortage']) == Decimal('5')
+    assert _figure(dough['held']) == Decimal('8')
+
+    refused = client.post(
+        f'{API}/production/orders/{bakery.draft(mk_output_loc, "5")}/complete',
+        headers=mk_auth_headers,
+    )
+    assert refused.status_code == 422, refused.text
+    (short,) = refused.json()['detail']['shortages']
+    assert short['child_template_id'] == str(bakery.dough.id)
+    assert _figure(short['held']) == Decimal('8')
+
+
+def test_starting_short_of_a_held_intermediate_takes_no_raw_material(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='0', flour='10'
+    )
+    _held_dough(db_session, async_engine_fixture, bakery, mk_input_loc, '8')
+    order_id = bakery.draft(mk_output_loc, '5')
+    listed = client.get(
+        f'{API}/production/orders/{order_id}', headers=mk_auth_headers
+    ).json()
+
+    started = client.post(
+        f'{API}/production/orders/{order_id}/start',
+        headers=mk_auth_headers,
+        json={'allow_shortfall': True},
+    )
+
+    assert started.status_code == 200, started.text
+    assert _figure(listed['shortage_items'][0]['held']) == Decimal('8')
+    (line,) = started.json()['lines']
+    assert line['child_template_id'] == str(bakery.dough.id)
+    assert _figure(line['shortfall_qty']) == Decimal('5')
+    assert bakery.on_shelf(bakery.flour) == Decimal('10')
+    assert bakery.on_shelf(bakery.dough) == Decimal('8')
+
+
+def test_what_exceeds_the_usable_and_the_held_is_still_made(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='1', flour='10'
+    )
+    _held_dough(db_session, async_engine_fixture, bakery, mk_input_loc, '2')
+
+    ingredients = _preview(bakery, mk_output_loc, '5')['ingredients']
+
+    dough = _row(ingredients, bakery.dough)
+    assert _figure(dough['needed']) == Decimal('3')
+    assert _figure(dough['shortage']) == Decimal('2')
+    assert _figure(_row(ingredients, bakery.flour)['needed']) == Decimal('4')
+
+
+def test_a_line_marked_fresh_is_made_while_the_intermediate_is_held(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session,
+        mk_org,
+        client,
+        mk_auth_headers,
+        mk_input_loc,
+        dough='0',
+        flour='10',
+        fresh=True,
+    )
+    _held_dough(db_session, async_engine_fixture, bakery, mk_input_loc, '8')
+
+    ingredients = _preview(bakery, mk_output_loc, '5')['ingredients']
+
+    assert [i['child_template_id'] for i in ingredients] == [str(bakery.flour.id)]
+    assert _figure(ingredients[0]['needed']) == Decimal('10')
+    assert ingredients[0]['held'] is None
+
+
+def test_a_recalled_intermediate_is_made_from_its_recipe(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='0', flour='10'
+    )
+    _held_dough(
+        db_session,
+        async_engine_fixture,
+        bakery,
+        mk_input_loc,
+        '8',
+        status=LotStatus.RECALLED,
+    )
+
+    ingredients = _preview(bakery, mk_output_loc, '5')['ingredients']
+
+    assert [i['child_template_id'] for i in ingredients] == [str(bakery.flour.id)]
+
+
+def test_the_recipe_availability_names_what_is_held(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='0', flour='10'
+    )
+    _held_dough(db_session, async_engine_fixture, bakery, mk_input_loc, '8')
+
+    response = client.get(
+        f'{API}/recipes/{bakery.bread_recipe.id}/availability?batches=1',
+        headers=mk_auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert _figure(body['max_batches']) == Decimal('0')
+    assert _figure(_row(body['ingredients'], bakery.dough)['held']) == Decimal('8')

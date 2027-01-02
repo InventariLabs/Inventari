@@ -43,6 +43,7 @@ from .availability_service import (
     _shortages_from_needs,
 )
 from .models import MakerRecipe, ProductionOrder
+from .stock_first import held_stock
 
 CoverageStatus = Literal['covered', 'partial', 'short']
 
@@ -335,6 +336,22 @@ async def coverage_for_drafts(
     """
     walk = await walk_plan(db, organization_id)
     uom_cache: dict[UUID, UomDTO | None] = dict(walk.uoms)
+    held_by_scope = {
+        scope: await held_stock(
+            db,
+            organization_id,
+            sorted(
+                {
+                    n.child_template_id
+                    for run in walk.runs
+                    if run.scope == scope
+                    for n in run.needs
+                }
+            ),
+            location_id=scope,
+        )
+        for scope in {run.scope for run in walk.runs}
+    }
     result: dict[UUID, PlanCoverage] = {}
     for run in walk.runs:
         if not run.needs:
@@ -360,6 +377,7 @@ async def coverage_for_drafts(
                 tid: (c.on_shelf if c.needed is None else c.from_shelf + c.from_planned)
                 for tid, c in short.items()
             },
+            held=held_by_scope[run.scope],
             templates=walk.templates,
             uom_cache=uom_cache,
         )

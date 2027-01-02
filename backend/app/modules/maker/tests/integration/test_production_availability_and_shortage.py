@@ -966,6 +966,7 @@ class TestShortageRefusalBodies:
         'uom_symbol',
         'convertible',
         'available_uom_symbol',
+        'held',
         'in_stock_unit',
     }
 

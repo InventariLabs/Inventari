@@ -151,6 +151,21 @@ describe("ProductionIngredientsTable — source lines on a phone", () => {
   });
 });
 
+describe("ProductionIngredientsTable — a short ingredient on hold", () => {
+  it("says so under the shortage", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry]}
+        shortages={new Map([["tpl-wax", { ...short("194"), held: "300" }]])}
+      />,
+    );
+
+    expect(screen.getByText("maker:shortage.held")).toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
   it("says a planned figure comes from the last purchase", () => {
     render(

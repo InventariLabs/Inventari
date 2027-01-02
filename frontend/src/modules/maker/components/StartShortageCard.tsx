@@ -7,6 +7,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { AddIngredientStockSheet } from "@/modules/maker/components/RecipeShortageNotice";
 import { AddShortfallButton } from "@/modules/maker/components/RunCost";
 import { useMakerSettings } from "@/modules/maker/hooks/useRecipes";
+import { heldText } from "@/modules/maker/lib/heldText";
 import { quantityText } from "@/modules/maker/lib/quantityText";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type { StartForm, StartKind } from "@/modules/maker/hooks/useStartForm";
@@ -43,17 +44,23 @@ export function StartShortageCard({ form }: { form: StartForm }) {
       <ul className="space-y-1 text-sm text-on">
         {short.map((each) => {
           const shown = readableQty(each.shortage, each.uom_symbol);
+          const held = heldText(t, each);
           return (
             <li
               key={each.child_template_id}
-              className="flex justify-between gap-3"
+              className="flex flex-wrap justify-between gap-x-3"
             >
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {each.child_template_name ?? t("create.needs.unnamed")}
               </span>
               <span className="shrink-0 font-medium tabular-nums">
                 {quantityText(t, shown.qty, shown.symbol)}
               </span>
+              {held && (
+                <span className="basis-full text-xs text-on-warning">
+                  {held}
+                </span>
+              )}
             </li>
           );
         })}

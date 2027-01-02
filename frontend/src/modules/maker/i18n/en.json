@@ -644,6 +644,7 @@
   "shortage": {
     "title": "This recipe needs ingredients the records do not hold",
     "unmeasurable": "units cannot be compared with the stock",
+    "held": "on hold: {{quantity}}",
     "missing": "missing {{quantity}}",
     "addStock": "Add what you have",
     "order": "Order the missing",

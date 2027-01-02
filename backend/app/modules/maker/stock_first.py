@@ -1,7 +1,9 @@
 """What an intermediate product already has on the shelf, before it is made.
 
 A formula line whose ingredient has a recipe of its own (dough in the bread) is
-taken from its own stock first, and only the uncovered part is made.
+taken from its own stock first, and only the uncovered part is made. A batch on
+hold counts for the split: the run comes up short of the intermediate rather than
+making it again from raw materials. A line marked ``make_fresh`` does that.
 
 Every reader of a plan (availability, the preview, the cost estimate, the
 shortage list, completion) explodes through the same ``StockPool``, so they
@@ -18,8 +20,61 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ProductTemplateDTO, UomDTO
+from app.core.contracts import LotStatus, ProductTemplateDTO, UomDTO
 from app.core.public_api import core_api
+
+#: A hold somebody lifts again, unlike a recall or a passed date.
+_ON_HOLD = {LotStatus.HELD, LotStatus.QUARANTINED}
+
+
+async def held_stock(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_ids: list[UUID],
+    *,
+    location_id: UUID | None = None,
+) -> dict[UUID, Decimal]:
+    """What stands on the shelf in batches on hold, per product, in its stock unit.
+
+    A held batch past its date is left out: releasing it would not make it
+    usable. Without *location_id*, the organization's own places.
+    """
+    if not template_ids:
+        return {}
+    quants = [
+        quant
+        for quant in await core_api.stock.list_quants_async(
+            db,
+            organization_id,
+            storage_location_id=location_id,
+            product_template_ids=template_ids,
+        )
+        if quant.lot_id is not None and quant.available_quantity > 0
+    ]
+    if not quants:
+        return {}
+    today = await core_api.organizations.today_async(db, organization_id)
+    held = {
+        lot.id
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db, organization_id, sorted({q.lot_id for q in quants if q.lot_id})
+        )
+        if lot.status in _ON_HOLD
+        and not any(d and d < today for d in (lot.use_by_date, lot.expiry_date))
+    }
+    away = (
+        {}
+        if location_id
+        else await core_api.locations.partner_by_place_async(db, organization_id)
+    )
+    totals: dict[UUID, Decimal] = {}
+    for quant in quants:
+        if quant.lot_id in held and quant.location_id not in away:
+            totals[quant.product_template_id] = (
+                totals.get(quant.product_template_id, Decimal('0'))
+                + quant.available_quantity
+            )
+    return totals
 
 
 class _Loaded:
@@ -27,6 +82,7 @@ class _Loaded:
 
     def __init__(self) -> None:
         self.stock: dict[UUID, Decimal] = {}
+        self.held: dict[UUID, Decimal] = {}
         self.products: dict[UUID, ProductTemplateDTO | None] = {}
         self.uoms: dict[UUID, UomDTO] | None = None
 
@@ -81,6 +137,11 @@ class StockPool:
                     loaded.stock.get(quant.product_template_id, Decimal('0'))
                     + quant.available_quantity
                 )
+        loaded.held.update(
+            await held_stock(
+                self._db, self._org, missing, location_id=self._location_id
+            )
+        )
         templates = await core_api.product_templates.get_many_async(
             self._db, self._org, missing
         )
@@ -93,7 +154,7 @@ class StockPool:
             }
 
     def on_hand(self, template_id: UUID) -> Decimal:
-        """What the shelf holds of *template_id*, in its own stock unit."""
+        """What the shelf has to draw of *template_id*, in its own stock unit."""
         return self._loaded.stock.get(template_id, Decimal('0'))
 
     def on_hand_in(self, template_id: UUID, line_uom_id: UUID | None) -> Decimal | None:
@@ -118,8 +179,8 @@ class StockPool:
     ) -> Decimal:
         """Take up to *qty* (in the line's unit) from the shelf; return what was taken.
 
-        The return is in the line's unit too, for the caller to subtract from
-        the line's need. A line whose unit cannot be converted to the stock's takes nothing, so
+        Usable stock goes first, then what is on hold. The return is in the
+        line's unit too, for the caller to subtract from the line's need. A line whose unit cannot be converted to the stock's takes nothing, so
         the run makes the whole quantity.
         """
         if qty <= 0:
@@ -143,8 +204,10 @@ class StockPool:
             )
             if not ok:
                 return Decimal('0')
-        left = loaded.stock.get(template_id, Decimal('0')) - self._used.get(
-            template_id, Decimal('0')
+        left = (
+            loaded.stock.get(template_id, Decimal('0'))
+            + loaded.held.get(template_id, Decimal('0'))
+            - self._used.get(template_id, Decimal('0'))
         )
         if left <= 0:
             return Decimal('0')

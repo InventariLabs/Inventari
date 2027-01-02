@@ -814,6 +814,30 @@ describe("ProductionStartPage — already made, in one step", () => {
     mocks.preview.data = PLUM_PREVIEW;
   });
 
+  it("says a short ingredient is on hold rather than none in stock", async () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      ingredients: [
+        {
+          ...PLUM_PREVIEW.ingredients[0],
+          available: "0",
+          shortage: "22",
+          held: "30",
+        },
+      ],
+    };
+    await openStart({ made: true });
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    const weigh = screen.getByTestId("maker-weigh-tpl-plums");
+    expect(weigh).toHaveTextContent("on hold: 30 kg");
+    expect(weigh).not.toHaveTextContent("none in stock");
+    expect(screen.getByTestId("maker-start-shortage")).toHaveTextContent(
+      "on hold: 30 kg",
+    );
+  });
+
   it("plans only, for an account without items:write", async () => {
     // Taking or recording stock asks for items:write.
     writeAccess.items = false;

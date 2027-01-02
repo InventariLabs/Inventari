@@ -11,6 +11,7 @@ import {
   UsedConfirmation,
   usedChange,
 } from "@/modules/maker/components/UsedIngredientsFields";
+import { heldText } from "@/modules/maker/lib/heldText";
 import { quantityText } from "@/modules/maker/lib/quantityText";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import { parseUsed } from "@/modules/maker/lib/usedIngredients";
@@ -31,7 +32,10 @@ interface WeighLine {
   editor: (() => ReactNode) | null;
 }
 
-/** "You have 60 g", "none in stock", or a unit the records cannot compare. */
+/**
+ * "You have 60 g", "none in stock", what is on hold, or a unit the records
+ * cannot compare.
+ */
 function shortageWords(
   t: TFunction<"maker">,
   found: Found | undefined,
@@ -39,14 +43,16 @@ function shortageWords(
   if (!found) return null;
   if (found.shortage === null) return t("start.unitMismatch");
   if (!(Number(found.shortage) > 0)) return null;
-  if (!(Number(found.available) > 0)) return t("start.noneInStock");
+  const held = heldText(t, found);
+  if (!(Number(found.available) > 0)) return held ?? t("start.noneInStock");
   const shown = readableQty(
     found.available,
     found.convertible ? found.uom_symbol : found.available_uom_symbol,
   );
-  return t("start.youHave", {
+  const have = t("start.youHave", {
     quantity: quantityText(t, shown.qty, shown.symbol),
   });
+  return held ? `${have} · ${held}` : have;
 }
 
 function amountText(

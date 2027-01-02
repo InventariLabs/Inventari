@@ -392,6 +392,9 @@ class IngredientAvailabilityItem(BaseModel):
     """Everything on record, in ``uom_symbol``: ``available`` plus what is
     reserved or held. None when ``convertible`` is false."""
 
+    held: Decimal | None = None
+    """What stands in batches on hold, in the unit of ``available``."""
+
 
 class ShortagePurchaseOrderResponse(BaseModel):
     """Output for POST /recipes/{id}/shortages/purchase-order.

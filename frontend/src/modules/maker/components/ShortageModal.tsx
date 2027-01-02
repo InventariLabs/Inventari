@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useMediaQuery } from "@/module-sdk";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { heldText } from "@/modules/maker/lib/heldText";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
@@ -81,6 +82,11 @@ export function ShortageModal({
                         {t("availability.notConvertible")}
                       </span>
                     )}
+                    {heldText(t, s) && (
+                      <span className="block text-xs font-normal text-on-warning">
+                        {heldText(t, s)}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1.5 grid grid-cols-3 gap-x-3 text-sm">
                     <div className="min-w-0">
@@ -157,6 +163,11 @@ export function ShortageModal({
                         {s.convertible === false && (
                           <span className="block text-xs text-on-warning">
                             {t("availability.notConvertible")}
+                          </span>
+                        )}
+                        {heldText(t, s) && (
+                          <span className="block text-xs text-on-warning">
+                            {heldText(t, s)}
                           </span>
                         )}
                       </td>

@@ -644,6 +644,7 @@
   "shortage": {
     "title": "Für diese Formel fehlen Zutaten im Bestand",
     "unmeasurable": "Einheiten lassen sich nicht mit dem Bestand vergleichen",
+    "held": "gesperrt: {{quantity}}",
     "missing": "es fehlen {{quantity}}",
     "addStock": "Vorhandenes eintragen",
     "order": "Fehlendes bestellen",

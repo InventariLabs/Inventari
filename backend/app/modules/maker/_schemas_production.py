@@ -220,6 +220,8 @@ class ShortageItemRead(BaseModel):
     convertible: bool = True
     available_uom_symbol: str | None = None
     in_stock_unit: ShortageStockReading | None = None
+    #: What stands in batches on hold, in the unit of ``available``.
+    held: Decimal | None = None
 
 
 class ProductionOrderRead(BaseModel):

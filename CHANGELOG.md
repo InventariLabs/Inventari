@@ -569,6 +569,12 @@ under each release's tag:
 
 ### Fixed
 
+- **A recipe no longer turns to raw materials when its made ingredient is on
+  hold.** With the only smoked bacon held, the run was counted from raw pork
+  without a word, and starting it booked that pork. The recipe now says how much
+  of the ingredient is on hold, and the run comes up short of it. To make
+  it again instead, tick **Always make fresh** on that ingredient in the recipe.
+  Runs booked that way before are not corrected.
 - **Typing into a filled price under Sales → Prices no longer adds digits to
   the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
   to later orders. What you type now replaces the price, and the message names
