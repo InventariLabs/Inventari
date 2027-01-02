@@ -16544,6 +16544,8 @@ export interface components {
             qty_taken?: string | null;
             /** Stock On Hand */
             stock_on_hand?: string | null;
+            /** Stock Held */
+            stock_held?: string | null;
             /**
              * Unit Mismatch
              * @default false
@@ -21851,6 +21853,8 @@ export interface components {
             to_buy_uom_symbol?: string | null;
             /** Recorded */
             recorded?: string | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * IngredientBatchDraw
@@ -25689,6 +25693,8 @@ export interface components {
             needed_by?: string | null;
             /** Output Location Id */
             output_location_id?: string | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * NeedsRead
@@ -36031,6 +36037,8 @@ export interface components {
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
             in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * ShortagePurchaseOrderResponse

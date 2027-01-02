@@ -40,6 +40,7 @@ from app.i18n import Language
 from . import planning_service
 from .ingredient_prices import order_line_price
 from .models import ProductionOrder
+from .stock_first import held_stock
 
 NeedAction = Literal['buy', 'make']
 
@@ -76,6 +77,9 @@ class NeedRow:
     #: The first planned day, and the output shelf, of the runs that need it.
     needed_by: date | None = None
     output_location_id: UUID | None = None
+    #: What stands in batches on hold, which ``in_stock`` leaves out; ``None``
+    #: where nothing does.
+    held: Decimal | None = None
 
 
 @dataclass
@@ -124,6 +128,7 @@ def _need_row(
     tally: _Tally,
     deliveries: list[ExpectedDelivery],
     purchasing: bool,
+    held: Decimal | None,
 ) -> NeedRow:
     """One ingredient's row: what the shelf and planned runs left, less what is on its way."""
     on_order = (
@@ -143,6 +148,7 @@ def _need_row(
         action='make' if tally.has_recipe else 'buy',
         needed_by=tally.first_run.production_date,
         output_location_id=tally.first_run.output_storage_location_id,
+        held=held,
     )
 
 
@@ -264,6 +270,12 @@ async def needs_for(
         if view.purchasing and tallies
         else []
     )
+    held: dict[UUID, Decimal] = {}
+    for scope in {scope for tally in tallies.values() for scope in tally.scopes}:
+        asked = sorted(tid for tid, tally in tallies.items() if scope in tally.scopes)
+        on_hold = await held_stock(db, organization_id, asked, location_id=scope)
+        for tid, quantity in on_hold.items():
+            held[tid] = held.get(tid, Decimal('0')) + quantity
     templates = walk.templates
     for tid in sorted(
         tallies, key=lambda t: templates[t].name if t in templates else ''
@@ -289,6 +301,7 @@ async def needs_for(
                 tallies[tid],
                 deliveries,
                 view.purchasing,
+                held.get(tid),
             )
         )
     view.unmeasured = sorted(templates[t].name for t in unmeasured if t in templates)

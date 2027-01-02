@@ -58,6 +58,7 @@ const t = (key: string, opts?: Record<string, unknown>) => {
   if (key === "detail.line.shortLabel") return "short";
   if (key === "detail.line.unmeasurableShort")
     return "short — units cannot be compared with stock";
+  if (key === "maker:shortage.held") return `on hold: ${opts?.quantity}`;
   if (key === "detail.line.estimated") return `Est. ${opts?.amount}`;
   if (key === "detail.line.priceEffect") return `from price ${opts?.amount}`;
   if (key === "detail.line.qtyEffect") return `from quantity ${opts?.amount}`;
@@ -148,6 +149,21 @@ describe("ProductionIngredientsTable — source lines on a phone", () => {
 
     const source = screen.getByText(t("costSource.last_purchase"));
     expect(source).toHaveClass("col-span-3", "break-words");
+  });
+});
+
+describe("ProductionIngredientsTable — a short ingredient on hold", () => {
+  it("says so under the shortage", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry]}
+        shortages={new Map([["tpl-wax", { ...short("194"), held: "300" }]])}
+      />,
+    );
+
+    expect(screen.getByText("on hold: 300 kg")).toBeInTheDocument();
   });
 });
 

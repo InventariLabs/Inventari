@@ -118,6 +118,20 @@ describe("ShortageModal", () => {
     expect(screen.getByText("unit mismatch")).toBeInTheDocument();
   });
 
+  it.each(["a computer", "a phone"])(
+    "says on %s that a short ingredient is on hold",
+    (screenSize) => {
+      const realMatchMedia = window.matchMedia;
+      if (screenSize === "a phone") mockPhoneViewport("(max-width: 639px)");
+      try {
+        renderModal({ shortages: [{ ...shortage, held: "8.000000" }] });
+        expect(screen.getByText("on hold: 8 kg")).toBeInTheDocument();
+      } finally {
+        window.matchMedia = realMatchMedia;
+      }
+    },
+  );
+
   it("shows a phone each shortage as a card, with every amount labelled", () => {
     const realMatchMedia = window.matchMedia;
     mockPhoneViewport("(max-width: 639px)");

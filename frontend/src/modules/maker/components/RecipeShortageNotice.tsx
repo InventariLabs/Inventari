@@ -14,6 +14,7 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
+import { heldText } from "@/modules/maker/lib/heldText";
 import {
   coarserUnitOf,
   finerUnitOf,
@@ -134,7 +135,12 @@ export function RecipeShortageNotice({
     />
   );
 
-  if (!used && mismatched.length === 0) {
+  // The quiet line cannot say that a unit does not compare, or that stock on
+  // hold is there to be released.
+  const needsNaming = short.some(
+    (item) => item.shortage === null || heldText(t, item),
+  );
+  if (!used && !needsNaming) {
     const total = availability?.ingredients.length ?? 0;
     return (
       <>
@@ -197,7 +203,9 @@ export function RecipeShortageNotice({
                   {" — "}
                   {item.shortage === null
                     ? t("shortage.unmeasurable")
-                    : missingText(item)}
+                    : [missingText(item), heldText(t, item)]
+                        .filter(Boolean)
+                        .join(" · ")}
                 </li>
               ))}
             </ul>

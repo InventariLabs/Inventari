@@ -5,6 +5,7 @@ import { useMediaQuery } from "@/module-sdk";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
+import { heldText } from "@/modules/maker/lib/heldText";
 import type { NeedRow, NeedsView } from "@/modules/maker/types/maker";
 
 /**
@@ -80,6 +81,7 @@ function NeedsRow({ row, purchasing }: { row: NeedRow; purchasing: boolean }) {
   const qty = (value: string | number) =>
     formatQuantityLocalized(t, value, row.uom_symbol);
   const short = Number(row.missing) > 0;
+  const held = heldText(t, row);
   return (
     <tr className="border-b border-border last:border-0 align-top">
       <td className="px-3 py-2 font-medium text-on">
@@ -93,6 +95,9 @@ function NeedsRow({ row, purchasing }: { row: NeedRow; purchasing: boolean }) {
           <div className="text-xs font-normal text-on-secondary">
             {t("planning.needs.planned", { qty: qty(row.planned) })}
           </div>
+        )}
+        {short && held && (
+          <div className="text-xs font-normal text-on-warning">{held}</div>
         )}
       </td>
       <td className="px-3 py-2 text-right tabular-nums">{qty(row.needed)}</td>
@@ -161,6 +166,7 @@ function NeedsCard({ row, purchasing }: { row: NeedRow; purchasing: boolean }) {
   const qty = (value: string | number) =>
     formatQuantityLocalized(t, value, row.uom_symbol);
   const short = Number(row.missing) > 0;
+  const held = heldText(t, row);
   return (
     <li className="p-3 space-y-1.5" data-testid="needs-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-on">
@@ -174,6 +180,7 @@ function NeedsCard({ row, purchasing }: { row: NeedRow; purchasing: boolean }) {
           {t("planning.needs.planned", { qty: qty(row.planned) })}
         </div>
       )}
+      {short && held && <div className="text-xs text-on-warning">{held}</div>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <NeedsFigure label={t("planning.needs.needed")}>
           {qty(row.needed)}

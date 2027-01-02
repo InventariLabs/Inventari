@@ -569,6 +569,13 @@ under each release's tag:
 
 ### Fixed
 
+- **A recipe no longer turns to raw materials when its made ingredient is on
+  hold.** With the only smoked bacon held, the run was counted from raw pork
+  without a word, and starting it booked that pork. The recipe now says how much
+  of the ingredient is on hold, and the run comes up short of it. The
+  ingredient tree and the plan's combined list name it too. To make it again
+  instead, tick **Always make fresh** on that ingredient in the recipe. Runs
+  booked that way before are not corrected.
 - **After a save that failed, a second press no longer does something else than
   the screen shows.** Confirming a customer's order could reserve the old
   quantity while the box showed the new one, and adding lines to an order again

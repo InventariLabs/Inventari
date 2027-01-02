@@ -26,7 +26,7 @@ from app.core.public_api import core_api
 
 from . import bom_service, ingredient_run, recipe_service
 from .models import MakerRecipe
-from .stock_first import StockPool
+from .stock_first import StockPool, held_stock
 
 if TYPE_CHECKING:
     from .models import ProductionOrder
@@ -58,6 +58,9 @@ class IngredientAvailability:
     # Everything on record, reserved and held goods included, in the unit of
     # ``needed``. None when the measures have no bridge.
     recorded: Decimal | None = None
+    # What stands in batches on hold, in the unit of ``available``; None where
+    # nothing does.
+    held: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,8 @@ class ShortageItem:
     convertible: bool = True
     available_uom_symbol: str | None = None
     in_stock_unit: StockReading | None = None
+    #: What stands in batches on hold, in the unit of ``available``.
+    held: Decimal | None = None
 
 
 #: One exploded line: ingredient, quantity, unit text, unit id.
@@ -606,6 +611,17 @@ async def compute_availability(
             db, organization_id, list(measured_needs), location_id=location_id
         ),
     )
+    held = await _measure_stock_against_recipe(
+        db,
+        per_batch_needs=measured_needs,
+        line_uom_ids=line_uom_ids,
+        legacy_units=legacy_units,
+        template_cache=template_cache,
+        get_uom=_get_uom,
+        raw_stocks=await held_stock(
+            db, organization_id, list(measured_needs), location_id=location_id
+        ),
+    )
     converted_stocks = stock.converted
     convertibles = stock.convertibles
     stock_uom_symbols = stock.stock_uom_symbols
@@ -676,6 +692,7 @@ async def compute_availability(
                 recorded=recorded.converted.get(child_id, Decimal('0'))
                 if convertible
                 else None,
+                held=(held.converted.get(child_id) or None) if convertible else None,
             )
         )
 
@@ -733,6 +750,9 @@ async def compute_shortage_list(
         line_uom_ids=line_uom_ids,
         legacy_units=legacy_units,
         stocks=stocks,
+        held=await held_stock(
+            db, organization_id, list(needs), location_id=location_id
+        ),
     )
 
 
@@ -766,6 +786,9 @@ async def shortages_in_stock_units(
         },
         legacy_units=dict.fromkeys(needs),
         stocks=stocks,
+        held=await held_stock(
+            db, organization_id, list(needs), location_id=location_id
+        ),
         templates=templates,
     )
 
@@ -917,6 +940,7 @@ async def _shortages_from_needs(
     line_uom_ids: dict[UUID, UUID | None],
     legacy_units: dict[UUID, str | None],
     stocks: dict[UUID, Decimal],
+    held: Mapping[UUID, Decimal],
     templates: dict[UUID, ProductTemplateDTO] | None = None,
     uom_cache: dict[UUID, UomDTO | None] | None = None,
 ) -> list[ShortageItem]:
@@ -945,6 +969,7 @@ async def _shortages_from_needs(
     shortages: list[ShortageItem] = []
     for child_id, needed in needs.items():
         raw_stock = stocks.get(child_id, Decimal('0'))
+        on_hold = held.get(child_id)
 
         recipe_uom = await _get_uom(line_uom_ids.get(child_id))
         template = templates.get(child_id)
@@ -969,6 +994,10 @@ async def _shortages_from_needs(
             converted, convertible = core_api.uoms.convert_for_product(
                 raw_stock, stock_uom, recipe_uom, template, units
             )
+            if convertible and on_hold:
+                on_hold, _ = core_api.uoms.convert_for_product(
+                    on_hold, stock_uom, recipe_uom, template, units
+                )
 
         # An ingredient nobody can measure still stops the order, as "unknown".
         shortage = (needed - converted) if convertible else None
@@ -986,6 +1015,7 @@ async def _shortages_from_needs(
                         legacy_units.get(child_id),
                     ),
                     convertible=convertible,
+                    held=on_hold if convertible else None,
                     available_uom_symbol=stock_uom.symbol
                     if not convertible and stock_uom
                     else None,
@@ -1084,6 +1114,7 @@ async def shortage_signals_for_orders(
             needs_by_plan[plan] = _aggregate_needs(flat)
 
     stocks_by_scope: dict[UUID | None, dict[UUID, Decimal]] = {}
+    held_by_scope: dict[UUID | None, dict[UUID, Decimal]] = {}
     children_by_scope: dict[UUID | None, set[UUID]] = {}
     for o in drafts:
         maps = needs_by_plan.get((_exploded_by(o), o.planned_qty, _scope(o)))
@@ -1092,6 +1123,9 @@ async def shortage_signals_for_orders(
         children_by_scope.setdefault(_scope(o), set()).update(maps[0])
     for scope, children in children_by_scope.items():
         stocks_by_scope[scope] = await _get_available_stock_batch(
+            db, organization_id, sorted(children), location_id=scope
+        )
+        held_by_scope[scope] = await held_stock(
             db, organization_id, sorted(children), location_id=scope
         )
 
@@ -1109,6 +1143,7 @@ async def shortage_signals_for_orders(
             line_uom_ids=line_uom_ids,
             legacy_units=legacy_units,
             stocks=stocks_by_scope[_scope(o)],
+            held=held_by_scope[_scope(o)],
             templates=templates,
             uom_cache=uom_cache,
         )

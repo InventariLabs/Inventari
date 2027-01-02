@@ -135,6 +135,19 @@ describe("RecipeShortageNotice", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Add what you have");
   });
 
+  it("names held stock, before the first batch too", () => {
+    renderNotice({
+      used: false,
+      availability: {
+        ...availability,
+        ingredients: [{ ...availability.ingredients[0], held: "2" }],
+      },
+    });
+    expect(
+      screen.getByTestId("maker-recipe-shortage-notice"),
+    ).toHaveTextContent("missing 1.5 kg · on hold: 2 kg");
+  });
+
   it("shows what is already in stock and asks how much to add", () => {
     renderNotice({
       availability: {

@@ -357,7 +357,10 @@ async def get_bom_tree(
                     update={
                         'stock_on_hand': pool.on_hand_in(
                             node.line.child_template_id, node.line.uom_id
-                        )
+                        ),
+                        'stock_held': pool.held_in(
+                            node.line.child_template_id, node.line.uom_id
+                        ),
                     }
                 )
     return BomTreeResponse(

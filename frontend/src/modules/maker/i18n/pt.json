@@ -731,6 +731,7 @@
     "onOrder": "A quantidade que falta está encomendada, em ordem de compra em rascunho",
     "title": "Faltam ingredientes para esta fórmula nos registros",
     "unmeasurable": "unidades não podem ser comparadas com o estoque",
+    "held": "retido: {{quantity}}",
     "missing": "faltam {{quantity}}",
     "addStock": "Adicionar o que você tem",
     "order": "Encomendar o que falta",

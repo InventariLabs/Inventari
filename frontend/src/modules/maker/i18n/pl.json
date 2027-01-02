@@ -686,6 +686,7 @@
   "shortage": {
     "title": "Do tej receptury brakuje składników w magazynie",
     "unmeasurable": "nie da się porównać jednostek z zapasem",
+    "held": "wstrzymane: {{quantity}}",
     "missing": "brakuje {{quantity}}",
     "addStock": "Dodaj, co masz",
     "order": "Zamów brakujące",
