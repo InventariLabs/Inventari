@@ -382,8 +382,9 @@ def _own_identity(
     record = Item(
         organization_id=org.id,
         name='Own Identity',
-        template_id=goods.id if kind == 'serial' else None,
+        template_id=goods.id if kind != 'no_card' else None,
         serial_number='SN-SHELF-1' if kind == 'serial' else None,
+        meta_data={'equipment': {}} if kind == 'asset' else None,
         storage_location_id=shelf.id,
         quantity=Decimal('1'),
     )
@@ -520,3 +521,149 @@ class TestARecordThatIsItsOwnIdentity:
         standing = db_session.get(Item, record.id)
         assert standing is not None
         assert standing.storage_location_id == shelf_one.id
+
+
+class TestGoodsKeptOutsideTheCount:
+    """A find whose record stands outside the counted places.
+
+    It is a surplus here: goods with a card get a record of their own in the
+    counted place, and what is recorded elsewhere stays as it is.
+    """
+
+    @pytest.fixture
+    def other_rack(
+        self, db_session: Session, org: Organization, user: User
+    ) -> StorageLocation:
+        return _location(db_session, org, user, 'Other Rack')
+
+    def _add(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        count: dict[str, Any],
+        record_id: str,
+    ) -> Any:
+        return client.post(
+            f'/api/v1/stock-takes/{count["id"]}/items',
+            headers=headers,
+            json={'item_id': record_id},
+        )
+
+    def test_it_joins_the_counted_place_and_closing_posts_it_there_only(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, kept['id'])
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        row = added.json()
+        assert row['item_id'] != kept['id']
+        assert row['location_id'] == str(rack.id)
+        assert Decimal(row['system_quantity']) == Decimal('0')
+        assert row['counted_quantity'] is None
+        counted = client.patch(
+            f'/api/v1/stock-takes/{count["id"]}/items/{row["id"]}/count',
+            headers=headers,
+            json={'counted_quantity': '3'},
+        )
+        assert counted.status_code == status.HTTP_200_OK, counted.text
+        done = client.post(
+            f'/api/v1/stock-takes/{count["id"]}/complete',
+            headers=headers,
+            json={'apply_adjustments': True},
+        )
+        assert done.status_code == status.HTTP_200_OK, done.text
+        assert done.json()['overstock'] == 1
+        assert done.json()['understock'] == 0
+        db_session.expire_all()
+        elsewhere = db_session.get(Item, UUID(kept['id']))
+        assert elsewhere is not None
+        assert elsewhere.quantity == Decimal('7')
+        assert elsewhere.storage_location_id == other_rack.id
+        here = db_session.get(Item, UUID(row['item_id']))
+        assert here is not None
+        assert here.quantity == Decimal('3')
+        assert here.storage_location_id == rack.id
+
+    def test_on_a_scanned_shelf_it_is_counted_on_that_shelf(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = _found_on(client, headers, count['id'], kept['id'], shelf_one, '2')
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['location_id'] == str(shelf_one.id)
+        assert Decimal(added.json()['counted_quantity']) == Decimal('2')
+
+    def test_picking_it_again_names_the_row_it_already_has(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        first = self._add(client, headers, count, kept['id'])
+        assert first.status_code == status.HTTP_201_CREATED, first.text
+
+        again = self._add(client, headers, count, kept['id'])
+
+        assert again.status_code == status.HTTP_409_CONFLICT, again.text
+        details = again.json()['detail']
+        assert details['stock_take_item_id'] == first.json()['id']
+        assert details['item_id'] == first.json()['item_id']
+
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
+    def test_a_record_that_cannot_be_split_has_to_be_moved_here_first(
+        self,
+        kind: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        record = _own_identity(db_session, org, kind, goods, other_rack)
+        count = _open_count(client, headers, rack)
+
+        refused = self._add(client, headers, count, str(record.id))
+
+        assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'STOCK_TAKE_ITEM_OUTSIDE_LOCATION'
+        assert 'Move it here first' in detail['message']
+        db_session.expire_all()
+        assert (
+            db_session.scalars(
+                select(Item).where(Item.storage_location_id == rack.id)
+            ).first()
+            is None
+        )
+        moved = client.patch(
+            f'/api/v1/items/{record.id}/move',
+            headers=headers,
+            json={'to_location_id': str(rack.id)},
+        )
+        assert moved.status_code == status.HTTP_200_OK, moved.text
+        added = self._add(client, headers, count, str(record.id))
+        assert added.status_code == status.HTTP_201_CREATED, added.text

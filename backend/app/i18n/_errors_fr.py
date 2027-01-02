@@ -421,7 +421,7 @@ ERRORS_FR: ErrorMessages = {
     'documents_pdf_require_confirmed': "Un PDF groupé n'est produit qu'à partir de documents confirmés ou terminés. Non imprimables : {numbers}.",
     'stock_take_item_not_found': "Position d'inventaire introuvable",
     'stock_take_item_already_exists': "L'article a déjà été ajouté à cet inventaire",
-    'stock_take_item_outside_location': "Cet article se trouve hors de l'emplacement inventorié ; le compter ici écraserait la quantité qu'il y possède",
+    'stock_take_item_outside_location': "Cet article se trouve hors de l'emplacement inventorié et ne peut pas être ajouté ici comme surplus. Déplacez-le d'abord ici, puis ajoutez-le à l'inventaire",
     'stock_take_shelf_outside_location': "Cet emplacement ne fait pas partie de l'inventaire de {location}",
     'stock_take_uncounted_items': 'Il reste {count} articles non comptés',
     'stock_none_at_location': "Il n'y a pas de {product} à l'emplacement {location}.",

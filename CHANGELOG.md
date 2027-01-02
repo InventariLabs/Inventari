@@ -569,6 +569,11 @@ under each release's tag:
 
 ### Fixed
 
+- **A stock take can record a product found here but kept elsewhere.** Picking
+  it in the search only said that it is kept outside the counted location. It
+  now joins the count as a surplus of this place, and the stock where it is
+  kept does not change. A unit with a serial number, an asset and goods with no
+  product card still have to be moved here first.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the

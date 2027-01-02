@@ -575,3 +575,135 @@ describe("closing the shelf the count stands at", () => {
     expect(closes).toHaveLength(0);
   });
 });
+
+describe("picking a product kept outside the counted location", () => {
+  /** The server lists the find under a record of the counted place. */
+  const listedHere = (shelf: string) =>
+    line("sti-9", "lemons-here", "Lemons", shelf);
+
+  const opensTheRecord = (shelf: string) => () => {
+    lines = [...lines, listedHere(shelf)];
+    return HttpResponse.json(listedHere(shelf), { status: 201 });
+  };
+
+  const alreadyListed = () =>
+    HttpResponse.json(
+      {
+        detail: {
+          code: "STOCK_TAKE_ITEM_ALREADY_EXISTS",
+          message: "Already on the count",
+          stock_take_item_id: "sti-9",
+          item_id: "lemons-here",
+        },
+      },
+      { status: 409 },
+    );
+
+  const pick = async (input: HTMLElement) => {
+    fireEvent.change(input, { target: { value: "lem" } });
+    const elsewhere = await screen.findByRole("group", {
+      name: "Elsewhere in the organization",
+    });
+    await userEvent.click(
+      within(elsewhere).getByRole("button", { name: /Lemons/ }),
+    );
+  };
+
+  const row = (itemId: string) =>
+    document.querySelector(`[data-item-id="${itemId}"]`);
+
+  beforeEach(() => {
+    server.use(
+      http.get("/api/v1/items", ({ request }) => {
+        const scoped = new URL(request.url).searchParams.has("location_id");
+        return HttpResponse.json(
+          onePage(
+            scoped
+              ? []
+              : [{ id: "lemons-away", name: "Lemons", location_id: "cellar" }],
+          ),
+        );
+      }),
+    );
+  });
+
+  it("shows the row the server opened here, and none for the record picked", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const opens = opensTheRecord("rack");
+    server.use(
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        surpluses.push((await request.json()) as Record<string, unknown>);
+        await held;
+        return opens();
+      }),
+    );
+    const input = await renderPage();
+
+    await pick(input);
+    await waitFor(() =>
+      expect(surpluses).toEqual([{ item_id: "lemons-away" }]),
+    );
+    expect(row("lemons-away")).toBeNull();
+    answer();
+
+    await waitFor(() => expect(row("lemons-here")).not.toBeNull());
+    expect(row("lemons-away")).toBeNull();
+    await waitFor(() =>
+      expect(row("lemons-here")).toHaveClass("stock-take-card-highlight"),
+    );
+  });
+
+  it("records it on the shelf the counter stands at", async () => {
+    surplusAnswers = [opensTheRecord("shelf-2")];
+    const input = await renderPage();
+    await standAt(input, "shelf-2", "Shelf 2");
+
+    await pick(input);
+
+    await waitFor(() => expect(row("lemons-here")).not.toBeNull());
+    expect(surpluses).toEqual([
+      { item_id: "lemons-away", location_id: "shelf-2" },
+    ]);
+  });
+
+  it("goes to the row it already has when it is picked again", async () => {
+    lines = [...lines, { ...listedHere("rack"), counted_quantity: 3 }];
+    surplusAnswers = [alreadyListed];
+    const input = await renderPage();
+
+    await pick(input);
+
+    await waitFor(() =>
+      expect(row("lemons-here")).toHaveClass("stock-take-card-highlight"),
+    );
+    expect(row("lemons-away")).toBeNull();
+    expect(patches).toHaveLength(0);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("says why the server refuses one, and leaves no row", async () => {
+    surplusAnswers = [
+      () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "STOCK_TAKE_ITEM_OUTSIDE_LOCATION",
+              message: "Move it here first",
+            },
+          },
+          { status: 409 },
+        ),
+    ];
+    const input = await renderPage();
+
+    await pick(input);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Move it here first"),
+    );
+    expect(row("lemons-away")).toBeNull();
+  });
+});

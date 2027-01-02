@@ -78,6 +78,7 @@ export function useStockTakeCounting(id: string | undefined) {
 
   const adding = useCountAdding({
     stockTake,
+    refetch: record.query.refetch,
     surplusMutation: saving.queue.surplusMutation,
     getStockTakeItem: record.getStockTakeItem,
     addEmptyRow: rows.drafts.addEmptyRow,

@@ -7,10 +7,9 @@ counted as three, ends the count at three — and the four that vanished are
 recorded nowhere. The growth cap does not see it either: it skips rows whose
 system quantity is falsy, and nought is falsy.
 
-The item was also looked up across the whole organization, so the thing being
-"found" could be sitting on a different shelf entirely. Counting it here then
-overwrote the quantity it has there. A count covers a location and its
-descendants; something outside that tree is not a surplus in this count.
+A record standing outside the counted tree is never counted itself: that would
+overwrite the quantity it has there. Goods with no product card cannot have a
+second record in the tree, so such a record is refused.
 """
 
 from decimal import Decimal

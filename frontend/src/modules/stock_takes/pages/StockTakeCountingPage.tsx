@@ -200,7 +200,22 @@ export default function StockTakeCountingPage() {
     scrollTimersRef.current.push(scrollTimer);
   }, []);
 
+  const showRow = (itemId: string) => {
+    openOnPhone(itemId, true);
+    scrollToItemCard(itemId);
+  };
+
   const handleSearchSelect = (item: Item) => {
+    if (search.searchElsewhere.some((hit) => hit.id === item.id)) {
+      handleAddItem(item, {
+        shelfId: shelf?.id,
+        onListed: (listedId) => {
+          setLastCountedId(listedId);
+          showRow(listedId);
+        },
+      });
+      return;
+    }
     const isListed = lines.some((line) => line.item_id === item.id);
     const exactBarcode =
       Boolean(item.barcode) &&
@@ -213,8 +228,7 @@ export default function StockTakeCountingPage() {
     } else {
       setSearchQuery("");
     }
-    openOnPhone(item.id, true);
-    scrollToItemCard(item.id);
+    showRow(item.id);
   };
 
   // A scan adds one to its row, saves it and scrolls it into view.

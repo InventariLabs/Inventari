@@ -10949,8 +10949,11 @@ export interface paths {
          * Add Surplus Stock Take Item
          * @description Add an item found during counting that the stock take does not list.
          *
-         *     The item must stand in the counted location or below it. Without a counted
-         *     quantity its row joins the list and waits to be counted.
+         *     Goods kept outside the counted location join the count under a record of
+         *     their own there, so the answer may name another item than the one sent; a
+         *     serial number, an asset or goods with no product card have to be moved there
+         *     first. Without a counted quantity the row joins the list and waits to be
+         *     counted.
          */
         post: operations["add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post"];
         delete?: never;

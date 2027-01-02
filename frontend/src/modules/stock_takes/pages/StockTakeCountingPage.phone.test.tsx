@@ -310,6 +310,67 @@ describe("counting on a phone", () => {
     ]);
   });
 
+  it("puts the cursor in the row of a product found here and kept elsewhere", async () => {
+    serve(1);
+    const found = {
+      id: "line-jam",
+      item_id: "item-jam-here",
+      item_name: "Honey",
+      system_quantity: 0,
+      counted_quantity: null,
+      is_discrepancy: 0,
+    };
+    let listed = false;
+    server.use(
+      http.get("/api/v1/stock-takes/1", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Door count",
+          location_id: "loc-1",
+          status: "in_progress",
+          items: [
+            {
+              id: "line-01",
+              item_id: "item-01",
+              item_name: "Product 01",
+              system_quantity: 8,
+              counted_quantity: 8,
+              is_discrepancy: 0,
+            },
+            ...(listed ? [found] : []),
+          ],
+        }),
+      ),
+      http.get("/api/v1/items", ({ request }) => {
+        const scoped = new URL(request.url).searchParams.has("location_id");
+        return HttpResponse.json(
+          onePage(
+            scoped
+              ? []
+              : [{ id: "honey-away", name: "Honey", location_id: "cellar" }],
+          ),
+        );
+      }),
+      http.post("/api/v1/stock-takes/1/items", () => {
+        listed = true;
+        return HttpResponse.json(found, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    await renderPage();
+
+    fireEvent.change(screen.getByTestId("stock-take-counting-input"), {
+      target: { value: "honey" },
+    });
+    await user.click(await screen.findByRole("button", { name: /Honey/ }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Counted quantity of Honey" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("shows a scanned row the filter hides", async () => {
     saved = { "line-01": 5 };
     serve(3);

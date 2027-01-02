@@ -26,6 +26,7 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
 )
+from app.core.module_scope import get_claimed_modules
 from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
@@ -773,7 +774,8 @@ async def add_surplus_item(
     item_id: UUID,
     counted_quantity: Decimal | None,
     notes: str | None = None,
-    user_id: UUID | None = None,
+    *,
+    user_id: UUID,
     storage_location_id: UUID | None = None,
 ) -> StockTakeItem:
     """Add a row for a record the snapshot did not expect here.
@@ -783,11 +785,12 @@ async def add_surplus_item(
     cap skips rows whose system quantity is falsy. Without *counted_quantity*
     the row waits for the counter.
 
-    The record must stand inside the tree this count covers: counting one from
-    elsewhere would overwrite the quantity it has there. *storage_location_id*
-    is the shelf the counter found the goods on; when the record stands on
-    another shelf of the tree, the find is recorded where it was made (see
-    ``_the_record_on_the_shelf``).
+    *storage_location_id* is the shelf the counter found the goods on; when the
+    record stands elsewhere, the find is recorded where it was made (see
+    ``_the_record_on_the_shelf``). A record outside the tree this count covers
+    is never counted itself, which would overwrite the quantity it has there:
+    its goods are found on the shelf named, else on the counted location. One
+    that cannot have a second record is refused until it is moved into the tree.
     """
     if counted_quantity is not None:
         refuse_a_count_the_column_cannot_hold(counted_quantity)
@@ -814,7 +817,11 @@ async def add_surplus_item(
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, org_id, stock_take.storage_location_id
     )
-    if item.location_id not in set(tree_ids):
+    owns_its_identity = item.template_id is None or bool(item.serial_number)
+    kept_outside = item.location_id not in set(tree_ids)
+    # A registered asset is one thing its register keeps, not stock of its card.
+    is_an_asset = bool(get_claimed_modules() & set(item.meta_data or {}))
+    if kept_outside and (owns_its_identity or is_an_asset):
         raise ConflictException(
             code='STOCK_TAKE_ITEM_OUTSIDE_LOCATION',
             message=get_error_message('stock_take_item_outside_location', lang),
@@ -828,13 +835,14 @@ async def add_surplus_item(
                 location=paths[stock_take.storage_location_id],
             ),
         )
+    if kept_outside and storage_location_id is None:
+        storage_location_id = stock_take.storage_location_id
     # The find is counted on the record's own shelf unless the counter stands at
     # another. Then goods with a card are counted onto a record of them there; a
     # unit that owns its identity has no second record, so its row is counted
     # where the counter stands.
     counted_on = item.location_id
-    owns_its_identity = item.template_id is None or bool(item.serial_number)
-    if storage_location_id is not None and user_id is not None:
+    if storage_location_id is not None:
         if owns_its_identity:
             counted_on = storage_location_id
         else:
