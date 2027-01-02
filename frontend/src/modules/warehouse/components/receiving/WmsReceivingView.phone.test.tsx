@@ -1866,6 +1866,25 @@ describe("WmsReceivingView on a phone", () => {
       expect(sent.completed).toBe(1);
     });
 
+    it("keeps the question up until the server has taken the count", async () => {
+      const { sent, user } = serve([line("plums", "Damson Plums")]);
+      let take!: () => void;
+      const taken = new Promise<void>((resolve) => (take = resolve));
+      server.use(http.post(`${BASE}/session-1/short-receive`, () => taken));
+      await countField("Damson Plums");
+
+      await user.click(
+        screen.getByRole("button", { name: "Correct, finish receiving" }),
+      );
+      await confirmMissing(user);
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+      expect(sent.counts).toEqual([]);
+
+      await act(async () => take());
+      await waitFor(() => expect(sent.counts).toHaveLength(1));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
     it("asks before a line is passed with part of it missing, and not again at a full last line", async () => {
       const { sent, user } = serve([
         line("plums", "Damson Plums"),

@@ -107,7 +107,7 @@ interface Props {
     quantity: number,
     tracking?: WmsReceiveTracking,
   ) => void;
-  onComplete: () => void;
+  onComplete: () => void | Promise<void>;
   onClose: () => void;
   onCameraChange?: (open: boolean) => void;
 }
@@ -640,16 +640,19 @@ function useMissingQuestion({
   lines,
   isLast,
   isLoading,
-  proceed,
+  onConfirm,
 }: {
   line: WmsReceiveLine | null;
   quantity: number;
   lines: WmsReceiveLine[];
   isLast: boolean;
   isLoading: boolean;
-  proceed: () => void;
+  onConfirm: () => Promise<void>;
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
+  // Kept apart from `open`: the booking moves the card on while the dialog
+  // still waits for the server's answer.
+  const [asked, setAsked] = useState<MissingQuestion | null>(null);
   const [open, setOpen] = useState(false);
   // A scan still counts under the open question and changes the count it asks
   // about, so the question closes.
@@ -659,18 +662,19 @@ function useMissingQuestion({
   const question = missingQuestion(t, line, quantity, lines, !line || isLast);
   return {
     ask: () => {
-      if (question) setOpen(true);
-      else proceed();
+      if (!question) return void onConfirm();
+      setAsked(question);
+      setOpen(true);
     },
-    dialog: question && (
+    dialog: asked && (
       <ConfirmDialog
-        {...question}
+        {...asked}
         open={open}
         // A scan on its way may still change the count being asked about.
         confirmDisabled={isLoading}
-        onConfirm={() => {
+        onConfirm={async () => {
+          await onConfirm();
           setOpen(false);
-          proceed();
         }}
         onCancel={() => setOpen(false)}
       />
@@ -1338,11 +1342,11 @@ export default function WmsReceivingPhone({
 
   const note = line ? differenceNote(t, line, quantity) : null;
   const reason = useGapReason(session.id, line, quantity);
-  const proceed = () => {
+  const proceed = async () => {
     if (!line) return onComplete();
     const answer = reason.take();
     if (answer === false) return;
-    void book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
+    await book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
   };
   const missing = useMissingQuestion({
     line,
@@ -1350,7 +1354,7 @@ export default function WmsReceivingPhone({
     lines,
     isLast,
     isLoading,
-    proceed,
+    onConfirm: proceed,
   });
   const confirm = () => {
     // A note still owed is said on the card, before any question covers it.
