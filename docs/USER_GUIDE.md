@@ -3055,9 +3055,9 @@ an order holds and ships is a warehouse document (chapter 10).
 the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
 **Owed now**. Under the counts:
 
-- **To do** lists what needs a person, the most urgent first: an order a
-  customer sent, a delivery date that has passed, goods that have arrived for a
-  line that waited. A row opens its order. **Show** narrows the list to one
+- **To do** lists what needs a person, such as an order a customer sent or
+  goods that have arrived for a line that waited. Late orders come first, each
+  marked **Late**. A row opens its order. **Show** narrows the list to one
   kind.
 - **Standing orders that need you** appears when an order that repeats could
   not be written or confirmed, and says why (16.8).

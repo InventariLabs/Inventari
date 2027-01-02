@@ -74,7 +74,7 @@ export default function DashboardStorages({
     return {
       zone,
       count: c?.count ?? zone.subtree_items_count,
-      segments: c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 },
+      segments: c?.segments ?? { bad: 0, warn: 0, low: 0 },
       // A zone whose reads are pending or failed draws no "In order" claim.
       ready: c !== undefined,
     };

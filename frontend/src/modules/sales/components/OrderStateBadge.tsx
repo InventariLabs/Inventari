@@ -125,6 +125,11 @@ function isKnown<T extends object>(
   return value != null && Object.hasOwn(keys, value);
 }
 
+export function LateBadge() {
+  const { t } = useTranslation("sales");
+  return <Badge variant="danger">{t("state.late")}</Badge>;
+}
+
 /** An order's state as the lines and the WZs say it; "late" wins over the rest. */
 export function OrderStateBadge({
   state,
@@ -136,7 +141,7 @@ export function OrderStateBadge({
   fulfillment?: string | null;
 }) {
   const { t } = useTranslation("sales");
-  if (late) return <Badge variant="danger">{t("state.late")}</Badge>;
+  if (late) return <LateBadge />;
   const pickup = isPickup(fulfillment);
   const key =
     pickup && isKnown(PICKUP_STATE_KEYS, state)

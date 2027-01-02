@@ -30,6 +30,7 @@ import {
 } from "@/module-sdk";
 
 import type { Start, StartTodo } from "../api/sales";
+import { LateBadge } from "../components/OrderStateBadge";
 import { PromiseText } from "../components/Promises";
 import { PhoneTodoRow } from "../components/PhoneTodoRow";
 import { UrgentBadge } from "../components/Urgent";
@@ -46,15 +47,24 @@ const FILTERS = Object.keys(FILTER_KEYS) as Array<keyof typeof FILTER_KEYS>;
 type Filter = keyof typeof FILTER_KEYS;
 
 const TODO_KEYS = {
-  late: { title: "todo.late", badge: "todoBadge.late" },
-  arrived: { title: "todo.arrived", badge: "todoBadge.arrived" },
-  waiting: { title: "todo.waiting", badge: "todoBadge.waiting" },
-  changed: { title: "todo.changed", badge: "todoBadge.changed" },
-  ready: { title: "todo.ready", badge: "todoBadge.ready" },
-  sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
+  late: { title: "todo.late", badge: "todoBadge.late", tone: "danger" },
+  arrived: { title: "todo.arrived", badge: "todoBadge.arrived", tone: "info" },
+  waiting: { title: "todo.waiting", badge: "todoBadge.waiting", tone: "info" },
+  changed: {
+    title: "todo.changed",
+    badge: "todoBadge.changed",
+    tone: "warning",
+  },
+  ready: { title: "todo.ready", badge: "todoBadge.ready", tone: "info" },
+  sent_back: {
+    title: "todo.sent_back",
+    badge: "todoBadge.sent_back",
+    tone: "info",
+  },
   invoice_failed: {
     title: "todo.invoice_failed",
     badge: "todoBadge.invoice_failed",
+    tone: "danger",
   },
 } as const;
 
@@ -225,7 +235,7 @@ function StartBody({
             <div className="min-w-0 flex-[1_1_240px] max-md:contents">
               <h2 className="m-0 text-sm md:text-base font-semibold max-md:flex-1 max-md:whitespace-nowrap">
                 {t("start.todo")}{" "}
-                <span className="text-on-muted">{data.todo.length}</span>
+                <span className="text-on-muted">{todo.length}</span>
               </h2>
               <p className="m-0 mt-1 text-sm text-on-muted max-md:order-last max-md:basis-full">
                 {t("start.todoHint")}
@@ -384,12 +394,9 @@ function TodoRow({
         ? t("todo.readyPickup", { who: item.partner_name ?? "—" })
         : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
   const badge = t(TODO_KEYS[kind].badge);
-  const tone =
-    kind === "late" || kind === "invoice_failed"
-      ? "danger"
-      : kind === "changed"
-        ? "warning"
-        : "info";
+  // A "late" row's own badge already says it.
+  const markLate = item.late && kind !== "late";
+  const tone = TODO_KEYS[kind].tone;
   const meta = [
     item.number,
     item.document_number,
@@ -421,6 +428,7 @@ function TodoRow({
         meta={meta}
         status={badge}
         tone={tone}
+        late={markLate}
         urgent={item.urgent}
       >
         {warnings}
@@ -439,6 +447,7 @@ function TodoRow({
           </span>
           {warnings}
         </span>
+        {markLate ? <LateBadge /> : null}
         {item.urgent ? <UrgentBadge /> : null}
         <Badge variant={tone}>{badge}</Badge>
       </Link>

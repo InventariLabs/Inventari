@@ -353,6 +353,70 @@ describe("the start screen", () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
+  const lateRows = {
+    ...start,
+    todo: [
+      {
+        order_id: ORDER_ID,
+        number: "SO/2026/007",
+        partner_name: "Cafe Rose",
+        kind: "arrived",
+        promised_date: "2026-01-05",
+        late: true,
+      },
+      {
+        order_id: "77777777-7777-4777-8777-777777777777",
+        number: "SO/2026/008",
+        partner_name: "Cafe Lime",
+        kind: "late",
+        promised_date: "2026-01-05",
+        late: true,
+      },
+      {
+        order_id: "66666666-6666-4666-8666-666666666666",
+        number: "SO/2026/009",
+        partner_name: "Cafe Mint",
+        kind: "ready",
+        promised_date: null,
+        late: false,
+      },
+    ],
+  };
+
+  it.each(["desktop", "phone"])(
+    "marks every late row once, whatever its next step, on a %s",
+    async (screenSize) => {
+      if (screenSize === "phone") mockPhoneViewport();
+      server.use(
+        http.get("/api/v1/sales/start", () => HttpResponse.json(lateRows)),
+      );
+      renderPage(<StartPage />);
+
+      const rowOf = (who: string) =>
+        screen.getByRole("link", { name: new RegExp(who) });
+      await screen.findByRole("link", { name: /Cafe Rose/ });
+      const marks = (who: string) =>
+        within(rowOf(who)).queryAllByText("Late", { selector: "span" });
+      expect(marks("Cafe Rose")).toHaveLength(1);
+      expect(rowOf("Cafe Rose")).toHaveTextContent("Goods arrived");
+      expect(marks("Cafe Lime")).toHaveLength(1);
+      expect(marks("Cafe Mint")).toHaveLength(0);
+    },
+  );
+
+  it("counts in the to-do heading the rows the filter shows", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () => HttpResponse.json(lateRows)),
+    );
+    const user = renderPage(<StartPage />);
+    const heading = await screen.findByRole("heading", { name: /To do/ });
+    expect(heading).toHaveTextContent("To do 3");
+
+    await user.selectOptions(screen.getByLabelText("Show"), "Late");
+
+    expect(heading).toHaveTextContent("To do 2");
+  });
+
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });
