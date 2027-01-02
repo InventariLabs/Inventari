@@ -5,7 +5,7 @@ import { useItemAggregates } from "@/modules/inventory/hooks/useItems";
 import { useAttentionCounts } from "@/modules/shared/hooks/useAttentionCounts";
 
 /** What needs attention, in two lines; each count opens the list narrowed to it. */
-export function HomeAttention({
+export function StartAttention({
   excludeModuleContexts,
 }: {
   excludeModuleContexts: boolean;

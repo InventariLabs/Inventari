@@ -612,15 +612,17 @@ anywhere else.
   zone.
 - It is **running low** when its total across all real locations is at or
   below the minimum set with **Set stock alert**.
-- **Inventory → Overview** shows them in a **Needs attention** strip of four
-  figures: the total, expired, expiring soon and low on stock. The first three
+- **Inventory → Overview** shows them on a computer in a **Needs attention**
+  strip of four figures: the total, expired, expiring soon and low on stock. The first three
   count records, the last counts products, and one can fall under more than
   one. When Shopping Lists is on and something is low, **Review what to
   reorder** opens the proposals to review; tick what to add to your shopping
   list.
-- In a home, on a phone, **Overview** opens with the products added last. Four
-  tiles above them switch the list to your locations, the last moves or the
-  shopping list, where **Review what to reorder** stands too.
+- On a phone, **Overview** opens with the products added last, ten to a page,
+  under a small **Needs attention** card. Tiles above them switch the list to
+  your locations, the last moves or the shopping list, where **Review what to
+  reorder** stands too; a tile shows only what your organization has and your
+  role may read.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
