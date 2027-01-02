@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   documentTitle,
+  documentTypeWord,
   isTemporaryNumber,
 } from "@/modules/warehouse/lib/documentTitle";
 import type { RefusalDocument } from "@/modules/warehouse/lib/refusalDocuments";
@@ -35,12 +36,12 @@ export default function RefusalDocuments({ documents, onOpen }: Props) {
             <a
               href={path}
               onClick={(event) => open(event, path)}
-              className="inline-flex min-h-9 items-center font-semibold text-on-primary underline underline-offset-4 [overflow-wrap:anywhere]"
+              className="inline-flex min-h-touch items-center font-semibold text-on-primary underline underline-offset-4 [overflow-wrap:anywhere] md:min-h-6"
             >
               {/* A draft's title already says what it is. */}
               {isTemporaryNumber(document.number)
                 ? documentTitle(t, document)
-                : `${t(`types.${document.type}`)} ${document.number}`}
+                : `${documentTypeWord(t, document)} ${document.number}`}
             </a>
           </li>
         );
