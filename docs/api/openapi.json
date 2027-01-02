@@ -127020,6 +127020,17 @@
             ],
             "title": "Assigned To"
           },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -127914,6 +127925,17 @@
               }
             ],
             "title": "Assigned To"
+          },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
           },
           "status": {
             "type": "string",

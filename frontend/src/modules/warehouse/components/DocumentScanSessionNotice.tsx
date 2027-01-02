@@ -17,6 +17,7 @@ import { formatDecimalQty } from "@/utils/formatters";
 import { documentsReceivingApi } from "@/modules/warehouse/api/documents_receiving";
 import { documentsPickingApi } from "@/modules/warehouse/api/documents_picking";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { DiscardScansDialog } from "@/modules/warehouse/components/DiscardScansDialog";
 import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
   useDocumentScanSession,
@@ -64,6 +65,9 @@ interface ScanSessionState {
  * A session finished over a document nobody completed (its summary left by the
  * back arrow or a closed tab) has its own sentence: every line reads done and
  * nothing is booked.
+ *
+ * A reader who may not write gets the sentence alone, naming who holds the
+ * session: every way on is a write.
  *
  * On a phone the buttons are the page's own, in its bar and menu
  * (`useScanSession`), and the notice is the sentence alone.
@@ -120,9 +124,6 @@ export function useScanSession({
 }: ScanSessionDoors): ScanSessionState | null {
   const { t } = useTranslation("warehouse");
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // Every way on is a write. For a viewer the page's read-only notice is the
-  // whole answer: these sentences would point at buttons the page hides from
-  // them.
   const canWrite = useCanWrite("warehouse");
   const { id: documentId, status: documentStatus } = document;
   const { data: session } = useDocumentScanSession(documentId, {
@@ -137,11 +138,12 @@ export function useScanSession({
     isCompletePending,
   });
 
-  if (!canWrite || !session) return null;
+  if (!session) return null;
   // The query keeps the last session's cached answer for a while after the
   // document completes, and that opens nothing.
   if (documentStatus !== "CONFIRMED" && documentStatus !== "PENDING_APPROVAL")
     return null;
+  if (!canWrite) return forReader(t, session, documentStatus);
   const onResume =
     session.kind === "receiving" ? onResumeReceiving : onResumePicking;
   const packed = isPackedType(document.type);
@@ -209,6 +211,36 @@ export function useScanSession({
       </>
     ),
   };
+}
+
+/**
+ * What a reader who may not write is told: how far the scan got and who holds
+ * it, with no sentence pointing at a button their page does not have.
+ */
+function forReader(
+  t: TFunction<"warehouse">,
+  session: DocumentScanSession,
+  documentStatus: WarehouseDocument["status"],
+): ScanSessionState | null {
+  const finished = session.status === "finished";
+  if (finished && documentStatus !== "CONFIRMED") return null;
+  const receiving = session.kind === "receiving";
+  const values = {
+    done: session.doneLines,
+    total: session.totalLines,
+    owner: session.assigned_to_name ?? "—",
+  };
+  let sentence: string;
+  if (finished) {
+    sentence = receiving
+      ? t("scanSession.finishedReceiving")
+      : t("scanSession.finishedPicking");
+  } else {
+    sentence = receiving
+      ? t("scanSession.receivingHeld", values)
+      : t("scanSession.pickingHeld", values);
+  }
+  return { finished, sentence, actions: [], dialogs: null };
 }
 
 /** Mentions completion only where the button for it stands. */
@@ -279,7 +311,6 @@ function useDiscardScans(
     setOpen(false);
     toast.success(t("scanSession.closed"));
   };
-  const others = session?.otherDocuments ?? 0;
   return {
     action: {
       id: "discard-scans",
@@ -289,18 +320,10 @@ function useDiscardScans(
       destructive: true,
       onSelect: () => setOpen(true),
     },
-    dialog: (
-      <ConfirmDialog
-        open={open}
-        title={t("scanSession.closeTitle")}
-        message={
-          others > 0
-            ? `${t("scanSession.closeMessage")} ${t("scanSession.closeOthers", { count: others })}`
-            : t("scanSession.closeMessage")
-        }
-        confirmLabel={t("scanSession.closeConfirm")}
-        variant="danger"
-        errorFallback={t("scanSession.closeFailed")}
+    dialog: open && session && (
+      <DiscardScansDialog
+        documentId={documentId}
+        sessionId={session.id}
         onConfirm={confirm}
         onCancel={() => {
           setOpen(false);

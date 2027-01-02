@@ -582,6 +582,9 @@ under each release's tag:
   kept in grams or millilitres. 12.99 was stored as 13.00, and a price below
   0.05 was refused. Prices already saved stay as they are: open the price list
   and type such a price again where it differs from the supplier's.
+- **Scans are no longer discarded on one tap.** Where a delivery is already
+  being picked or received, discarding that session's scans now asks first and
+  lists what each of its deliveries loses.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

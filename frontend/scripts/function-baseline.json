@@ -720,7 +720,7 @@
     },
     "src/modules/warehouse/components/receiving/WmsReceivingView.tsx": {
       "WmsReceivingView": [
-        25
+        23
       ]
     },
     "src/modules/warehouse/components/receiving/WmsShortReceiveDialog.tsx": {

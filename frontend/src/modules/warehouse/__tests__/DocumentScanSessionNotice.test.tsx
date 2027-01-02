@@ -46,7 +46,8 @@ function session(kind: DocumentScanSession["kind"]): DocumentScanSession {
     assigned_to: "user-1",
     doneLines: 2,
     totalLines: 3,
-    otherDocuments: 0,
+    assigned_to_name: "Picker",
+    deliveries: [],
     skippedLines: 0,
     nothingCounted: false,
     shortLines: [],
@@ -121,35 +122,24 @@ describe("DocumentScanSessionNotice", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("says nothing to a reader who can act on none of it", () => {
-    // Continue, complete and discard are all writes; the read-only notice
-    // above the card is the whole answer for a viewer, and an instruction
-    // to press buttons the page has hidden is not.
-    signOut();
-    signInWith(["warehouse:read"]);
-    read.data = session("receiving");
+  it.each([
+    ["receiving", "Receiving of this document", "lines received: 2/3"],
+    ["picking", "Picking of this document", "lines picked: 2/3"],
+  ] as const)(
+    "tells a reader who may not write who holds the %s session, with no buttons",
+    (kind, subject, progress) => {
+      signOut();
+      signInWith(["warehouse:read"]);
 
-    render(
-      <QueryWrapper>
-        <DocumentScanSessionNotice
-          document={{
-            id: "doc-1",
-            status: "CONFIRMED",
-            type: "IN",
-            confirmed_at: null,
-          }}
-          onResumeReceiving={vi.fn()}
-          onResumePicking={vi.fn()}
-          onComplete={vi.fn()}
-          isCompletePending={false}
-        />
-      </QueryWrapper>,
-    );
+      renderNotice(kind);
 
-    expect(
-      screen.queryByTestId("open-scan-session-notice"),
-    ).not.toBeInTheDocument();
-  });
+      const notice = screen.getByTestId("open-scan-session-notice");
+      expect(notice).toHaveTextContent(subject);
+      expect(notice).toHaveTextContent(progress);
+      expect(notice).toHaveTextContent("Held by: Picker.");
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
 
   it("says nothing over a document somebody already completed", () => {
     // The last session's answer stays cached while the completed document
@@ -197,16 +187,34 @@ describe("DocumentScanSessionNotice", () => {
     expect(onResumeReceiving).not.toHaveBeenCalled();
   });
 
-  it("says that discarding a shared session drops the other documents' scans", async () => {
-    renderNotice("picking", { otherDocuments: 2 });
+  it("names whose scans a discard undoes, and on which deliveries", async () => {
+    renderNotice("picking", {
+      assigned_to: "somebody-else",
+      assigned_to_name: "Ola Magazyn",
+      deliveries: [
+        {
+          documentId: "doc-1",
+          number: "OUT/2027/001",
+          scanned: [{ name: "Widget", quantity: 2, unit: "pcs" }],
+        },
+        { documentId: "doc-2", number: "OUT/2027/002", scanned: [] },
+      ],
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Discard scans" }),
     );
 
-    expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "The scans of 2 other documents picked in the same session are discarded too.",
-    );
+    const question = screen.getByRole("alertdialog");
+    expect(question).toHaveTextContent("saved in Ola Magazyn's session");
+    expect(
+      within(question)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "OUT/2027/001: Widget — 2 pcs.",
+      "OUT/2027/002: nothing scanned",
+    ]);
   });
 
   it("asks before it closes the session, and closes nothing on cancel", async () => {
@@ -396,6 +404,10 @@ describe("DocumentScanSessionNotice", () => {
         within(question).getByRole("button", { name: "Discard scans" }),
       );
       await waitFor(() => expect(api.receivingRelease).toHaveBeenCalled());
+      // The refusal is worded as the button that was pressed.
+      expect(
+        await within(question).findByText("The scans could not be discarded."),
+      ).toBeInTheDocument();
       expect(reread).not.toHaveBeenCalled();
       await userEvent.click(
         within(question).getByRole("button", { name: "Cancel" }),

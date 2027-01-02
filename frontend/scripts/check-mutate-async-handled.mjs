@@ -67,6 +67,8 @@ export const CATCHERS = {
   WebhookForm: ["onSave"],
   // Hands `onSave` straight to the WebhookForm inside it, which catches.
   WebhookFormSheet: ["onSave"],
+  // Hands `onConfirm` to its ConfirmDialog.
+  DiscardScansDialog: ["onConfirm"],
   // Handed on to the approvals module's buttons, which catch and toast.
   POApprovalStatusCard: ["onApprove", "onRequest", "onReject"],
 };

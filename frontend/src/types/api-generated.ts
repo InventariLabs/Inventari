@@ -39645,6 +39645,8 @@ export interface components {
             document_id: string;
             /** Assigned To */
             assigned_to?: string | null;
+            /** Assigned To Name */
+            assigned_to_name?: string | null;
             /** Status */
             status: string;
             /** Started At */
@@ -39919,6 +39921,8 @@ export interface components {
             document_id: string;
             /** Assigned To */
             assigned_to?: string | null;
+            /** Assigned To Name */
+            assigned_to_name?: string | null;
             /** Status */
             status: string;
             /** Started At */

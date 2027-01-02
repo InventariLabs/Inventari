@@ -46,7 +46,8 @@ const session = (
   assigned_to: null,
   doneLines: 1,
   totalLines: 1,
-  otherDocuments: 0,
+  assigned_to_name: "Picker",
+  deliveries: [],
   skippedLines: 0,
   nothingCounted: false,
   shortLines: [],
@@ -262,6 +263,19 @@ describe("DocumentHeaderActions with an open scan session", () => {
     renderRow();
 
     expect(screen.getByRole("button", { name: "Receive stock" })).toBeEnabled();
+  });
+
+  it.each([
+    ["paused", "paused" as const, false],
+    ["finished", "finished" as const, false],
+    ["no", null, true],
+  ])("leaves the main button to the notice: %s session", (_, status, leads) => {
+    scanSession.data = status && session(status);
+
+    renderRow();
+
+    const scan = screen.getByRole("button", { name: "Scan receiving" });
+    expect(scan.classList.contains("bg-primary-700")).toBe(leads);
   });
 });
 

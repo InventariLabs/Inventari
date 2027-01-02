@@ -948,7 +948,7 @@
     "full_pick": "Volle Menge kommissionieren",
     "fill_confirm": {
       "title": "Ohne Scan bestätigen?",
-      "message": "{{product}}: {{qty}} {{uom}} nicht gescannt. Die Position gilt als vollständig kommissioniert, und diese Menge wird als nicht gescannt vermerkt.",
+      "message": "{{document}} · {{product}}: {{qty}} {{uom}} nicht gescannt. Die Position gilt als vollständig kommissioniert, und diese Menge wird als nicht gescannt vermerkt.",
       "confirm": "Alles bestätigen"
     },
     "short_pick": "Fehlmenge",
@@ -970,7 +970,7 @@
     "back": "Zurück",
     "undo_action": "Rückgängig",
     "skip_confirm_title": "Diese Position überspringen?",
-    "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht kommissioniert. Das Überspringen lässt sich in der Liste rückgängig machen.",
+    "skip_confirm_message": "{{document}}: {{product}} ({{quantity}}) wird in dieser Sitzung nicht kommissioniert. Das Überspringen lässt sich in der Liste rückgängig machen.",
     "complete": "Abschließen",
     "cancel": "Scans verwerfen",
     "discard_confirm_title": "Scans verwerfen?",
@@ -1034,8 +1034,8 @@
       "undo_failed": "Die Position konnte nicht zurückgesetzt werden.",
       "complete_failed": "Die Kommissionierung konnte nicht abgeschlossen werden.",
       "cancel_failed": "Die Kommissionierung konnte nicht abgebrochen werden.",
-      "session_held": "{{owner}} hat eine aktive Kommissionier-Sitzung für dieses Dokument. Übernehmen Sie sie, um mit den bisherigen Scans weiterzumachen, oder verwerfen Sie die Scans und beginnen Sie neu.",
-      "session_own": "Dieses Dokument ist bereits in Ihrer eigenen Sitzung geöffnet – auf einem anderen Gerät oder in einer anderen Auswahl. Setzen Sie diese Sitzung fort oder verwerfen Sie ihre Scans."
+      "session_held": "{{owner}} hat hier eine aktive Kommissionier-Sitzung. Übernehmen Sie sie, um mit den bisherigen Scans weiterzumachen, oder verwerfen Sie die Scans und beginnen Sie neu.",
+      "session_own": "Sie haben bereits eine eigene Kommissionier-Sitzung offen – auf einem anderen Gerät oder in einer anderen Auswahl. Setzen Sie diese Sitzung fort oder verwerfen Sie ihre Scans."
     },
     "lot": "Charge: {{name}}",
     "expires": "Haltbar bis {{date}}",
@@ -1545,7 +1545,7 @@
       "codeHint": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
     },
     "skip_confirm_title": "Diese Position überspringen?",
-    "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht eingebucht. Das Überspringen lässt sich in der Liste rückgängig machen.",
+    "skip_confirm_message": "{{product}} ({{quantity}}) wird in dieser Sitzung nicht eingebucht. Das Überspringen lässt sich in der Liste rückgängig machen.",
     "summary": {
       "title": "Prüfen und Wareneingang buchen",
       "total": "{{received}} von {{expected}} {{unit}} erhalten",
@@ -1602,13 +1602,12 @@
     "close": "Scans verwerfen",
     "closeTitle": "Die Scans dieser Sitzung verwerfen?",
     "closeMessage": "Beim Verwerfen werden alle in der Sitzung erfassten Scans zurückgesetzt. Das lässt sich nicht rückgängig machen.",
-    "closeOthers_one": "Auch die Scans von {{count}} weiteren Dokument aus derselben Sitzung werden verworfen.",
-    "closeOthers_other": "Auch die Scans von {{count}} weiteren Dokumenten aus derselben Sitzung werden verworfen.",
+    "closeMessageOf": "Beim Verwerfen werden alle Scans rückgängig gemacht, die in der Sitzung von {{owner}} gespeichert sind. Das lässt sich nicht widerrufen.",
     "takeOver": "Sitzung von {{owner}} übernehmen und fortsetzen",
     "continueOwn": "Diese Sitzung fortsetzen",
     "discardAndStart": "Scans von {{owner}} verwerfen und neu beginnen",
     "closeConfirm": "Scans verwerfen",
-    "closeFailed": "Die Sitzung konnte nicht geschlossen werden.",
+    "closeFailed": "Die Scans konnten nicht verworfen werden.",
     "closed": "Die Scans der Sitzung wurden verworfen.",
     "finishedReceiving": "Der Wareneingang ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPicking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
@@ -1622,7 +1621,14 @@
     "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort.",
     "shortageTitle": "Mit Fehlmenge abschließen?",
     "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}",
-    "pickedInStock": "Die Ware ist kommissioniert. Sie verlässt den Bestand, sobald Sie den Ausgang buchen."
+    "pickedInStock": "Die Ware ist kommissioniert. Sie verlässt den Bestand, sobald Sie den Ausgang buchen.",
+    "nothingScanned": "nichts gescannt",
+    "contentsUnread": "Der Inhalt der Sitzung konnte nicht gelesen werden.",
+    "covers": "Diese Sitzung umfasst: {{documents}}.",
+    "leftOut": "Nicht in dieser Sitzung, separat starten: {{documents}}.",
+    "receivingHeld": "Der Wareneingang dieses Dokuments läuft, angenommene Positionen: {{done}}/{{total}}. Bearbeitet von: {{owner}}.",
+    "pickingHeld": "Die Kommissionierung dieses Dokuments läuft, kommissionierte Positionen: {{done}}/{{total}}. Bearbeitet von: {{owner}}.",
+    "skipLosesScans": "Die bereits gescannte Menge ({{scanned}}) wird verworfen und kommt nicht zurück, wenn das Überspringen rückgängig gemacht wird."
   },
   "newDocument": "Neues Dokument",
   "permissions": {
