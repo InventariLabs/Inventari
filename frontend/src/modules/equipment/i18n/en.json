@@ -576,6 +576,8 @@
       "checkin_condition": "Condition on return (GOOD/DAMAGED/NEEDS_REPAIR)",
       "issued_by_name": "Name of the person who issued the asset",
       "issued_by_email": "Email of the person who issued the asset",
+      "received_by_name": "Name of the person who took the asset back",
+      "received_by_email": "Email of the person who took the asset back",
       "organization_name": "Organization name",
       "document_date": "Date the document was generated",
       "document_number": "Auto-generated document reference number"

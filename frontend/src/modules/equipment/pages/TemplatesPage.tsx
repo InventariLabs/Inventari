@@ -113,6 +113,14 @@ const PLACEHOLDER_DESCRIPTIONS = [
     descriptionKey: "templates.placeholders.issued_by_email",
   },
   {
+    key: "{{received_by_name}}",
+    descriptionKey: "templates.placeholders.received_by_name",
+  },
+  {
+    key: "{{received_by_email}}",
+    descriptionKey: "templates.placeholders.received_by_email",
+  },
+  {
     key: "{{organization_name}}",
     descriptionKey: "templates.placeholders.organization_name",
   },
