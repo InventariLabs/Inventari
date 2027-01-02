@@ -61,9 +61,9 @@ vi.mock("@/hooks/useModulePageHeader", async (importOriginal) => ({
   useModulePageHeader: () => ({ setHeader: m.header }),
 }));
 
-const rights = vi.hoisted(() => ({ manage: true }));
+const rights = vi.hoisted(() => ({ manage: true, write: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
-  useCanWrite: () => true,
+  useCanWrite: () => rights.write,
   useCanManage: () => rights.manage,
 }));
 
@@ -315,6 +315,10 @@ describe("DocumentDetailPage — header actions open what they name", () => {
     vi.clearAllMocks();
     for (const key of Object.keys(seen.props)) delete seen.props[key];
   });
+  afterEach(() => {
+    rights.write = true;
+    rights.manage = true;
+  });
 
   it("opens the edit form, and closes it again", () => {
     givenDocument();
@@ -429,6 +433,33 @@ describe("DocumentDetailPage — header actions open what they name", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/New correction/)).toBeInTheDocument();
   });
+
+  it.each([
+    {
+      cause: "held goods",
+      fields: {
+        lines: [
+          documentLine({
+            id: "line-1",
+            document_id: "doc-1",
+            held_quantity: "5",
+          }),
+        ],
+      },
+    },
+    { cause: "used stock", fields: { stock_used_since: true } },
+  ])(
+    "does not send a read-only viewer to a correction: $cause",
+    ({ fields }) => {
+      rights.write = false;
+      rights.manage = false;
+      givenDocument({ type: "IN", status: "COMPLETED", ...fields });
+      renderPage();
+      expect(headerProps().offers?.canUndo).toBe(false);
+      expect(screen.queryByText(/Undo is not available/)).toBeNull();
+      expect(screen.queryByText(/New correction/)).toBeNull();
+    },
+  );
 
   it("opens the return form and closes it", () => {
     givenDocument({ status: "COMPLETED" });

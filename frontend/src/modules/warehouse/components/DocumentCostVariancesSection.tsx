@@ -87,7 +87,9 @@ export function DocumentCostVariancesSection({
           {t("warehouse:costVariances.sectionTitle")}
         </h2>
         <p className="text-sm text-on-secondary mt-1">
-          {t("warehouse:costVariances.sectionSubtitle")}
+          {canRecord
+            ? t("warehouse:costVariances.sectionSubtitle")
+            : t("warehouse:costVariances.notValued")}
         </p>
       </div>
 
