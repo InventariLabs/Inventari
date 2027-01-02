@@ -2338,9 +2338,11 @@ issue** that carries the asker's name.
    **Send for approval** where approval is on. The document says who it was
    **Asked by** and who completed it.
 4. **My requests** shows each request's state — waiting, waiting for approval,
-   approved or accepted, being picked, issued with what was handed over where
-   that differs, rejected with the reason, or cancelled — and the asker is
-   notified when it is approved or accepted, rejected, cancelled and issued.
+   approved or accepted, being picked, issued, partly issued, rejected with the
+   reason, or cancelled — and the asker is notified when it is approved or
+   accepted, rejected, cancelled and issued. Where less went out than was asked
+   for, the request and the notification say how much was asked for, issued and
+   not issued.
 
 A request somebody else made cannot be deleted; cancel it, and they see that it
 was cancelled.

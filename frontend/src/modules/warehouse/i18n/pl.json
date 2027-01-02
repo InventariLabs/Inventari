@@ -2884,6 +2884,8 @@
     "status": "Stan",
     "reason": "Powód: {{reason}}",
     "issuedOnly": "(wydano {{quantity}})",
+    "issuedInPart": "Poproszono o {{asked}} · wydano {{issued}} · nie wydano {{missing}}",
+    "notAskedFor": "{{quantity}} (spoza zapotrzebowania)",
     "askedOnDay": "Zgłoszone {{date}}",
     "neededByDay": "Potrzebne na {{date}}",
     "state": {
@@ -2893,6 +2895,7 @@
       "accepted": "Przyjęte do realizacji",
       "picking": "Kompletowane",
       "issued": "Wydane",
+      "partlyIssued": "Wydane częściowo",
       "rejected": "Odrzucone",
       "cancelled": "Anulowane"
     }

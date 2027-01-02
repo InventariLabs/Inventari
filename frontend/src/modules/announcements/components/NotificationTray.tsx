@@ -229,7 +229,7 @@ export default function NotificationTray() {
                               </Button>
                             </div>
                           </div>
-                          <p className="text-sm text-on-secondary leading-relaxed mb-3">
+                          <p className="text-sm text-on-secondary leading-relaxed mb-3 whitespace-pre-line break-words">
                             {n.content}
                           </p>
                           <div className="flex items-center justify-between">

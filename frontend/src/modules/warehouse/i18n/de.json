@@ -2676,6 +2676,8 @@
     "status": "Status",
     "reason": "Grund: {{reason}}",
     "issuedOnly": "(ausgegeben {{quantity}})",
+    "issuedInPart": "Angefordert {{asked}} · ausgegeben {{issued}} · nicht ausgegeben {{missing}}",
+    "notAskedFor": "{{quantity}} (nicht angefordert)",
     "askedOnDay": "Angefordert {{date}}",
     "neededByDay": "Benötigt bis {{date}}",
     "state": {
@@ -2685,6 +2687,7 @@
       "accepted": "Angenommen",
       "picking": "Wird kommissioniert",
       "issued": "Ausgegeben",
+      "partlyIssued": "Teilweise ausgegeben",
       "rejected": "Abgelehnt",
       "cancelled": "Storniert"
     }

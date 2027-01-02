@@ -29,6 +29,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase
 from app.core.utils import safe_get_loaded_attr
 
+from .._types import AskedLine
+
 
 class DocumentType(StrEnum):
     """Country-neutral by design — see ``document_types`` for the legacy map."""
@@ -309,6 +311,10 @@ class Document(CoreModelBase):
     #: The day the asker needs the goods by. Apart from ``scheduled_date``, which
     #: moves to the day of issue when the warehouse issues ahead of it.
     needed_by: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: What the asker asked for, by product and in its unit, and once issued how
+    #: much of it went out (``_asked_goods``). The lines cannot say it: the
+    #: warehouse changes them to what it will issue. Empty when nobody asked.
+    asked_lines: Mapped[list[AskedLine] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

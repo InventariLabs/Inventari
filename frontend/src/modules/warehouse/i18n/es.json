@@ -2676,6 +2676,8 @@
     "status": "Estado",
     "reason": "Motivo: {{reason}}",
     "issuedOnly": "(entregado: {{quantity}})",
+    "issuedInPart": "Pedido: {{asked}} · entregado: {{issued}} · no entregado: {{missing}}",
+    "notAskedFor": "{{quantity}} (no pedido)",
     "askedOnDay": "Pedido {{date}}",
     "neededByDay": "Se necesita el {{date}}",
     "state": {
@@ -2685,6 +2687,7 @@
       "accepted": "Aceptada",
       "picking": "En preparación",
       "issued": "Entregada",
+      "partlyIssued": "Entregada en parte",
       "rejected": "Rechazada",
       "cancelled": "Cancelada"
     }
