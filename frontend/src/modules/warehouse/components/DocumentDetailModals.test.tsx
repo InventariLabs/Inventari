@@ -266,6 +266,8 @@ describe("DocumentDetailModals receipt expiry question", () => {
         {...closed}
         receiptExpiry={{
           prompt: { lineId: "l1", product: "Yoghurt" },
+          isLoading: false,
+          serverError: null,
           onConfirm,
           onChoose: vi.fn(),
           onClose: vi.fn(),
@@ -294,6 +296,43 @@ describe("DocumentDetailModals receipt expiry question", () => {
     );
   });
 
+  const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const otherDate = {
+    lotName: "L-1",
+    known: inDays(30),
+    stated: inDays(60),
+  };
+
+  it.each([
+    ["the lot and date", undefined],
+    ["which date is right", otherDate],
+  ])(
+    "says why the answer to %s was not saved, inside the question",
+    async (_question, conflict) => {
+      render(
+        <DocumentDetailModals
+          doc={doc}
+          confirmAction={null}
+          {...closed}
+          receiptExpiry={{
+            prompt: { lineId: "l1", product: "Yoghurt", conflict },
+            isLoading: false,
+            serverError: "Failed to complete document",
+            onConfirm: vi.fn(),
+            onChoose: vi.fn(),
+            onClose: vi.fn(),
+          }}
+        />,
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Failed to complete document",
+      );
+    },
+  );
+
   it("starts the sheet blank for the next line, even when it is the same product", async () => {
     const onConfirm = vi.fn();
     const { rerender } = render(
@@ -303,6 +342,8 @@ describe("DocumentDetailModals receipt expiry question", () => {
         {...closed}
         receiptExpiry={{
           prompt: { lineId: "l1", product: "Yoghurt" },
+          isLoading: false,
+          serverError: null,
           onConfirm,
           onChoose: vi.fn(),
           onClose: vi.fn(),
@@ -320,6 +361,8 @@ describe("DocumentDetailModals receipt expiry question", () => {
         {...closed}
         receiptExpiry={{
           prompt: { lineId: "l2", product: "Yoghurt" },
+          isLoading: false,
+          serverError: null,
           onConfirm,
           onChoose: vi.fn(),
           onClose: vi.fn(),

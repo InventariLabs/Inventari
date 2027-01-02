@@ -14,6 +14,10 @@ import type { RecipeImportPreview } from "@/modules/recipes/types/nutrition";
 
 type ImportMode = "url" | "json";
 
+/** A recipe is one JSON object; a list or a bare value is not one. */
+const isJsonObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 interface RecipeImportManagerProps {
   t: TFunction;
   onClose: () => void;
@@ -43,7 +47,12 @@ export function RecipeImportManager({
   const [importPreview, setImportPreview] =
     useState<RecipeImportPreview | null>(null);
   const [modalOpen, setModalOpen] = useState(true);
-  const [importError, setImportError] = useState<string | null>(null);
+  // A failure is about what one tab held, also when it arrives after the reader
+  // has moved to the other.
+  const [importError, setImportError] = useState<{
+    mode: ImportMode;
+    text: string;
+  } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [askReplaceWithExample, setAskReplaceWithExample] = useState(false);
 
@@ -70,13 +79,14 @@ export function RecipeImportManager({
 
   const handleImport = async () => {
     setImportError(null);
+    const fail = (text: string) => setImportError({ mode: importMode, text });
     try {
       let preview: RecipeImportPreview;
       if (importMode === "url") {
         const trimmedUrl = importUrl.trim();
         if (!trimmedUrl) return;
         if (!/^https?:\/\//i.test(trimmedUrl)) {
-          setImportError(t("recipes:import_export.invalid_url"));
+          fail(t("recipes:import_export.invalid_url"));
           return;
         }
         preview = await previewMutation.mutateAsync({
@@ -85,11 +95,15 @@ export function RecipeImportManager({
         });
       } else {
         if (!importJson.trim()) return;
-        let parsed: Record<string, unknown>;
+        let parsed: unknown;
         try {
-          parsed = JSON.parse(importJson) as Record<string, unknown>;
+          parsed = JSON.parse(importJson);
         } catch {
-          setImportError(t("recipes:import_export.invalid_json"));
+          fail(t("recipes:import_export.invalid_json"));
+          return;
+        }
+        if (!isJsonObject(parsed)) {
+          fail(t("recipes:import_export.json_not_a_recipe"));
           return;
         }
         preview = await previewMutation.mutateAsync({
@@ -104,7 +118,7 @@ export function RecipeImportManager({
       if (extractApiErrorCode(err) === "LLM_PURPOSE_UNBOUND") {
         // Race fallback: the binding vanished after the modal opened. The
         // purpose is named by its registry label, not its key.
-        setImportError(
+        fail(
           t("recipes:import_export.import_error_ai_not_configured", {
             purpose: purposeLabel(),
           }),
@@ -115,9 +129,7 @@ export function RecipeImportManager({
         err,
         t("recipes:import_export.import_error_unknown"),
       );
-      setImportError(
-        t("recipes:import_export.import_error", { error: reason }),
-      );
+      fail(t("recipes:import_export.import_error", { error: reason }));
     }
   };
 
@@ -154,15 +166,18 @@ export function RecipeImportManager({
   // arrives while they type cannot hide the field under their hands.
   const handleUrlChange = (url: string) => {
     setImportUrl(url);
+    setImportError(null);
     setChosenMode("url");
   };
 
   const handleJsonChange = (json: string) => {
     setImportJson(json);
+    setImportError(null);
     setChosenMode("json");
   };
 
   const insertImportExample = () => {
+    setImportError(null);
     setImportJson(
       JSON.stringify(
         {
@@ -237,7 +252,7 @@ export function RecipeImportManager({
         cancelText={t("common:form.cancel")}
         submitText={t("recipes:import_export.import_submit")}
         parsingText={t("recipes:import_export.review_parsing")}
-        errorText={importError}
+        errorText={importError?.mode === importMode ? importError.text : null}
         urlNeedsAi={urlNeedsAi}
         urlNeedsAiNotice={t("recipes:import_export.ai_connection_required")}
         urlNeedsAiCtaText={t("recipes:import_export.set_up_ai_connection")}

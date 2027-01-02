@@ -568,6 +568,11 @@ under each release's tag:
   quantity while the box showed the new one, and adding lines to an order again
   could enter the same line twice. What you typed now stays, the screen says
   what was not saved, and the next press sends only that.
+- **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
+  Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
+  Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
+  recipe lines saved with no allergen; a line that already names one is not
+  changed. The list is still a suggestion from names: check the labels.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

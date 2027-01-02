@@ -336,7 +336,7 @@ export default function PurchaseOrderFormModal({
     } catch (err) {
       setPriceErrors(refusedLinePrices(err, lines));
       toast.error(
-        extractApiError(err, t("unknownError"), {
+        extractApiError(err, t(isEdit ? "updateFailed" : "createFailed"), {
           unit_price: t("form.lineUnitPrice"),
         }),
       );

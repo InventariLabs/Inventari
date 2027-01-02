@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -208,6 +209,63 @@ function downloadWord(t: TFunction, printable: number): string {
 }
 
 /**
+ * Why there is no preview, with the step that helps: another try, or for a product
+ * without a code its page, where the code is given.
+ */
+function PreviewRefusal({
+  message,
+  noCode,
+  target,
+  onRetry,
+  onClose,
+}: {
+  message: string;
+  noCode: boolean;
+  target: BarcodeLabelTarget;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation(["labels", "common"]);
+  const navigate = useNavigate();
+  const onlyProduct =
+    "itemIds" in target && target.itemIds.length === 1
+      ? target.itemIds[0]
+      : null;
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-3 self-center text-center"
+    >
+      <p className="text-sm text-on-muted">{message}</p>
+      {!noCode && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onRetry}
+          leftIcon={<RefreshCw size={14} />}
+        >
+          {t("common:actions.retry")}
+        </Button>
+      )}
+      {noCode && onlyProduct && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            onClose();
+            navigate(`/inventory/items/${onlyProduct}`);
+          }}
+        >
+          {t("labels:productLabel.openProduct")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Labels with bars for a selection of products, shelves (code large, in Code
  * 128) or batches (the batch code). The preview is the file the download gives,
  * except that a batch's one label is repeated in the download. "Send to
@@ -408,21 +466,13 @@ export function BarcodeLabelSheet({
         )}
         <div className="flex justify-center rounded-xl bg-surface-raised p-4 min-h-32">
           {preview.error ? (
-            <div
-              role="alert"
-              className="flex flex-col items-center gap-3 self-center text-center"
-            >
-              <p className="text-sm text-on-muted">{preview.error}</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={preview.retry}
-                leftIcon={<RefreshCw size={14} />}
-              >
-                {t("common:actions.retry")}
-              </Button>
-            </div>
+            <PreviewRefusal
+              message={preview.error}
+              noCode={preview.noCode}
+              target={target}
+              onRetry={preview.retry}
+              onClose={onClose}
+            />
           ) : preview.url ? (
             <img
               src={preview.url}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
@@ -7,6 +7,7 @@ import { ActionBar } from "./ActionBar";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DateInput } from "./DateInput";
+import { Dialog, DialogContent, DialogTitle } from "./Dialog";
 import { FormSheetFooter } from "./FormSheetFooter";
 import { PageActions } from "./PageActions";
 import { Sheet } from "./Sheet";
@@ -119,29 +120,47 @@ describe("a save by a click stops at a refused date", () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
-  it("looks only in the open dialog, not at the page behind it", async () => {
-    const save = vi.fn();
-    const user = userEvent.setup();
-    const page = (open: boolean) => (
-      <>
-        <OptionalDate />
-        {open && (
-          <Sheet open onClose={vi.fn()} aria-label="Move">
-            <Button saves onClick={save}>
-              Save
-            </Button>
-          </Sheet>
-        )}
-      </>
-    );
-    const { rerender } = render(page(false));
-    await user.clear(field());
-    await user.type(field(), "soon");
-    await user.tab();
+  const dialogs = {
+    "a sheet": (button: ReactNode) => (
+      <Sheet open onClose={vi.fn()} aria-label="Move">
+        {button}
+      </Sheet>
+    ),
+    "a dialog": (button: ReactNode) => (
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Move</DialogTitle>
+          {button}
+        </DialogContent>
+      </Dialog>
+    ),
+  };
 
-    rerender(page(true));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+  it.each(Object.entries(dialogs))(
+    "looks only in %s that is open, not at the page behind it",
+    async (_, dialog) => {
+      const save = vi.fn();
+      const user = userEvent.setup();
+      const page = (open: boolean) => (
+        <>
+          <OptionalDate />
+          {open &&
+            dialog(
+              <Button saves onClick={save}>
+                Save
+              </Button>,
+            )}
+        </>
+      );
+      const { rerender } = render(page(false));
+      await user.clear(field());
+      await user.type(field(), "soon");
+      await user.tab();
 
-    expect(save).toHaveBeenCalledOnce();
-  });
+      rerender(page(true));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(save).toHaveBeenCalledOnce();
+    },
+  );
 });

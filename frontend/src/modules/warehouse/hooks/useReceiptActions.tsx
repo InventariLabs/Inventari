@@ -282,7 +282,7 @@ export function useReceiptActions({
       setPhoneSheet(true);
     } catch (failure) {
       if (!checks.onRefused(failure)) {
-        checks.report(extractApiError(failure, t("receive.errors.saveFailed")));
+        checks.report(extractApiError(failure, t("receive.errors.postFailed")));
       }
     } finally {
       submitting.current = false;

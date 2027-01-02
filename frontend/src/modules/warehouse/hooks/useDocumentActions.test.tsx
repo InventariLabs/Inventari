@@ -157,7 +157,9 @@ describe("useDocumentActions.handleApplyCorrection", () => {
       chosenUnit: "kg",
       payload: {},
     });
-    act(() => utils.result.current.confirmUnitChoice());
+    act(() => {
+      void utils.result.current.confirmUnitChoice();
+    });
     expect(m.completeMutate).toHaveBeenLastCalledWith(
       { id: "doc-1", data: { unit_confirmed_over_template: true } },
       expect.any(Object),
@@ -327,7 +329,9 @@ describe("useDocumentActions unit mismatch", () => {
 
     act(() => utils.result.current.handleComplete(payload));
     act(() => m.completeMutate.mock.calls[0][1].onError(mismatchError));
-    act(() => utils.result.current.confirmUnitChoice());
+    act(() => {
+      void utils.result.current.confirmUnitChoice();
+    });
 
     expect(m.completeMutate).toHaveBeenLastCalledWith(
       {
@@ -336,8 +340,28 @@ describe("useDocumentActions unit mismatch", () => {
       },
       expect.any(Object),
     );
-    // the dialog is down the moment the retry fires
+    // the payload holds what was typed, so the question stays until it is saved
+    expect(utils.result.current.unitMismatch).not.toBeNull();
+    act(() => m.completeMutate.mock.calls[1][1].onSuccess({ id: "doc-1" }));
     expect(utils.result.current.unitMismatch).toBeNull();
+  });
+
+  it("keeps the question and its payload when the retry fails", async () => {
+    const { m, utils } = renderActions("CONFIRMED");
+    const failure = new Error("down");
+
+    act(() => utils.result.current.handleComplete(payload));
+    act(() => m.completeMutate.mock.calls[0][1].onError(mismatchError));
+    let sent: unknown;
+    act(() => {
+      sent = utils.result.current.confirmUnitChoice();
+    });
+    // The dialog says why itself, so the failure goes back to it.
+    const refused = expect(sent).rejects.toBe(failure);
+    act(() => m.completeMutate.mock.calls[1][1].onError(failure));
+    await refused;
+
+    expect(utils.result.current.unitMismatch?.payload).toEqual(payload);
   });
 
   it("dismisses without retrying", () => {
@@ -356,7 +380,9 @@ describe("useDocumentActions unit mismatch", () => {
 
     act(() => utils.result.current.handleComplete(payload));
     act(() => m.completeMutate.mock.calls[0][1].onError(mismatchError));
-    act(() => utils.result.current.confirmUnitChoice());
+    act(() => {
+      void utils.result.current.confirmUnitChoice();
+    });
     const onRetrySuccess = m.completeMutate.mock.calls[1][1].onSuccess;
     act(() => onRetrySuccess({ id: "doc-1", status: "COMPLETED" }));
 
@@ -445,7 +471,72 @@ describe("useDocumentActions receipt expiry", () => {
       },
       expect.any(Object),
     );
+    act(() => m.completeMutate.mock.calls[1][1].onSuccess({ id: "doc-1" }));
     expect(utils.result.current.receiptExpiry).toBeNull();
+  });
+
+  it.each([
+    ["completion", "Failed to complete document"],
+    ["one-step posting", "Failed to post the document"],
+  ])(
+    "keeps the question open while a %s is saved and when it fails, and sends every date again",
+    (door, sentence) => {
+      const posting = door === "one-step posting";
+      const { m, utils } = renderActions(posting ? "DRAFT" : "CONFIRMED");
+      const send = posting ? m.postNowMutate : m.completeMutate;
+      const ask = () => utils.result.current.receiptExpiry;
+
+      if (posting) {
+        act(() => utils.result.current.setConfirmAction("postNow"));
+        act(() => utils.result.current.handleAction());
+      } else {
+        act(() => utils.result.current.handleComplete(payload));
+      }
+      act(() => send.mock.calls[0][1].onError(refusal));
+      act(() => ask()?.onConfirm("LOT-1", "2027-01-31"));
+      act(() => ask()?.onConfirm("LOT-2", "2027-02-28"));
+
+      expect(ask()?.isLoading).toBe(true);
+      // Closing now would leave a refusal nowhere to be said.
+      act(() => ask()?.onClose());
+      expect(ask()?.prompt.lineId).toBe("l2");
+
+      act(() => send.mock.calls[1][1].onError(new Error()));
+      expect(ask()).toMatchObject({
+        prompt: { lineId: "l2" },
+        isLoading: false,
+        serverError: sentence,
+      });
+      expect(toast.error).not.toHaveBeenCalled();
+
+      act(() => ask()?.onConfirm("LOT-2", "2027-02-28"));
+      expect(ask()?.serverError).toBeNull();
+      expect(send.mock.calls[2][0]).toEqual(send.mock.calls[1][0]);
+      act(() => send.mock.calls[2][1].onSuccess({ id: "doc-1" }));
+      expect(ask()).toBeNull();
+    },
+  );
+
+  it("hands a lot question over to the unit question with the dates in it", () => {
+    const { m, utils } = renderActions("CONFIRMED");
+
+    act(() => utils.result.current.handleComplete(payload));
+    act(() => m.completeMutate.mock.calls[0][1].onError(refusal));
+    act(() =>
+      utils.result.current.receiptExpiry?.onConfirm("LOT-1", "2027-01-31"),
+    );
+    act(() => utils.result.current.receiptExpiry?.onConfirm("", "2027-02-28"));
+    act(() =>
+      m.completeMutate.mock.calls[1][1].onError({
+        isAxiosError: true,
+        response: { data: { detail: { code: "RECORD_UNIT_MISMATCH" } } },
+      }),
+    );
+
+    expect(utils.result.current.receiptExpiry).toBeNull();
+    expect(utils.result.current.unitMismatch?.payload).toEqual(
+      m.completeMutate.mock.calls[1][0].data,
+    );
   });
 
   it("dismisses without retrying the completion", () => {

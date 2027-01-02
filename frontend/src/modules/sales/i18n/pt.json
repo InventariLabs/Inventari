@@ -343,6 +343,7 @@
     "json": "Descarregar JSON",
     "enterNumber": "Introduzir número da fatura",
     "numberHint": "Para uma fatura que emitiu por si.",
+    "numberFailed": "O número da fatura não foi guardado. Tente novamente.",
     "reopen": "Reabrir",
     "reopenTitle": "Reabrir este registo?",
     "reopenHint": "O número de fatura guardado aqui é apagado e o registo volta a ficar pronto. A sua automatização é avisada de novo, por isso confirme que não resulta uma segunda fatura.",
@@ -626,7 +627,8 @@
     "text": "E-mail ou mensagem de texto",
     "read": "Ler a mensagem",
     "photo": "Fotografar ou escolher uma lista",
-    "reading": "A ler o pedido…"
+    "reading": "A ler o pedido…",
+    "failed": "Não foi possível ler o pedido. Nada foi guardado. Tente novamente ou adicione as linhas manualmente."
   },
   "ai": {
     "textPurposeLabel": "Pedidos a partir de mensagens",

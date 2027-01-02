@@ -525,6 +525,7 @@
     "example_replace_message": "Das Beispiel ersetzt das JSON im Feld.",
     "example_replace_confirm": "Ersetzen",
     "invalid_json": "Der eingefügte Text ist kein gültiges JSON",
+    "json_not_a_recipe": "Das eingefügte JSON ist kein Rezept. Es sollte ein einzelnes Objekt mit Name und Zutaten sein. „Beispielformat einfügen“ zeigt, wie es aussieht.",
     "ai_connection_required": "Das Lesen eines Rezepts von einer Seite erfordert eine KI-Verbindung.",
     "set_up_ai_connection": "Unter Einstellungen → KI-Verbindungen einrichten",
     "import_error_ai_not_configured": "Import fehlgeschlagen: „{{purpose}}“ erfordert eine KI-Verbindung, und es ist noch keine eingerichtet. Richten Sie eine unter Einstellungen → KI-Verbindungen ein.",
@@ -1030,6 +1031,7 @@
     "date_hint": "Bleibt das Feld leer, bestimmt die Haltbarkeit des Produkts das Datum, falls eine angegeben ist.",
     "save": "Wegräumen",
     "saved": "Die Reste sind als {{product}} im Bestand",
+    "save_failed": "Die Reste wurden nicht in den Bestand aufgenommen. Versuchen Sie es erneut.",
     "guardName": "Reste wegräumen"
   }
 }

@@ -526,6 +526,7 @@
     "example_replace_message": "O exemplo substituirá o JSON que está no campo.",
     "example_replace_confirm": "Substituir",
     "invalid_json": "O texto colado não é um JSON válido",
+    "json_not_a_recipe": "O JSON colado não é uma receita. Deve ser um único objeto com nome e ingredientes. «Inserir formato de exemplo» mostra como é.",
     "ai_connection_required": "Ler uma receita de uma página exige uma conexão de IA.",
     "set_up_ai_connection": "Configure uma em Configurações → Conexões de IA",
     "import_error_ai_not_configured": "Falha na importação: \"{{purpose}}\" precisa de uma conexão de IA, e nenhuma foi configurada ainda. Configure uma em Configurações → Conexões de IA.",
@@ -1033,6 +1034,7 @@
     "date_hint": "Se ficar vazio, a data vem da validade do produto, se ele tiver uma.",
     "save": "Guardar",
     "saved": "As sobras estão no estoque como {{product}}",
+    "save_failed": "As sobras não entraram no estoque. Tente novamente.",
     "guardName": "Guardar as sobras"
   }
 }

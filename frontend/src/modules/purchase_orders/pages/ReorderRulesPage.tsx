@@ -20,7 +20,7 @@ import {
   useLocationsById,
   useRecordOnPhone,
 } from "@/module-sdk";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import {
   documentsProductsApi,
   type CatalogueSearchResult,
@@ -261,7 +261,16 @@ export default function ReorderRulesPage() {
     [],
   );
 
+  // Kept with the product and place it was said about, so that choosing
+  // another of either takes it down.
+  const [refused, setRefused] = useState<{
+    pair: string;
+    message: string;
+  } | null>(null);
+  const pair = `${form.product?.product_template_id} ${form.locationId}`;
+
   const handleSave = async () => {
+    setRefused(null);
     try {
       if (!form.product && !form.id) {
         toast.error(t("reorderRules.productRequired"));
@@ -303,7 +312,12 @@ export default function ReorderRulesPage() {
       }
       setFormOpen(false);
     } catch (err) {
-      toast.error(extractApiError(err, t("unknownError")));
+      const message = extractApiError(err, t("reorderRules.saveFailed"));
+      if (extractApiErrorCode(err) === "REORDER_RULE_EXISTS") {
+        setRefused({ pair, message });
+      } else {
+        toast.error(message);
+      }
     }
   };
 
@@ -316,7 +330,7 @@ export default function ReorderRulesPage() {
       await deleteMutation.mutateAsync(rule.id);
       toast.success(t("reorderRules.deleted"));
     } catch (err) {
-      toast.error(extractApiError(err, t("unknownError")));
+      toast.error(extractApiError(err, t("reorderRules.deleteFailed")));
     }
   };
 
@@ -411,8 +425,12 @@ export default function ReorderRulesPage() {
         partnerOptions={partnerOptions}
         onPartnerSearch={setPartnerSearch}
         partnersLoading={partnersLoading}
+        locationRefusal={refused?.pair === pair ? refused.message : undefined}
         onSave={handleSave}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setRefused(null);
+          setFormOpen(false);
+        }}
         isSaving={createMutation.isPending || updateMutation.isPending}
       />
     </div>

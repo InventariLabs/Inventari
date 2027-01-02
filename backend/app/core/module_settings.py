@@ -11,6 +11,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n.service import get_current_lang, get_error_message
+
 
 async def resolve_jina_api_key_async(
     db: AsyncSession, organization_id: UUID | None
@@ -38,4 +40,6 @@ async def resolve_jina_api_key_async(
     try:
         return decrypt_connection_secret(conn.api_key_enc) or None
     except RuntimeError as exc:
-        raise PermissionError(str(exc)) from exc
+        raise PermissionError(
+            get_error_message('reader_key_unreadable', get_current_lang())
+        ) from exc

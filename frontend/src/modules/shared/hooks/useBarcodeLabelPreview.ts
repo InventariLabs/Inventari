@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 
 /**
  * Whose labels with bars: products', shelves' (the location's code in Code 128
@@ -154,6 +154,8 @@ export async function fetchBarcodeLabels(
   };
 }
 
+const NO_CODE = new Set(["PRODUCT_LABEL_NO_CODE", "LOCATION_LABEL_NO_CODE"]);
+
 interface BarcodeLabelPreview {
   /** Object URL of the rendered sheet, or null while there is nothing to show. */
   url: string | null;
@@ -166,6 +168,8 @@ interface BarcodeLabelPreview {
   isLoading: boolean;
   /** The server's sentence when it refused, e.g. none of them has a code. */
   error: string | null;
+  /** The refusal is that none of them has a code, so asking again cannot help. */
+  noCode: boolean;
   /** Ask for the preview again after it failed. */
   retry: () => void;
 }
@@ -194,6 +198,7 @@ export function useBarcodeLabelPreview(
     withComposition: null,
     isLoading: false,
     error: null,
+    noCode: false,
   });
   const [url, setUrl] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -233,7 +238,7 @@ export function useBarcodeLabelPreview(
           currentUrl.current = URL.createObjectURL(blob);
           setUrl(currentUrl.current);
           if (previous) URL.revokeObjectURL(previous);
-          setState({ ...counts, isLoading: false, error: null });
+          setState({ ...counts, isLoading: false, error: null, noCode: false });
         })
         .catch((error: unknown) => {
           if (cancelled) return;
@@ -247,6 +252,7 @@ export function useBarcodeLabelPreview(
             withComposition: s.withComposition,
             isLoading: false,
             error: extractApiError(error, failedText, fieldNamesRef.current),
+            noCode: NO_CODE.has(extractApiErrorCode(error) ?? ""),
           }));
         });
     }, 400);

@@ -82,7 +82,7 @@ export function POApprovalSettings() {
         failOnThreshold(fieldMessage);
         return;
       }
-      toast.error(extractApiError(err, t("unknownError")));
+      toast.error(extractApiError(err, t("settings.saveFailed")));
     }
   };
 

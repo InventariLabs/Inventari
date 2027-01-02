@@ -1169,6 +1169,7 @@
     "undone": "Annulé : les ingrédients sont revenus en stock et ce qui avait été fait en a été retiré."
   },
   "start": {
+    "previewFailed": "Impossible de charger les ingrédients et les coûts",
     "title": "Fabriquer",
     "whatMaking": "Que fabriquez-vous ?",
     "haveNamed": "{{name}} : combien en avez-vous ?",

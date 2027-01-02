@@ -295,7 +295,7 @@ export default function WmsReceivingPending({
     try {
       document = await createDraft.mutateAsync({ data: payload });
     } catch (failure) {
-      setError(extractApiError(failure, t("receive.errors.saveFailed")));
+      setError(extractApiError(failure, t("receive.errors.countFailed")));
       setSubmitting(false);
       return null;
     }
@@ -642,13 +642,15 @@ export default function WmsReceivingPending({
           cameraOpen.current = open;
         }}
       />
+      {/* Both sheets stay open over their save: a failure leaves what was typed,
+          and on success the receipt's page replaces this one. */}
       {held && (
         <WmsShortReceiveDialog
           line={held.line}
           initialQuantity={held.quantity}
           isLoading={submitting}
           serverError={error}
-          onConfirm={(id, qty, code, reason, replaceScans, heldQty) => {
+          onConfirm={(id, qty, code, reason, replaceScans, heldQty) =>
             void firstCount(
               id,
               qty,
@@ -657,8 +659,8 @@ export default function WmsReceivingPending({
               replaceScans ?? false,
               heldQty,
               held.tracking,
-            );
-          }}
+            )
+          }
           onCancel={() => setHeld(null)}
         />
       )}
@@ -670,7 +672,7 @@ export default function WmsReceivingPending({
             initialLot={splitting.tracking}
             isLoading={submitting}
             serverError={error}
-            onConfirm={(total, parts) => {
+            onConfirm={(total, parts) =>
               void firstCount(
                 splitting.line.id,
                 total,
@@ -678,11 +680,9 @@ export default function WmsReceivingPending({
                 undefined,
                 true,
                 undefined,
-                {
-                  parts,
-                },
-              );
-            }}
+                { parts },
+              )
+            }
             onCancel={() => setSplitting(null)}
           />
         </Suspense>

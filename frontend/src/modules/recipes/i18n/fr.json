@@ -526,6 +526,7 @@
     "example_replace_message": "L'exemple remplacerait le JSON saisi dans le champ.",
     "example_replace_confirm": "Remplacer",
     "invalid_json": "Le texte collé n'est pas un JSON valide",
+    "json_not_a_recipe": "Le JSON collé n'est pas une recette. Il doit s'agir d'un seul objet avec un nom et des ingrédients. « Insérer l'exemple de format » montre à quoi il ressemble.",
     "ai_connection_required": "Lire une recette depuis une page nécessite une connexion IA.",
     "set_up_ai_connection": "En créer une dans Paramètres → Connexions IA",
     "import_error_ai_not_configured": "Échec de l'import : « {{purpose}} » nécessite une connexion IA, et aucune n'est encore configurée. Configurez-en une dans Paramètres → Connexions IA.",
@@ -1032,6 +1033,7 @@
     "date_hint": "Si le champ reste vide, la date suit la durée de conservation du produit, s’il en a une.",
     "save": "Ranger",
     "saved": "Les restes sont en stock sous {{product}}",
+    "save_failed": "Les restes n'ont pas été mis en stock. Réessayez.",
     "guardName": "Ranger les restes"
   }
 }

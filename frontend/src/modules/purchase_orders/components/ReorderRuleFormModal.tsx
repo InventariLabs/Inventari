@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -47,9 +47,45 @@ interface ReorderRuleFormModalProps {
   /** The preferred supplier is looked up on the server as the reader types. */
   onPartnerSearch: (query: string) => void;
   partnersLoading: boolean;
+  /** Why the server refused this product at this place, said on the place. */
+  locationRefusal?: string;
   onSave: () => void;
   onClose: () => void;
   isSaving: boolean;
+}
+
+/** The place a rule watches, with the server's refusal said on it. */
+function RuleLocationField({
+  error,
+  refusal,
+  ...field
+}: {
+  value: string;
+  onChange: (locationId: string) => void;
+  focusOnMount: boolean;
+  error?: string;
+  refusal?: string;
+}) {
+  const { t } = useTranslation("purchase_orders");
+  // Save is at the foot of the form; on a phone the refused field can be
+  // scrolled out of sight.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refusal) ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [refusal]);
+
+  return (
+    <div ref={ref}>
+      <LocationCombobox
+        {...field}
+        label={t("reorderRules.location")}
+        placeholder={t("reorderRules.selectLocation")}
+        title={t("reorderRules.location")}
+        required
+        error={error ?? refusal}
+      />
+    </div>
+  );
 }
 
 export function ReorderRuleFormModal({
@@ -61,6 +97,7 @@ export function ReorderRuleFormModal({
   partnerOptions,
   onPartnerSearch,
   partnersLoading,
+  locationRefusal,
   onSave,
   onClose,
   isSaving,
@@ -161,16 +198,13 @@ export function ReorderRuleFormModal({
           />
         )}
 
-        <LocationCombobox
+        <RuleLocationField
           // An edit has no product field above it.
           focusOnMount={!!form.id}
-          label={t("reorderRules.location")}
           value={form.locationId}
           onChange={(v) => onChange({ ...form, locationId: v })}
-          placeholder={t("reorderRules.selectLocation")}
-          title={t("reorderRules.location")}
-          required
           error={submitted ? locationError : undefined}
+          refusal={locationRefusal}
         />
 
         {/* A shared grid keeps inputs level when one label wraps or

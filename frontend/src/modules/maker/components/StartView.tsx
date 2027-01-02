@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { DateInput } from "@/components/ui/DateInput";
 import { Button } from "@/components/ui/Button";
-import { extractApiError } from "@/lib/errors";
+import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
+import { extractApiError, isServerRefusal } from "@/lib/errors";
 import { ActionBar, useFormGuard, useLocationOffer } from "@/module-sdk";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
@@ -77,6 +78,7 @@ export function StartView({
   };
 
   if (form.noRecipe) return <MissingRecipeNotice product={product} />;
+  if (form.recipeError) return <RecipeUnread form={form} />;
 
   // A saved run keeps the place it was saved with.
   const locationField = form.order ? null : (
@@ -107,11 +109,7 @@ export function StartView({
             <StartQuestion form={form} overproduction={overproduction.notice} />
             {!form.storageDefaulted && locationField}
             <WeighList form={form} />
-            {form.preview.error && (
-              <p className="text-sm text-on-danger" role="alert">
-                {extractApiError(form.preview.error, t("preview.loadFailed"))}
-              </p>
-            )}
+            <PreviewUnread form={form} />
             <StartMore
               form={form}
               product={product}
@@ -140,6 +138,32 @@ export function StartView({
         />
       )}
     </div>
+  );
+}
+
+/** Without its recipe the question would ask for a run of nothing. */
+function RecipeUnread({ form }: { form: StartForm }) {
+  const { t } = useTranslation("maker");
+  const error = form.recipeError;
+  const failed = t("bomDetail.loadFailed");
+  return isServerRefusal(error) ? (
+    <QueryFailure error={error} message={extractApiError(error, failed)} />
+  ) : (
+    <QueryFailure error={error} message={failed} onRetry={form.retryRecipe} />
+  );
+}
+
+/** Why what the run takes and costs is not shown, and asking again. */
+function PreviewUnread({ form }: { form: StartForm }) {
+  const { t } = useTranslation("maker");
+  const { error, refetch } = form.preview;
+  if (!error) return null;
+  return (
+    <InlineQueryError
+      error={error}
+      message={extractApiError(error, t("start.previewFailed"))}
+      onRetry={isServerRefusal(error) ? undefined : () => void refetch()}
+    />
   );
 }
 
@@ -172,7 +196,9 @@ function isBlocked(form: StartForm): boolean {
   if (form.kind === "planned") {
     return form.order !== undefined && !form.changed.any;
   }
+  // With no preview nothing says what to weigh out.
   return (
+    (Boolean(form.preview.error) && !form.preview.data) ||
     form.settling ||
     form.used.invalid ||
     form.used.blocked ||

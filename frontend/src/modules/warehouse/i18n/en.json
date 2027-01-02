@@ -2414,6 +2414,7 @@
       "needsExpiry": "Expiry date needed for: {{products}}. Enter it under Lot and expiry on the row.",
       "openPartner": "Open the partner",
       "saveFailed": "Could not save the draft.",
+      "countFailed": "The count was not saved and nothing was received. Try again.",
       "previewFailed": "Could not work out where the lines go. The plan will follow the rules when you post.",
       "startFailed": "Could not start receiving. The receipt waits as a draft."
     },

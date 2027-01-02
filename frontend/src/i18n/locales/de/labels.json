@@ -194,7 +194,8 @@
     "noDetails": "Die gewählten Produkte haben weder Charge noch Ablaufdatum, es gibt also nichts hinzuzufügen.",
     "withoutCode_one": "{{count}} der gewählten Produkte hat keinen Code und wird ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
     "withoutCode_other": "{{count}} der gewählten Produkte haben keinen Code und werden ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
-    "previewAlt": "Vorschau der Produktetiketten"
+    "previewAlt": "Vorschau der Produktetiketten",
+    "openProduct": "Produkt öffnen"
   },
   "batchLabel": {
     "title": "Etiketten",

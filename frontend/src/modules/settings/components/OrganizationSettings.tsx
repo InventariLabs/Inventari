@@ -206,7 +206,9 @@ function OrganizationCard({
           toast.success(t("settings.organization.saved"));
         },
         onError: (err: unknown) =>
-          toast.error(extractApiError(err, t("messages.error"))),
+          toast.error(
+            extractApiError(err, t("settings.organization.saveFailed")),
+          ),
       },
     );
   };
@@ -397,7 +399,9 @@ function IssuerCard({
           toast.success(t("settings.organization.issuerSaved"));
         },
         onError: (err: unknown) =>
-          toast.error(extractApiError(err, t("messages.error"))),
+          toast.error(
+            extractApiError(err, t("settings.organization.issuerSaveFailed")),
+          ),
       },
     );
   };
@@ -412,7 +416,9 @@ function IssuerCard({
       // The server names the refusal (not an image, over the size ceiling) in
       // the reader's language.
       onError: (err: unknown) =>
-        toast.error(extractApiError(err, t("messages.error"))),
+        toast.error(
+          extractApiError(err, t("settings.organization.logoUploadFailed")),
+        ),
     });
   };
 
@@ -423,7 +429,9 @@ function IssuerCard({
         toast.success(t("messages.saved"));
       },
       onError: (err: unknown) =>
-        toast.error(extractApiError(err, t("messages.error"))),
+        toast.error(
+          extractApiError(err, t("settings.organization.logoRemoveFailed")),
+        ),
     });
   };
 

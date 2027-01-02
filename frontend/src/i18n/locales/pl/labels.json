@@ -204,7 +204,8 @@
     "withoutCode_few": "{{count}} z wybranych produktów nie mają kodu i zostają pominięte: {{names}}. Wygeneruj go w formularzu produktu.",
     "withoutCode_many": "{{count}} z wybranych produktów nie ma kodu i zostaje pominiętych: {{names}}. Wygeneruj go w formularzu produktu.",
     "withoutCode_other": "{{count}} z wybranych produktów nie ma kodu i zostaje pominiętych: {{names}}. Wygeneruj go w formularzu produktu.",
-    "previewAlt": "Podgląd etykiet produktów"
+    "previewAlt": "Podgląd etykiet produktów",
+    "openProduct": "Otwórz produkt"
   },
   "batchLabel": {
     "title": "Etykiety",

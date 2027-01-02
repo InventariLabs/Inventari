@@ -232,6 +232,26 @@ describe("PricelistPage — saving and removing prices", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("says the price was not saved when the server fails, and keeps the form", async () => {
+    server.use(
+      http.patch(
+        "/api/v1/purchase-orders/pricelist/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    render(<PageHost />);
+    await pickSupplier();
+    fireEvent.click(screen.getByRole("button", { name: /edit latte cups/i }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The price was not saved. Try again.",
+      ),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("patches the entry it opened, with the edited price", async () => {
     render(<PageHost />);
     await pickSupplier();

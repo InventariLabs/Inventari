@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -403,9 +403,65 @@ describe("OrganizationMembers", () => {
       await screen.findByRole("button", { name: "Remove" }),
     );
 
+    const dialog = screen.getByRole("alertdialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Nie możesz usunąć samego siebie",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps the question open over a failed removal, naming who still has access", async () => {
+    let asked = 0;
+    server.use(
+      http.post("*/organizations/my/remove-member/:id", () => {
+        asked += 1;
+        return asked === 1
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json({ message: "ok" });
+      }),
+    );
+    signInWith(["admin:access"]);
+    renderSettings();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Remove member / }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Remove" }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Could not remove Warehouse Clerk, who still has access",
+    );
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Remove" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(asked).toBe(2);
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("names whose role stayed as it was when the change fails", async () => {
+    server.use(
+      http.patch(
+        "*/organizations/my/members/:id/role",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    signInWith(["admin:access"]);
+    renderSettings();
+
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: /Warehouse Clerk/ }),
+      "manager",
+    );
+
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Nie możesz usunąć samego siebie",
+        expect.stringContaining("Could not change the role of Warehouse Clerk"),
       ),
     );
   });

@@ -100,10 +100,17 @@ class TestReorderRuleAPI:
 
         duplicate = client.post(
             URL,
-            headers=po_auth_headers,
+            headers={**po_auth_headers, 'Accept-Language': 'pl'},
             json=_rule_payload(po_template, po_location),
         )
         assert duplicate.status_code == status.HTTP_409_CONFLICT
+        detail = duplicate.json()['detail']
+        assert detail['code'] == 'REORDER_RULE_EXISTS'
+        # The sentence for the reader, with no identifiers in it.
+        assert detail['message'] == (
+            'Ten produkt ma już regułę uzupełniania w tym miejscu. '
+            'Edytuj tamtą regułę albo wybierz inne miejsce.'
+        )
 
     def test_create_max_below_min_returns_400(
         self,

@@ -195,7 +195,8 @@
     "withoutCode_one": "{{count}} de los productos elegidos no tiene código y se omite: {{names}}. Genere uno en su formulario.",
     "withoutCode_many": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
     "withoutCode_other": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
-    "previewAlt": "Vista previa de las etiquetas de producto"
+    "previewAlt": "Vista previa de las etiquetas de producto",
+    "openProduct": "Abrir el producto"
   },
   "batchLabel": {
     "title": "Etiquetas",

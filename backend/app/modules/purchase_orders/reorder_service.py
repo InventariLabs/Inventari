@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.core.module_sdk import ProductMerge
 from app.models.product_template import ProductTemplate
 from app.modules.purchase_orders._references import ensure_references_visible
@@ -29,11 +29,8 @@ from app.modules.purchase_orders.models import (
 )
 
 
-class ReorderRuleAlreadyExistsError(Exception):
-    """A rule already covers this ``(org, product, location)``.
-
-    The router maps it to 409, so no raw ``IntegrityError`` reaches it.
-    """
+class ReorderRuleAlreadyExistsError(ConflictRejectionError):
+    """A rule already covers this ``(org, product, location)``."""
 
 
 async def create_async(
@@ -93,11 +90,7 @@ async def create_async(
             db.add(rule)
             await db.flush()
     except IntegrityError as e:
-        raise ReorderRuleAlreadyExistsError(
-            f'A reorder rule already exists for organization '
-            f'{organization_id}, product {product_template_id}, '
-            f'location {storage_location_id}.'
-        ) from e
+        raise ReorderRuleAlreadyExistsError('reorder_rule_exists') from e
     await db.refresh(rule)
     loaded = await _load_rule_with_uom(db, rule.id, rule.organization_id)
     assert loaded is not None

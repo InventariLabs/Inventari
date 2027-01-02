@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 import { LeftoversSheet } from "./LeftoversSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
@@ -11,6 +12,10 @@ import { serveLocations } from "@/test/serveLocations";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { keepsUntil } from "@/utils/shelfLife";
 import { formatDate } from "@/utils/formatters";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
 
 /** A recipe whose leftovers are the product given, kept in the unit given. */
 function serveDish(uomId: string) {
@@ -111,6 +116,28 @@ describe("putting leftovers away", () => {
         expiry_date: null,
       },
     ]);
+  });
+
+  it("says the leftovers were not put into stock when the save fails", async () => {
+    serveDish("uom-pcs");
+    server.use(
+      http.post(
+        "*/recipes/r1/picking/sess-1/leftovers",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    const onClose = renderSheet();
+    await screen.findByDisplayValue("Stew portions");
+    await chooseTheFridge();
+    await user.click(screen.getByRole("button", { name: "Put away" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "The leftovers were not put into stock. Try again.",
+      ),
+    );
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("asks how much it is for a product kept by weight", async () => {

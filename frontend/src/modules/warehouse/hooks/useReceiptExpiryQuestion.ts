@@ -1,5 +1,10 @@
 import { useCallback, useState } from "react";
-import { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
+import { useTranslation } from "react-i18next";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  extractApiErrorRows,
+} from "@/lib/errors";
 import { lotDateConflictsFrom } from "@/modules/shared/lib/lotDateConflicts";
 import type {
   DocumentCompletePayload,
@@ -33,12 +38,18 @@ interface Question {
   payload: DocumentCompletePayload;
   remaining: AskedLine[];
   answers: Record<string, ExpiryAnswer>;
+  /** The last answer's resend is on its way. */
+  sending?: boolean;
+  /** Why it was not saved, when the refusal asks nothing new. */
+  error?: string;
 }
 
 /** One line at a time; the line id makes the sheet start blank for each, so the
  * same product twice is two packs to read. */
 export interface ReceiptExpiryPrompt {
   prompt: AskedLine;
+  isLoading: boolean;
+  serverError: string | null;
   onConfirm: (batchNumber: string, expiryDate: string) => void;
   /** The answer to which of a lot's two dates is right. */
   onChoose: (chosen: string, rejected: string) => void;
@@ -75,11 +86,14 @@ interface UseReceiptExpiryQuestionOptions {
   ) => void;
   onCompleted: (data?: WarehouseDocument) => void;
   onPosted: (data?: WarehouseDocument) => void;
-  /** What to do with a completion refusal that is not this question — a
-   * record kept in another unit, or a sentence for the reader. */
-  onCompletionRefused: (err: unknown, payload: DocumentCompletePayload) => void;
-  /** The one-step posting's own refusal, when it is not this question. */
-  onPostingRefused: (err: unknown) => void;
+  /** Raises the other question a completion can stop on, if the refusal asks
+   * it; false otherwise. */
+  askAnotherQuestion: (
+    err: unknown,
+    payload: DocumentCompletePayload,
+  ) => boolean;
+  /** Says a first completion's refusal that asks nothing. */
+  onCompletionRefused: (err: unknown) => void;
 }
 
 /** An answer as the two doors send it. */
@@ -165,7 +179,8 @@ function askedLinesFrom(err: unknown): AskedLine[] {
 /**
  * The questions a receipt raises about its lots: the lot and expiry of an
  * undated FEFO line, or which of two dates is right. Asked one line at a time;
- * the last answer resends the door that asked.
+ * the last answer resends the door that asked, and the question stays open
+ * until that is saved, as it holds what was typed.
  */
 export function useReceiptExpiryQuestion({
   doc,
@@ -174,9 +189,10 @@ export function useReceiptExpiryQuestion({
   postNow,
   onCompleted,
   onPosted,
+  askAnotherQuestion,
   onCompletionRefused,
-  onPostingRefused,
 }: UseReceiptExpiryQuestionOptions) {
+  const { t } = useTranslation("warehouse");
   const [question, setQuestion] = useState<Question | null>(null);
 
   /**
@@ -201,16 +217,28 @@ export function useReceiptExpiryQuestion({
   const handleCompletionError = useCallback(
     (err: unknown, payload: DocumentCompletePayload) => {
       if (askFromError("complete", payload, err)) return;
-      onCompletionRefused(err, payload);
+      if (askAnotherQuestion(err, payload)) return;
+      onCompletionRefused(err);
     },
-    [askFromError, onCompletionRefused],
+    [askFromError, askAnotherQuestion, onCompletionRefused],
   );
 
-  const dismiss = useCallback(() => setQuestion(null), []);
+  // Closing while the answer is being saved would leave a refusal nowhere to
+  // be said.
+  const dismiss = useCallback(
+    () => setQuestion((open) => (open?.sending ? open : null)),
+    [],
+  );
+
+  const keepOpen = useCallback(
+    (error: string) =>
+      setQuestion((open) => open && { ...open, sending: false, error }),
+    [],
+  );
 
   const answer = useCallback(
     (given: ExpiryAnswer) => {
-      if (!question || !docId) return;
+      if (!question || question.sending || !docId) return;
       const [current, ...remaining] = question.remaining;
       if (!current) return;
       const answers = { ...question.answers, [current.lineId]: given };
@@ -219,7 +247,7 @@ export function useReceiptExpiryQuestion({
         setQuestion({ ...question, remaining, answers });
         return;
       }
-      setQuestion(null);
+      setQuestion({ ...question, sending: true, error: undefined });
       if (question.mode === "post") {
         postNow(
           {
@@ -232,11 +260,13 @@ export function useReceiptExpiryQuestion({
             },
           },
           {
-            onSuccess: onPosted,
+            onSuccess: (data) => {
+              setQuestion(null);
+              onPosted(data);
+            },
             onError: (err) => {
-              if (!askFromError("post", {}, err, answers)) {
-                onPostingRefused(err);
-              }
+              if (askFromError("post", {}, err, answers)) return;
+              keepOpen(extractApiError(err, t("errors.postNowFailed")));
             },
           },
         );
@@ -249,8 +279,19 @@ export function useReceiptExpiryQuestion({
       complete(
         { id: docId, data: datedPayload },
         {
-          onSuccess: onCompleted,
-          onError: (err) => handleCompletionError(err, datedPayload),
+          onSuccess: (data) => {
+            setQuestion(null);
+            onCompleted(data);
+          },
+          onError: (err) => {
+            if (askFromError("complete", datedPayload, err)) return;
+            // The other question takes the dates over in its payload.
+            if (askAnotherQuestion(err, datedPayload)) {
+              setQuestion(null);
+              return;
+            }
+            keepOpen(extractApiError(err, t("errors.completeFailed")));
+          },
         },
       );
     },
@@ -263,8 +304,9 @@ export function useReceiptExpiryQuestion({
       onCompleted,
       onPosted,
       askFromError,
-      handleCompletionError,
-      onPostingRefused,
+      askAnotherQuestion,
+      keepOpen,
+      t,
     ],
   );
 
@@ -272,6 +314,8 @@ export function useReceiptExpiryQuestion({
   const prompt: ReceiptExpiryPrompt | null = current
     ? {
         prompt: current,
+        isLoading: question.sending ?? false,
+        serverError: question.error ?? null,
         onConfirm: (batchNumber, expiryDate) =>
           answer({ batchNumber, expiryDate }),
         onChoose: (chosen, rejected) =>

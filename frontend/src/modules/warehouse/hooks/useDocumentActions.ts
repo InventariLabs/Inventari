@@ -344,17 +344,22 @@ export function useDocumentActions({
     payload: DocumentCompletePayload;
   } | null>(null);
 
-  const handleCompletionRefused = useCallback(
+  const askUnitChoice = useCallback(
     (err: unknown, payload: DocumentCompletePayload) => {
-      if (extractApiErrorCode(err) === "RECORD_UNIT_MISMATCH") {
-        setUnitMismatch({
-          product: extractApiErrorField(err, "product") ?? "",
-          templateUnit: extractApiErrorField(err, "template_unit") ?? "",
-          chosenUnit: extractApiErrorField(err, "chosen_unit") ?? "",
-          payload,
-        });
-        return;
-      }
+      if (extractApiErrorCode(err) !== "RECORD_UNIT_MISMATCH") return false;
+      setUnitMismatch({
+        product: extractApiErrorField(err, "product") ?? "",
+        templateUnit: extractApiErrorField(err, "template_unit") ?? "",
+        chosenUnit: extractApiErrorField(err, "chosen_unit") ?? "",
+        payload,
+      });
+      return true;
+    },
+    [],
+  );
+
+  const handleCompletionRefused = useCallback(
+    (err: unknown) => {
       toast.error(extractApiError(err, t("errors.completeFailed")));
     },
     [t],
@@ -375,8 +380,8 @@ export function useDocumentActions({
     postNow: postNowMutation.mutate,
     onCompleted: reportCompletion,
     onPosted: reportPostNow,
+    askAnotherQuestion: askUnitChoice,
     onCompletionRefused: handleCompletionRefused,
-    onPostingRefused: handlePostNowRefused,
   });
 
   const handleCompletionError = expiryQuestion.handleCompletionError;
@@ -408,18 +413,10 @@ export function useDocumentActions({
       }
       // A correction has no execution payload: the retry carries only the
       // confirmation.
-      if (extractApiErrorCode(err) === "RECORD_UNIT_MISMATCH") {
-        setUnitMismatch({
-          product: extractApiErrorField(err, "product") ?? "",
-          templateUnit: extractApiErrorField(err, "template_unit") ?? "",
-          chosenUnit: extractApiErrorField(err, "chosen_unit") ?? "",
-          payload: {},
-        });
-        return;
-      }
-      toast.error(extractApiError(err, t("errors.completeFailed")));
+      if (askUnitChoice(err, {})) return;
+      handleCompletionRefused(err);
     },
-    [t],
+    [askUnitChoice, handleCompletionRefused, t],
   );
 
   const runApplyCorrection = useCallback(() => {
@@ -546,25 +543,43 @@ export function useDocumentActions({
 
   const dismissUnitMismatch = useCallback(() => setUnitMismatch(null), []);
 
+  const askFromError = expiryQuestion.askFromError;
+  // The payload can hold typed lots and dates, so the question closes only once
+  // it is saved; the dialog says a refusal itself.
   const confirmUnitChoice = useCallback(() => {
     if (!docId || !unitMismatch) return;
     const { payload } = unitMismatch;
     const confirmed = { ...payload, unit_confirmed_over_template: true };
-    setUnitMismatch(null);
-    completeMutate(
-      { id: docId, data: confirmed },
-      {
-        onSuccess: reportCompletion,
-        // The retry can stop on the next question (a FEFO line's expiry).
-        onError: (err) => handleCompletionError(err, confirmed),
-      },
-    );
+    return new Promise<void>((resolve, reject) => {
+      completeMutate(
+        { id: docId, data: confirmed },
+        {
+          onSuccess: (data) => {
+            setUnitMismatch(null);
+            reportCompletion(data);
+            resolve();
+          },
+          // The retry can stop on the next question (a FEFO line's expiry).
+          onError: (err) => {
+            if (askFromError("complete", confirmed, err)) {
+              setUnitMismatch(null);
+              resolve();
+            } else if (askUnitChoice(err, confirmed)) {
+              resolve();
+            } else {
+              reject(err);
+            }
+          },
+        },
+      );
+    });
   }, [
     docId,
     unitMismatch,
     completeMutate,
     reportCompletion,
-    handleCompletionError,
+    askFromError,
+    askUnitChoice,
   ]);
 
   // Asks before booking; handleAction runs the accepted answer.

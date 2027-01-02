@@ -75,3 +75,12 @@ class TestAnUnreadableJinaKey:
             'the 403 has to name the unreadable stored key, not blame the '
             'recipe or the URL'
         )
+
+        in_polish = client.post(
+            door,
+            json={'format': 'url', 'url': 'http://93.184.216.34/recipe'},
+            headers={**auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert in_polish.json()['detail']['message'].startswith(
+            'Nie można odszyfrować zapisanego klucza API'
+        ), in_polish.text

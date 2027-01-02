@@ -159,6 +159,14 @@
     {
       "match": "/warehouse/documents/:document @390: unmeasured: a \"Bio-Roggenvollkornmehl",
       "reason": "axe gives up on a link of several lines whose parent's box ends at the first one. The links with shorter names are measured."
+    },
+    {
+      "match": "@320: wrapped: button \"requestApproval\"",
+      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 40 px high whatever their words, so it is read in full."
+    },
+    {
+      "match": "@390: wrapped: button \"requestApproval\"",
+      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 40 px high whatever their words, so it is read in full."
     }
   ]
 }

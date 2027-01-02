@@ -124,6 +124,25 @@ def test_a_location_chain_step_without_id_or_name_is_refused_in_polish(
     )
 
 
+def test_a_sender_without_an_at_sign_is_refused_in_polish_on_its_field(
+    client: TestClient, auth_headers: dict
+) -> None:
+    response = client.put(
+        '/api/v1/organizations',
+        json={'settings': {'smtp': {'host': 'mail.example', 'from_email': 'sklep'}}},
+        headers={**auth_headers, 'Accept-Language': 'pl'},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    detail = response.json()['detail']
+    assert detail['code'] == 'SMTP_CONFIG_INVALID'
+    assert detail['field'] == 'from_email'
+    reason = get_error_message('validation_email_at_sign', 'pl')
+    assert detail['message'] == (
+        f'Ustawienia serwera poczty są nieprawidłowe: {reason}'
+    )
+
+
 @pytest.mark.parametrize('key', sorted(NEW_KEYS))
 def test_every_new_key_is_translated_in_every_maintained_language(key: str) -> None:
     english = get_error_message(key, 'en', **NEW_KEYS[key])

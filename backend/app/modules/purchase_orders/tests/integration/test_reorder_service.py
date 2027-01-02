@@ -308,9 +308,8 @@ class TestReorderService:
         than a raw ``sqlalchemy.exc.IntegrityError`` (which would
         bubble to the router and surface as HTTP 500 to the UI).
 
-        The router maps ``ReorderRuleAlreadyExistsError`` to HTTP 409
-        — same pattern as :class:`ConnectionStillBoundError` in the
-        AI Connections API.
+        ``ReorderRuleAlreadyExistsError`` is a refusal that answers with
+        HTTP 409.
         """
         from app.modules.purchase_orders.reorder_service import (
             ReorderRuleAlreadyExistsError,
@@ -348,14 +347,11 @@ class TestReorderService:
             await real_async_db_session.commit()
         await real_async_db_session.rollback()
 
-        # Error message names the offending tuple — fast debugging.
-        # Use the cached template_id rather than re-accessing the
-        # attribute, which would lazy-load after the rollback.
-        msg = str(exc_info.value)
-        assert str(template_id) in msg
-        assert 'organization' in msg.lower()
-        assert 'product' in msg.lower()
-        assert 'location' in msg.lower()
+        # The sentence is the reader's; the offending tuple stays on the
+        # chained database error. The cached template_id is used, as the
+        # attribute would lazy-load after the rollback.
+        assert str(template_id) not in str(exc_info.value)
+        assert str(template_id) in str(exc_info.value.__cause__)
 
     async def test_unique_constraint_at_db_level(
         self,

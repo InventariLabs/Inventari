@@ -1730,6 +1730,57 @@ describe("WmsReceivingView", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("keeps the question and what was typed when the scan sent again fails", async () => {
+      let failing = true;
+      server.use(
+        http.post(START_PATH, () => HttpResponse.json(buildSession())),
+        http.post(SCAN_PATH, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          if (!body.expiry_date) {
+            return HttpResponse.json({
+              status: "needs_lot_expiry",
+              line_id: "receive-line-1",
+              product_name: "Widget",
+              message: "",
+            });
+          }
+          if (failing) return new HttpResponse(null, { status: 500 });
+          return HttpResponse.json({
+            status: "received",
+            line_id: "receive-line-1",
+            product_name: "Widget",
+            received_quantity: 1,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            session_complete: false,
+            message: "",
+          });
+        }),
+      );
+
+      await scanTheCode();
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Lot and expiry",
+      });
+      await userEvent.type(within(dialog).getByLabelText("Lot"), "LOT-A1");
+      await userEvent.click(within(dialog).getByRole("combobox"));
+      await userEvent.click(screen.getAllByTestId("date-preset")[1]);
+      const receive = within(dialog).getByRole("button", { name: "Receive" });
+      await userEvent.click(receive);
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Failed to record the scan.",
+      );
+      expect(within(dialog).getByLabelText("Lot")).toHaveValue("LOT-A1");
+
+      failing = false;
+      await userEvent.click(receive);
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(dialog).not.toBeInTheDocument();
+    });
+
     it("will not send the scan again without a date", async () => {
       const bodies: Record<string, unknown>[] = [];
       serverAskingOnTheFirstScan(bodies);
