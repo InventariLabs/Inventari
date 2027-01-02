@@ -769,7 +769,7 @@
     "allCategories": "All ({{total}})",
     "nothingFound": "Nothing matches.",
     "showMore": "Show more",
-    "from": "from {{amount}} per day",
+    "from": "from {{amount}} for 1 day",
     "free_one": "free today",
     "free_other": "{{free}} of {{count}} free today",
     "lentBack": "lent out, back {{day}}",

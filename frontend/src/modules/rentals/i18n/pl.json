@@ -829,7 +829,7 @@
     "allCategories": "Wszystkie ({{total}})",
     "nothingFound": "Nic nie pasuje.",
     "showMore": "Pokaż więcej",
-    "from": "od {{amount}} za dobę",
+    "from": "od {{amount}} za 1 dobę",
     "free_one": "wolne dziś",
     "free_few": "{{free}} z {{count}} wolne dziś",
     "free_many": "{{free}} z {{count}} wolnych dziś",

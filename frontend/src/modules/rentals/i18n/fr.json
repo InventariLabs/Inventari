@@ -770,7 +770,7 @@
     "allCategories": "Tout ({{total}})",
     "nothingFound": "Aucun résultat.",
     "showMore": "Afficher plus",
-    "from": "dès {{amount}} par jour",
+    "from": "dès {{amount}} pour 1 jour",
     "free_one": "libre aujourd’hui",
     "free_other": "{{free}} sur {{count}} libres aujourd’hui",
     "lentBack": "loué, retour le {{day}}",

@@ -770,7 +770,7 @@
     "allCategories": "Tudo ({{total}})",
     "nothingFound": "Sem resultados.",
     "showMore": "Mostrar mais",
-    "from": "desde {{amount}} por dia",
+    "from": "desde {{amount}} por 1 dia",
     "free_one": "livre hoje",
     "free_other": "{{free}} de {{count}} livres hoje",
     "lentBack": "alugado, regressa a {{day}}",
