@@ -122,6 +122,25 @@ test.describe("the screen layout check", () => {
     expect(await faultsOf(page, box("overflow-x-auto"))).toEqual([]);
   });
 
+  test("holds a fixed dialog only to the container that cuts it", async ({
+    page,
+  }) => {
+    const card = (style: string, dialog = "") =>
+      `<div style="overflow: hidden; width: 200px; height: 30px; ${style}"><div style="position: fixed; top: 0; left: 100px; ${dialog}">${field("place")}<p style="margin: 0">Fill in the place</p></div></div>`;
+    expect(await faultsOf(page, card(""))).toEqual([]);
+
+    const clipped = expect.objectContaining({
+      kind: "clipped",
+      elements: ['input "place"'],
+    });
+    expect(await faultsOf(page, card("transform: scale(1)"))).toContainEqual(
+      clipped,
+    );
+    expect(
+      await faultsOf(page, card("", "overflow: hidden; width: 90px")),
+    ).toContainEqual(clipped);
+  });
+
   test("fails a control pushed past the edge of the screen", async ({
     page,
   }) => {
