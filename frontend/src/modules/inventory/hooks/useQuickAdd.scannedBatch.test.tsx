@@ -76,6 +76,20 @@ function serveSlowCard() {
   return () => answer();
 }
 
+/** The refusal of a save whose lot is on record with another date. */
+const TWO_DATES = {
+  code: "LOT_EXPIRY_CONFLICT",
+  message: "Two dates",
+  lines: [
+    {
+      product: "Oat milk",
+      lot_name: "AB12",
+      known_expiry_date: LOT_DATE,
+      expiry_date: PACK_DATE,
+    },
+  ],
+};
+
 /** Accept the save, or refuse it with what `refusals` holds first. */
 function serveAssign(refusals: object[] = []) {
   const sent: LabelAssignRequest[] = [];
@@ -236,20 +250,7 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
   ])(
     "asks which date is right for a known lot, and %s",
     async (_, chosen, rejected) => {
-      const sent = serveAssign([
-        {
-          code: "LOT_EXPIRY_CONFLICT",
-          message: "Two dates",
-          lines: [
-            {
-              product: "Oat milk",
-              lot_name: "AB12",
-              known_expiry_date: LOT_DATE,
-              expiry_date: PACK_DATE,
-            },
-          ],
-        },
-      ]);
+      const sent = serveAssign([TWO_DATES]);
       const { result, onSuccess } = openForm(pack);
       fillIn(result);
 
@@ -277,21 +278,54 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     },
   );
 
-  it("leaves the form open and unsaved when the question is dismissed", async () => {
+  it("keeps the question open with the reason when the chosen date is not saved", async () => {
     const sent = serveAssign([
-      {
-        code: "LOT_EXPIRY_CONFLICT",
-        message: "Two dates",
-        lines: [
-          {
-            product: "Oat milk",
-            lot_name: "AB12",
-            known_expiry_date: LOT_DATE,
-            expiry_date: PACK_DATE,
-          },
-        ],
-      },
+      TWO_DATES,
+      { code: "TRY_LATER", message: "The server is busy" },
     ]);
+    const { result, onSuccess } = openForm(pack);
+    fillIn(result);
+    await act(() => result.current.submit());
+    await waitFor(() => expect(result.current.lotDateConflict).not.toBeNull());
+
+    act(() => result.current.answerLotDate(LOT_DATE, PACK_DATE));
+
+    await waitFor(() => expect(result.current.lotDateRefusal).toBeTruthy());
+    expect(result.current.lotDateConflict).toMatchObject({ lotName: "AB12" });
+    expect(toast.error).not.toHaveBeenCalled();
+
+    act(() => result.current.answerLotDate(LOT_DATE, PACK_DATE));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(result.current.lotDateConflict).toBeNull();
+    expect(sent).toHaveLength(3);
+    expect(sent[2]).toEqual(sent[1]);
+  });
+
+  it("closes the question when a field of the form is refused, and marks the field", async () => {
+    serveAssign([TWO_DATES]);
+    const { result } = openForm(pack);
+    fillIn(result);
+    await act(() => result.current.submit());
+    await waitFor(() => expect(result.current.lotDateConflict).not.toBeNull());
+    server.use(
+      http.post("/api/v1/labels/scan/:code/assign", () =>
+        HttpResponse.json(
+          { detail: [{ loc: ["body", "name"], msg: "Too long", type: "x" }] },
+          { status: 422 },
+        ),
+      ),
+    );
+
+    act(() => result.current.answerLotDate(LOT_DATE, PACK_DATE));
+
+    await waitFor(() => expect(result.current.errors.name).toBe("Too long"));
+    expect(result.current.lotDateConflict).toBeNull();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the form open and unsaved when the question is dismissed", async () => {
+    const sent = serveAssign([TWO_DATES]);
     const { result, onSuccess } = openForm(pack);
     fillIn(result);
     await act(() => result.current.submit());
