@@ -179,6 +179,7 @@ function Box({
       <p
         className={cn(
           "text-[10px] font-medium uppercase tracking-widest",
+          // Muted text on the inset tint is below AA.
           ending ? "text-on-secondary" : "text-on-muted",
         )}
       >

@@ -570,7 +570,6 @@ export default function StockAsOfPage() {
             total={report.total}
             onPrev={() => setOffset(Math.max(0, offset - limit))}
             onNext={() => setOffset(offset + limit)}
-            onPageChange={(page) => setOffset((page - 1) * limit)}
             onLimitChange={setLimit}
           />
         </>

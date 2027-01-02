@@ -385,7 +385,8 @@
     "margin": "Profit (% of price)",
     "noCost": "not known",
     "priceOf": "Price of {{name}}",
-    "saved": "Price of {{name}} saved",
+    "saved": "Price of {{name}} saved: {{price}}",
+    "changed": "Price of {{name}} saved: {{price}} (was {{old}})",
     "removed": "Price of {{name}} removed",
     "unreadable": "Price of {{name}} not saved: could not read “{{typed}}”. Type it like this: {{example}}.",
     "lists": {

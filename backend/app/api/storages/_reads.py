@@ -35,7 +35,9 @@ from app.services.storage._queries import (
     ids_below,
     item_counts_by_location_async,
     list_for_org_with_filters_async,
+    products_by_location_async,
     tree_level,
+    with_subtree_products,
 )
 from app.services.storage_query_service import (
     list_archived_with_details_async,
@@ -245,6 +247,12 @@ async def get_storage_tree(
         'no number passes false: the counts are an aggregate over every '
         'record below the nodes answered.',
     ),
+    products: bool = Query(
+        False,
+        description='Count the distinct products below each node too, in '
+        'subtree_products_count: one product held as several records, or in '
+        'several places below the node, counts once.',
+    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.STORAGES_READ),
@@ -288,6 +296,13 @@ async def get_storage_tree(
     )
 
     tree = build_tree(locations, counts_map)
+    if products:
+        tree, _ = with_subtree_products(
+            tree,
+            await products_by_location_async(
+                db, org_id, counted, claimed_tags=claimed_tags
+            ),
+        )
     if depth is not None:
         return tree_level(tree, parent_id=parent_id, depth=depth)
     return tree

@@ -26,7 +26,7 @@ export function usePagination(total: number, limit: number, filters: string) {
   const onPrev = () => setSkip((s) => Math.max(s - limit, 0));
   const onNext = () => setSkip((s) => (s + limit < total ? s + limit : s));
   const reset = () => setSkip(0);
-  /** Jump to a zero-based page — what the shared Pagination's page picker asks for. */
+  /** Jump to a zero-based page. */
   const setPage = (page: number) => setSkip(Math.max(page, 0) * limit);
 
   return { skip, limit, onPrev, onNext, reset, setPage };

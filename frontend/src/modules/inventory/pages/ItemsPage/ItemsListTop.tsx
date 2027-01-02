@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { PHONE_QUERY, LocationCombobox } from "@/module-sdk";
 import { ListControlBar } from "@/components/ui/ListControlBar";
+import type { PagingProps } from "@/components/ui/Pagination";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
@@ -18,6 +19,7 @@ type ItemsListTopProps = Omit<
   /** How many records there are; absent while that is not known. */
   count: number | undefined;
   countLabel: string;
+  paging: PagingProps;
 };
 
 /**
@@ -28,6 +30,7 @@ export function ItemsListTop({
   refused,
   count,
   countLabel,
+  paging,
   ...props
 }: ItemsListTopProps) {
   const { t } = useTranslation(["items", "common"]);
@@ -65,6 +68,7 @@ export function ItemsListTop({
           secondaryFilters={chips}
           resultCount={count}
           resultCountLabel={countLabel}
+          paging={paging}
           primaryAction={
             <ItemsSortSelect
               held={!showControls}

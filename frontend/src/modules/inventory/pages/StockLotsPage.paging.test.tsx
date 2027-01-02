@@ -75,7 +75,7 @@ function renderPage() {
 const last = () => mocks.asked[mocks.asked.length - 1]!;
 
 /**
- * The batch list a page at a time: the arrows and the typed page move the
+ * The batch list a page at a time: the arrows move the
  * offset the list asks for, a status dialog can be backed out of without a
  * change being sent, and a server failure offers the retry that asks again.
  */
@@ -89,7 +89,7 @@ describe("StockLotsPage — paging, backing out, retrying", () => {
 
   afterEach(() => signOut());
 
-  it("asks for the next, previous and typed page", async () => {
+  it("asks for the next and previous page", async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -98,9 +98,8 @@ describe("StockLotsPage — paging, backing out, retrying", () => {
     await user.click(screen.getByRole("button", { name: /previous/i }));
     expect(last().offset).toBe(0);
 
-    const page = screen.getByRole("spinbutton", { name: /page/i });
-    await user.clear(page);
-    await user.type(page, "3{Enter}");
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    await user.click(screen.getByRole("button", { name: /next/i }));
     expect(last().offset).toBe(2 * last().limit);
   });
 

@@ -178,6 +178,7 @@ function FillQuestion({
       open={line !== null}
       title={t("picking.fill_confirm.title")}
       message={t("picking.fill_confirm.message", {
+        document: line?.document_number ?? "",
         product: line?.product_name ?? "",
         qty: formatQuantityValue(
           line ? line.expected_quantity - line.picked_quantity : 0,
@@ -324,10 +325,11 @@ function WmsPickingView({
   const handleHeldSession = async (
     act: () => Promise<unknown>,
     resumeFrom?: string,
+    fallback = t("picking.error.start_failed"),
   ) => {
     const failure = await act();
     if (failure !== null) {
-      toast.error(extractApiError(failure, t("picking.error.start_failed")));
+      toast.error(extractApiError(failure, fallback));
       return;
     }
     invalidateDocument();
@@ -422,6 +424,9 @@ function WmsPickingView({
             heldSession === null
               ? undefined
               : {
+                  id: heldSession.id,
+                  documentId: heldSession.documentId,
+                  selected: documentIds,
                   owner: heldSession.holderName,
                   own: heldSession.own,
                   onTakeOver: () =>
@@ -431,7 +436,12 @@ function WmsPickingView({
                           takeOverHeldSession,
                           heldSession.documentId,
                         ),
-                  onRelease: () => handleHeldSession(releaseHeldSession),
+                  onRelease: () =>
+                    handleHeldSession(
+                      releaseHeldSession,
+                      undefined,
+                      t("scanSession.closeFailed"),
+                    ),
                 }
           }
           // Only the server's own failure can pass on a second try; a refusal
@@ -534,7 +544,14 @@ function WmsPickingView({
       <WmsSkipConfirm
         line={steps.skip.line}
         title={t("picking.skip_confirm_title")}
-        message={(product) => t("picking.skip_confirm_message", { product })}
+        scanned={(line) => line.picked_quantity}
+        message={({ product, quantity }, line) =>
+          t("picking.skip_confirm_message", {
+            product,
+            quantity,
+            document: line.document_number,
+          })
+        }
         confirmLabel={t("picking.skip_line")}
         onConfirm={steps.skip.confirm}
         onCancel={steps.skip.dismiss}

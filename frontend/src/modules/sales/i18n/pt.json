@@ -385,7 +385,8 @@
     "margin": "Lucro (% do preço)",
     "noCost": "desconhecido",
     "priceOf": "Preço de {{name}}",
-    "saved": "Preço de {{name}} guardado",
+    "saved": "Preço de {{name}} guardado: {{price}}",
+    "changed": "Preço de {{name}} guardado: {{price}} (antes: {{old}})",
     "removed": "Preço de {{name}} removido",
     "unreadable": "Preço de {{name}} não guardado: não foi possível ler “{{typed}}”. Escreva-o assim: {{example}}.",
     "lists": {

@@ -448,13 +448,13 @@ A control's height has a name. The values are in `src/index.css`, one set for a 
 everything wider, where `control-lg` also differs by the pointer, so a height is changed there and
 nowhere else:
 
-| Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                                                  |
-| ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and the filter button joined to it, `Button` `md`, paging                    |
-| `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, a filter button in their row, small choices |
-| `control-lg` | 40px       | 48px                  | 40px, with no step                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                  |
-| `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                                              |
-| `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn                                    |
+| Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                                                                                |
+| ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and the filter button joined to it, `Button` `md`                                                          |
+| `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, a filter button in their row, small choices, the paging line under a list |
+| `control-lg` | 40px       | 48px                  | 40px, with no step                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                                                |
+| `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                                                                            |
+| `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn                                                                  |
 
 - Write the name and the mouse's step after it: `h-control md:h-10`, `min-h-touch md:min-h-0`.
   `lint:ui` (`control-height`) refuses a control height written as a number outside
@@ -624,6 +624,7 @@ const [tab, setTab] = useState<"info" | "history">("info");
 - Do NOT mix `TabsContent` with manual `{activeTab === "x" && ...}` — pick one pattern per component.
 - `TabsList` is `inline-flex` by default (sizes to content). Pass `className="w-full"` to force full width on mobile/desktop.
 - Always use `icon` prop on `TabsTrigger` instead of embedding the icon in `children`.
+- The start screen of a phone may draw its tabs as small tiles: `TabTiles` in place of `TabsList` (§11.10).
 
 ---
 
@@ -719,6 +720,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 | `resultCount`           | `number`                                 | Shows "N results" when set                                                        |
 | `resultCountLabel`      | `string`                                 | Custom noun after the count (default: the translated "N results")                 |
 | `resultCountCapped`     | `boolean`                                | The list stopped counting at `resultCount`: reads "more than N"                   |
+| `paging`                | `PagingProps`                            | Two arrows beside the count, from `xl` up, where they cut no filter               |
 | `className`             | `string`                                 | Extra classes on the outer wrapper (spacing in the page layout)                   |
 
 **Rules:**
@@ -1983,6 +1985,24 @@ Below `md` the start screens of the modules read the same way:
   arrow where the whole row opens the record. A row's other actions are behind its three dots
   (`ActionMenu`). The filled button stays the screen's one main action.
 - **A section with nothing in it is not drawn.** One sentence says that nothing is due.
+
+**Small tiles that switch a list** are for a start screen with two to four lists of its own, each as
+wanted as the next, where stacked they would push the one people came for off the first screen.
+`/inventory` of a home is one: products, locations, moves, and what modules add.
+
+- **They are the page's tabs** (§2.5), drawn by `TabTiles` inside `Tabs` in place of `TabsList`: icon
+  (20) over one word, all in one row. They switch the list under them and never leave the page; a
+  tile that is a link belongs on the launcher.
+- **The open tile is in the address** (`?tab=`), the first one as no parameter, and switching replaces
+  the address, so Back leaves the page and Back from a record returns to the same list.
+- **Only the open list is mounted**, so only it asks the server, and each has its own loading, failed
+  and empty state.
+- **Over the list stands a `ListHead`**: what the list holds in `text-xs`, and the link to all of it.
+  The rows are the ones of the list's own page (`PhoneList`), so a tap and a swipe do the same.
+- **What needs attention stands above the tiles** as an `AttentionCard variant="compact"`: a heading
+  with the link to all of it, and the counters above zero in short words.
+- A module adds a tile through a slot whose contribution carries a `tab`; a tile whose module is off,
+  or that the role may not read, is not there and the others fill the row.
 
 From `md` up the start screen of the warehouse takes these sizes:
 

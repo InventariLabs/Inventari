@@ -385,7 +385,8 @@
     "margin": "Bénéfice (% du prix)",
     "noCost": "inconnu",
     "priceOf": "Prix de {{name}}",
-    "saved": "Prix de {{name}} enregistré",
+    "saved": "Prix de {{name}} enregistré : {{price}}",
+    "changed": "Prix de {{name}} enregistré : {{price}} (avant : {{old}})",
     "removed": "Prix de {{name}} supprimé",
     "unreadable": "Prix de {{name}} non enregistré : « {{typed}} » est illisible. Saisissez-le ainsi : {{example}}.",
     "lists": {

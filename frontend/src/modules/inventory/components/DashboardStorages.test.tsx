@@ -41,8 +41,7 @@ function comp(
   count: number,
   s: Partial<StorageComposition["segments"]> = {},
 ): StorageComposition {
-  const segments = { bad: 0, warn: 0, low: 0, ok: 0, ...s };
-  segments.ok = count - segments.bad - segments.warn - segments.low;
+  const segments = { bad: 0, warn: 0, low: 0, ...s };
   return { zoneId, count, segments };
 }
 

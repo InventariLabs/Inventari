@@ -186,6 +186,10 @@
       "when": "Kilka liczb w jednej ramce."
     },
     "tabs": { "name": "Podział jednego ekranu" },
+    "tabTiles": {
+      "name": "Kafelki na telefonie",
+      "when": "Ekran startowy, który przełącza kilka list."
+    },
     "card": { "name": "Zwykła" },
     "rowMenu": {
       "name": "Menu czynności",

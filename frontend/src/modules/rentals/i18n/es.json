@@ -776,7 +776,7 @@
     "allCategories": "Todo ({{total}})",
     "nothingFound": "No hay coincidencias.",
     "showMore": "Mostrar más",
-    "from": "desde {{amount}} por día",
+    "from": "desde {{amount}} por 1 día",
     "free_one": "libre hoy",
     "free_other": "{{free}} de {{count}} libres hoy",
     "lentBack": "alquilado, vuelve el {{day}}",

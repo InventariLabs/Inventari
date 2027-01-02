@@ -130,9 +130,11 @@ def test_the_one_row_organization_has_one_of_each(provisioned):
     org = provisioned('one')
 
     assert _listed(org) == {
-        'flows_on': 1,
+        # The purchase-order flow and the warehouse document flow.
+        'flows_on': 2,
         'flows_off': 1,
-        'waiting_for_the_admin': 1,
+        # The member's receipt and the manager's draft order.
+        'waiting_for_the_admin': 2,
         # One draft order to send, and it waits for the administrator.
         'sent_by_the_admin': 0,
         'price_lists': 1,
@@ -153,9 +155,10 @@ def test_the_large_organization_has_several_and_a_short_promised_order(provision
     org = provisioned('many')
 
     listed = _listed(org)
-    assert listed['flows_on'] == 1
+    assert listed['flows_on'] == 2
     assert listed['flows_off'] == 1
-    assert listed['waiting_for_the_admin'] == 3
+    # Three member receipts and three manager orders.
+    assert listed['waiting_for_the_admin'] == 6
     assert listed['sent_by_the_admin'] == 1
     assert listed['price_lists'] >= 2
     assert listed['standing_orders'] == 3

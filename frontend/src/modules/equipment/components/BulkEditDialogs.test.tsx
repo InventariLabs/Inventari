@@ -344,6 +344,33 @@ describe("BulkEditDialogs — assign to person", () => {
     ).toBeInTheDocument();
   });
 
+  it("applies no status until one is picked", async () => {
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <BulkEditDialogs
+        action="change_status"
+        selectedCount={2}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    const apply = screen.getByRole("button", { name: "Apply" });
+    expect(apply).toBeDisabled();
+    const status = screen.getByRole("combobox", { name: "New Status" });
+    expect(status).not.toHaveTextContent("Available");
+
+    await user.click(status);
+    await user.click(screen.getByRole("option", { name: "Available" }));
+    await user.click(apply);
+
+    expect(onConfirm).toHaveBeenCalledWith("change_status", {
+      status: "AVAILABLE",
+    });
+  });
+
   it("keeps the generic apply label for the other batch edits", () => {
     render(
       <BulkEditDialogs

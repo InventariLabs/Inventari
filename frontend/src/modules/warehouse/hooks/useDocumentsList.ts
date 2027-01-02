@@ -177,9 +177,6 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
 
   const onPrev = () => setOffset((o) => Math.max(o - limit, 0));
   const onNext = () => setOffset((o) => (o + limit < total ? o + limit : o));
-  // Page numbers are 1-based in the shared pager.
-  const onPageChange = (page: number) =>
-    setOffset(Math.max(0, (page - 1) * limit));
   const onLimitChange = (next: number) => {
     setLimit(next);
     setOffset(0);
@@ -221,7 +218,6 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     setSortOrder,
     onPrev,
     onNext,
-    onPageChange,
     onLimitChange,
   };
 }

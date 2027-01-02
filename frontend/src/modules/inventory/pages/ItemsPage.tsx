@@ -95,10 +95,10 @@ function itemTotals(
   page: ItemListResponse | undefined,
   aggregates: ItemAggregates | undefined,
   perProduct: boolean,
-): { total: number; exactTotal: number | undefined } {
+): { total: number; totalCapped: boolean; exactTotal: number | undefined } {
   const { total, totalCapped } = pageTotal(page);
   const counted = perProduct ? aggregates?.product_count : aggregates?.count;
-  return { total, exactTotal: totalCapped ? counted : total };
+  return { total, totalCapped, exactTotal: totalCapped ? counted : total };
 }
 
 /** "positions", plus the product count when it differs. */
@@ -334,7 +334,7 @@ export default function ItemsPage() {
   }, [visibleItemIds, selectedItemIds.length]);
   const rowPlaces = useRowPlaces(items, filters.storageFilter);
   const aggregates = matchesNothing ? undefined : aggregatesQuery.data;
-  const { total, exactTotal } = itemTotals(
+  const { total, totalCapped, exactTotal } = itemTotals(
     itemsResponse,
     aggregates,
     perProduct,
@@ -408,13 +408,6 @@ export default function ItemsPage() {
     filters.setSkip(filters.skip + filters.limit);
   }, [filters]);
 
-  const handlePageChange = useCallback(
-    (page: number) => {
-      filters.setSkip((page - 1) * filters.limit);
-    },
-    [filters],
-  );
-
   const handleLimitChange = useCallback(
     (limit: number) => filters.setLimit(limit),
     [filters],
@@ -477,6 +470,17 @@ export default function ItemsPage() {
     [filters.skip, filters.limit, filters.sortBy, filters.sortOrder],
   );
 
+  // The arrows above the list and the line under it turn the same pages.
+  const paging = {
+    skip: filters.skip,
+    limit: filters.limit,
+    total,
+    // The list stopped counting at `total` — see `Pagination`.
+    totalCapped,
+    onPrev: handlePrevPage,
+    onNext: handleNextPage,
+  };
+
   return (
     <div className="space-y-4 md:space-y-6 max-md:space-y-3">
       <ReadOnlyNotice module="items" />
@@ -495,6 +499,7 @@ export default function ItemsPage() {
       />
 
       <ItemsListTop
+        paging={paging}
         refused={refused}
         filters={filters}
         chips={chips}
@@ -517,7 +522,7 @@ export default function ItemsPage() {
         isLoading={isLoading}
         itemsResponse={itemsResponse}
         items={items}
-        total={total}
+        paging={paging}
         aggregates={aggregates}
         groupByCategory={groupByCategory}
         hiddenCount={hiddenCount}
@@ -545,9 +550,6 @@ export default function ItemsPage() {
         onSelectAll={setSelectedItemIds}
         onSortChange={filters.setSort}
         onRefetch={refetch}
-        onPrevPage={handlePrevPage}
-        onNextPage={handleNextPage}
-        onPageChange={handlePageChange}
         onLimitChange={handleLimitChange}
       />
 

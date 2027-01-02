@@ -1541,9 +1541,22 @@
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",
       "cardShown_one": "{{shown}} von {{count}} Position auf dieser Karte",
-      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte"
+      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte",
+      "short": {
+        "expired_one": "{{count}} abgelaufen",
+        "expired_other": "{{count}} abgelaufen",
+        "expiring_one": "{{count}} läuft ab",
+        "expiring_other": "{{count}} laufen ab",
+        "low_one": "{{count}} knapp",
+        "low_other": "{{count}} knapp"
+      }
     },
-    "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:"
+    "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:",
+    "allCount": "Alle ({{number}})",
+    "tiles": {
+      "label": "Listen auf der Startseite",
+      "shopping": "Einkauf"
+    }
   },
   "search": "Suchen",
   "noResults": "Keine Ergebnisse",
@@ -1766,15 +1779,14 @@
     "dropped": "Element {{id}} wurde abgelegt."
   },
   "pagination": {
-    "showing": "Zeige",
     "of": "von",
-    "moreThan_one": "mehr als {{count}}",
-    "moreThan_other": "mehr als {{count}}",
-    "page": "Seite",
+    "moreThan_one": "mehr als {{count, number}}",
+    "moreThan_other": "mehr als {{count, number}}",
     "rowsPerPage": "Zeilen pro Seite",
-    "rows_one": "{{count}} Zeile",
-    "rows_other": "{{count}} Zeilen",
-    "hidden": "({{hidden}} ausgeblendet)"
+    "hidden": "{{hidden}} ausgeblendet",
+    "perPage_one": "{{count}} pro Seite",
+    "perPage_other": "{{count}} pro Seite",
+    "top": "Seiten über der Liste"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

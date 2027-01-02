@@ -6,6 +6,7 @@ import { serveLocations } from "@/test/serveLocations";
 import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
+import { settleTaken } from "@/modules/warehouse/lib/takenTask";
 import DocumentsTodoPage from "./DocumentsTodoPage";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import * as todoHooks from "@/modules/warehouse/hooks/useDocumentsTodo";
@@ -39,7 +40,11 @@ vi.mock("@/hooks/useCanWrite", () => ({
 
 vi.mock("sonner", async (importOriginal) => ({
   ...(await importOriginal<typeof import("sonner")>()),
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn(() => "taken-toast"),
+    error: vi.fn(),
+    dismiss: vi.fn(),
+  },
 }));
 
 const headerStub = vi.hoisted(() => ({ setHeader: vi.fn() }));
@@ -444,6 +449,37 @@ describe("DocumentsTodoPage", () => {
       assigneeId: null,
     });
   });
+
+  it.each([
+    ["fails", false, 1],
+    ["succeeds", true, 0],
+  ] as const)(
+    "gives a task taken by the tap back when its session start %s",
+    async (_, started, givenBack) => {
+      viewport({ phone: true });
+      answer(queue([task({ assignee_id: null })]));
+      mutations.assign.mockImplementation(
+        (_vars: unknown, options?: { onSuccess?: () => void }) =>
+          options?.onSuccess?.(),
+      );
+      render(<DocumentsTodoPage />);
+      await userEvent.click(screen.getByRole("button", { name: "Pick" }));
+      mutations.assign.mockClear();
+
+      settleTaken("doc-1", started);
+
+      expect(mutations.assign).toHaveBeenCalledTimes(givenBack);
+      if (givenBack) {
+        expect(mutations.assign).toHaveBeenCalledWith({
+          sourceKind: "document",
+          sourceId: "doc-1",
+          assigneeId: null,
+        });
+        // The toast that said the task is theirs goes with it.
+        expect(toast.dismiss).toHaveBeenCalledWith("taken-toast");
+      }
+    },
+  );
 
   it("offers to give back a task the reader holds, once the toast is gone", async () => {
     viewport({ phone: true });

@@ -8,6 +8,7 @@ person at the screen knows to edit the existing conversion.
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -208,7 +209,7 @@ class TestUnitConversionConflicts:
         ('second', 'change'),
         [
             (
-                {'ingredient_key': 'sugar'},
+                {'ingredient_key': 'sugar', 'ingredient_name': 'Sugar'},
                 {'ingredient_key': ' Flour '},
             ),
             ({'source_unit': 'tbsp'}, {'source_unit': ' CUP '}),
@@ -234,3 +235,99 @@ class TestUnitConversionConflicts:
 
         assert r.status_code == 409, r.text
         assert r.json()['detail']['code'] == 'UNIT_CONVERSION_ALREADY_EXISTS'
+
+
+@pytest.mark.integration
+class TestAConversionListedOnceIsHeldOnce:
+    """The list shows one row per ingredient and unit whatever language each was
+    written in, so a second one in another language would stand in its place.
+    """
+
+    @pytest.mark.parametrize(
+        'second',
+        [
+            {},
+            {'source_unit': 'szklanka'},
+            {'ingredient_key': 'another-key', 'ingredient_name': ' FLOUR '},
+        ],
+        ids=['same_unit', 'polish_unit_name', 'same_name_other_key'],
+    )
+    def test_a_create_in_another_language_is_refused(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        second: dict[str, str],
+    ) -> None:
+        client.post(CONVERSIONS_URL, json=_payload(lang='en'), headers=auth_headers)
+
+        r = client.post(
+            CONVERSIONS_URL,
+            json=_payload(lang='pl', metric_quantity='1', **second),
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 409, r.text
+        listed = client.get(CONVERSIONS_URL, headers=auth_headers).json()['items']
+        assert [Decimal(row['metric_quantity']) for row in listed] == [Decimal('120')]
+
+    def test_an_edit_onto_a_row_of_another_language_is_refused(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        client.post(CONVERSIONS_URL, json=_payload(lang='en'), headers=auth_headers)
+        second_id = client.post(
+            CONVERSIONS_URL,
+            json=_payload(ingredient_key='sugar', ingredient_name='Sugar', lang='pl'),
+            headers=auth_headers,
+        ).json()['id']
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{second_id}',
+            json={'ingredient_name': 'Flour'},
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 409, r.text
+
+    def test_rows_already_held_twice_can_still_have_their_amount_edited(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+    ) -> None:
+        first = client.post(
+            CONVERSIONS_URL, json=_payload(lang='en'), headers=auth_headers
+        ).json()
+        db_session.add(
+            UnitConversion(
+                organization_id=uuid.UUID(first['organization_id']),
+                lang='pl',
+                ingredient_key='flour',
+                ingredient_name='Flour',
+                source_unit='cup',
+                metric_quantity=Decimal('130'),
+                metric_unit='g',
+                is_system=False,
+            )
+        )
+        db_session.commit()
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{first["id"]}',
+            json={'ingredient_name': 'Flour', 'metric_quantity': '125'},
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 200, r.text
+
+    def test_the_refusal_names_the_unit_in_the_readers_language(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        headers = {**auth_headers, 'Accept-Language': 'pl'}
+        client.post(CONVERSIONS_URL, json=_payload(lang='pl'), headers=headers)
+
+        r = client.post(CONVERSIONS_URL, json=_payload(lang='pl'), headers=headers)
+
+        assert r.status_code == 409, r.text
+        message = r.json()['detail']['message']
+        assert 'szklanka' in message
+        assert 'cup' not in message

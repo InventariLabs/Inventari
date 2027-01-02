@@ -329,5 +329,10 @@
     "openStatsSettings": "Open Statistics settings",
     "askAdministrator": "An administrator of your organization can turn it on."
   },
-  "clearFilters": "Clear filters"
+  "clearFilters": "Clear filters",
+  "home": {
+    "recentlyAdded": "Recently added",
+    "allPlaces": "All locations",
+    "emptyPlace": "empty"
+  }
 }

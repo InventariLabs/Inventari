@@ -53,14 +53,11 @@ describe("useDocumentHistory — paging, the planned toggle and clearing filters
     act(() => result.current.onPrev());
     act(() => result.current.onPrev());
     expect(lastParams().offset).toBe(0);
-
-    act(() => result.current.onPageChange(3));
-    expect(result.current.skip).toBe(100);
   });
 
   it("lists the planned work by when it was typed in, from the first page", () => {
     const { result } = renderHook(() => useDocumentHistory());
-    act(() => result.current.onPageChange(2));
+    act(() => result.current.onNext());
 
     act(() => result.current.togglePlanned());
 

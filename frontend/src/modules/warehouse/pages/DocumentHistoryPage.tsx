@@ -153,7 +153,6 @@ export default function DocumentHistoryPage() {
             total={history.total}
             onPrev={history.onPrev}
             onNext={history.onNext}
-            onPageChange={history.onPageChange}
           />
         </div>
 

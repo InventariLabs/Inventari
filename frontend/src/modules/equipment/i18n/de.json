@@ -576,6 +576,8 @@
       "checkin_condition": "Zustand bei Rückgabe (GOOD/DAMAGED/NEEDS_REPAIR)",
       "issued_by_name": "Name der Person, die das Gerät ausgegeben hat",
       "issued_by_email": "E-Mail der Person, die das Gerät ausgegeben hat",
+      "received_by_name": "Name der Person, die das Gerät zurückgenommen hat",
+      "received_by_email": "E-Mail der Person, die das Gerät zurückgenommen hat",
       "organization_name": "Name der Organisation",
       "document_date": "Datum, an dem das Dokument erstellt wurde",
       "document_number": "Automatisch vergebene Dokumentnummer"

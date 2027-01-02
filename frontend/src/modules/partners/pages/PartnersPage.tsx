@@ -149,6 +149,14 @@ export default function PartnersPage() {
   }, [t, setHeader, canWrite, isPhone]);
 
   const count = data?.total ?? 0;
+  // The arrows above the list and the line under it turn the same pages.
+  const paging = {
+    skip: list.skip,
+    limit: list.limit,
+    total: count,
+    onPrev: list.onPrev,
+    onNext: list.onNext,
+  };
   const countLabels: Record<Filter, string> = {
     active: t("count.active", { count }),
     inactive: t("count.inactive", { count }),
@@ -189,6 +197,7 @@ export default function PartnersPage() {
             placeholder: t("searchPlaceholder"),
           }}
           resultCount={data?.total}
+          paging={paging}
           primaryTabs={statusTabs}
         />
       )}
@@ -218,13 +227,7 @@ export default function PartnersPage() {
       </QueryResult>
 
       {data && data.items.length > 0 && data.total > list.limit && (
-        <Pagination
-          skip={list.skip}
-          limit={list.limit}
-          total={data.total}
-          onPrev={list.onPrev}
-          onNext={list.onNext}
-        />
+        <Pagination {...paging} />
       )}
 
       {/* Modals */}

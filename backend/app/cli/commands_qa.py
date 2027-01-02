@@ -51,6 +51,7 @@ from app.services.storage._defaults import list_ordinary_locations_async
 if TYPE_CHECKING:
     from uuid import UUID
 
+    from sqlalchemy import Table
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.models.organization import Organization
@@ -436,8 +437,9 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     records and ledger drift apart. What gets seeded follows the organization's own
     modules, not the profile it was provisioned with.
 
-    Only an organization without records is filled: run over one the application
-    has booked, the seeder repeats serial numbers and opening movements.
+    An organization holding records is left as it is: the seeder numbers its assets
+    from the same start every time, and run over one the application has booked, it
+    repeats serial numbers and opening movements.
     """
     from sqlalchemy import select
 
@@ -512,7 +514,8 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
     A plain ``DELETE`` fails on an ``ON DELETE SET NULL`` key into ``stock_moves``
     (its CHECK refuses the null) and on ``NO ACTION`` keys from line tables with no
     ``organization_id``. So tables are walked in reverse ``metadata.sorted_tables``
-    order, children before parents; line tables go by their parents' ``CASCADE``.
+    order, children before parents; line tables go by their parents' ``CASCADE``,
+    except those whose ``NO ACTION`` key would block a parent walked first.
 
     The ``audit_log`` trigger refuses every UPDATE and DELETE; this command alone
     disables it, for this transaction only, and says so. It refuses to run outside
@@ -557,6 +560,9 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
             continue
         column = table.c.get('organization_id')
         if column is None:
+            deleted = await _delete_blocking_lines(db, table, organization_id)
+            if deleted:
+                removed[table.name] = deleted
             continue
         count = await db.scalar(
             select(func.count()).select_from(table).where(column == organization_id)
@@ -570,6 +576,27 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
     await db.flush()
     await db.execute(text('ALTER TABLE audit_log ENABLE TRIGGER USER'))
     return removed
+
+
+async def _delete_blocking_lines(
+    db: AsyncSession, table: Table, organization_id: UUID
+) -> int:
+    """Delete a line table's rows that hold an organization's row by a key that does not cascade.
+
+    A stock count's line names its batch that way, and the batches can be walked
+    before the counts whose cascade would take the line.
+    """
+    from sqlalchemy import CursorResult, delete, select
+
+    deleted = 0
+    for key in table.foreign_keys:
+        parent = key.column.table
+        if key.ondelete in ('CASCADE', 'SET NULL') or 'organization_id' not in parent.c:
+            continue
+        theirs = select(key.column).where(parent.c.organization_id == organization_id)
+        result = await db.execute(delete(table).where(key.parent.in_(theirs)))
+        deleted += result.rowcount if isinstance(result, CursorResult) else 0
+    return deleted
 
 
 async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:

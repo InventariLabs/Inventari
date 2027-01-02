@@ -618,6 +618,9 @@ anywhere else.
   one. When Shopping Lists is on and something is low, **Review what to
   reorder** opens the proposals to review; tick what to add to your shopping
   list.
+- In a home, on a phone, **Overview** opens with the products added last. Four
+  tiles above them switch the list to your locations, the last moves or the
+  shopping list, where **Review what to reorder** stands too.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
@@ -2381,7 +2384,10 @@ the transfer with its lines prepared; posting it moves the stock like any other
 **Create draft POs** then covers only what neither the reserve nor what is
 already on its way — open purchase orders, drafts included — will cover, one
 draft order per supplier and currency, for the quantity that brings stock back
-to the maximum. For a product you make, unfinished batches count the same way.
+to the maximum. The alert shows what stands on draft orders and orders waiting
+for approval as unconfirmed, apart from what is already ordered: it does not
+arrive until someone confirms the order. For a product you make, unfinished
+batches count the same way.
 Reserve is counted once: when two pick faces of the same product are short,
 they share what the racks hold, so the same carton is never promised to both
 and never bought twice. A move that has not posted yet — still waiting for a
@@ -3055,9 +3061,9 @@ an order holds and ships is a warehouse document (chapter 10).
 the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
 **Owed now**. Under the counts:
 
-- **To do** lists what needs a person, the most urgent first: an order a
-  customer sent, a delivery date that has passed, goods that have arrived for a
-  line that waited. A row opens its order. **Show** narrows the list to one
+- **To do** lists what needs a person, such as an order a customer sent or
+  goods that have arrived for a line that waited. Late orders come first, each
+  marked **Late**. A row opens its order. **Show** narrows the list to one
   kind.
 - **Standing orders that need you** appears when an order that repeats could
   not be written or confirmed, and says why (16.8).

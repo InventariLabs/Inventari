@@ -12,6 +12,7 @@ import uuid
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
@@ -116,12 +117,24 @@ class TestTheListFollowsTheReadersLanguage:
         self,
         client: TestClient,
         auth_headers: dict[str, str],
+        db_session: Session,
         reader: str,
         expected: str,
     ) -> None:
+        """Rows held twice in the database: no write through the API makes them."""
         _create(client, auth_headers, 'Notre farine', 'fr', key='flour')
-        _create(client, auth_headers, 'Nasza mąka', 'pl', key='flour')
-        _create(client, auth_headers, 'Our flour', 'en', key='flour')
+        organization_id = db_session.scalars(
+            select(UnitConversion.organization_id).where(
+                UnitConversion.ingredient_name == 'Notre farine'
+            )
+        ).one()
+        db_session.add_all(
+            [
+                _row('Nasza mąka', 'pl', organization_id=organization_id),
+                _row('Our flour', 'en', organization_id=organization_id),
+            ]
+        )
+        db_session.commit()
 
         assert expected in _listed(client, auth_headers, reader)
         assert len(_listed(client, auth_headers, reader)) == 2

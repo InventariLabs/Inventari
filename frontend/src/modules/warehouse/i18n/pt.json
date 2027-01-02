@@ -948,7 +948,7 @@
     "full_pick": "Separar a quantidade total",
     "fill_confirm": {
       "title": "Confirmar sem escanear?",
-      "message": "{{product}}: {{qty}} {{uom}} sem leitura. A linha contará como separada por completo, e essa quantidade ficará marcada como não escaneada.",
+      "message": "{{document}} · {{product}}: {{qty}} {{uom}} sem leitura. A linha contará como separada por completo, e essa quantidade ficará marcada como não escaneada.",
       "confirm": "Confirmar tudo"
     },
     "short_pick": "Separação parcial",
@@ -970,7 +970,7 @@
     "back": "Voltar",
     "undo_action": "Desfazer",
     "skip_confirm_title": "Ignorar esta linha?",
-    "skip_confirm_message": "{{product}} não será separado nesta sessão. Você pode desfazer o ato de ignorar pela lista.",
+    "skip_confirm_message": "{{document}}: {{product}} ({{quantity}}) não será separado nesta sessão. Você pode desfazer o ato de ignorar pela lista.",
     "complete": "Concluir",
     "cancel": "Descartar escaneamentos",
     "discard_confirm_title": "Descartar os escaneamentos?",
@@ -1033,8 +1033,8 @@
       "undo_failed": "Falha ao reverter a linha.",
       "complete_failed": "Falha ao concluir a sessão de separação.",
       "cancel_failed": "Falha ao cancelar a sessão de separação.",
-      "session_held": "{{owner}} tem uma sessão de separação ativa neste documento. Assuma-a para continuar de onde os escaneamentos pararam, ou descarte os escaneamentos e comece do zero.",
-      "session_own": "Este documento já está aberto na sua própria sessão — em outro dispositivo ou em outra seleção. Continue essa sessão ou descarte os escaneamentos dela.",
+      "session_held": "{{owner}} tem uma sessão de separação ativa aqui. Assuma-a para continuar de onde os escaneamentos pararam, ou descarte os escaneamentos e comece do zero.",
+      "session_own": "Você já tem uma sessão de separação aberta — em outro dispositivo ou em outra seleção. Continue essa sessão ou descarte os escaneamentos dela.",
       "skip_failed_named": "Não foi possível pular {{product}}."
     },
     "lot": "Lote: {{name}}",
@@ -1546,7 +1546,7 @@
       "codeHint": "Lido do código. Confira com a embalagem."
     },
     "skip_confirm_title": "Ignorar esta linha?",
-    "skip_confirm_message": "{{product}} não será recebido nesta sessão. Você pode desfazer o ato de ignorar pela lista.",
+    "skip_confirm_message": "{{product}} ({{quantity}}) não será recebido nesta sessão. Você pode desfazer o ato de ignorar pela lista.",
     "summary": {
       "title": "Confira e lance o recebimento",
       "total": "{{received}} de {{expected}} {{unit}} recebidos",
@@ -1603,13 +1603,12 @@
     "close": "Descartar escaneamentos",
     "closeTitle": "Descartar os escaneamentos desta sessão?",
     "closeMessage": "Descartar desfaz todos os escaneamentos registrados na sessão. Esta ação não pode ser desfeita.",
-    "closeOthers_one": "Os escaneamentos de {{count}} outro documento separado na mesma sessão também são descartados.",
-    "closeOthers_other": "Os escaneamentos de {{count}} outros documentos separados na mesma sessão também são descartados.",
+    "closeMessageOf": "Descartar reverte todas as leituras guardadas na sessão de {{owner}}. Não é possível anular.",
     "takeOver": "Assumir a sessão de {{owner}} e continuar",
     "continueOwn": "Continuar essa sessão",
     "discardAndStart": "Descartar os escaneamentos de {{owner}} e recomeçar",
     "closeConfirm": "Descartar escaneamentos",
-    "closeFailed": "Não foi possível encerrar a sessão.",
+    "closeFailed": "Não foi possível descartar as leituras.",
     "closed": "Os escaneamentos da sessão foram descartados.",
     "finishedReceiving": "O escaneamento do recebimento terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
     "finishedPicking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
@@ -1623,7 +1622,14 @@
     "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação.",
     "shortageTitle": "Concluir com falta?",
     "shortageMessage": "Nem tudo foi contado. Ao concluir, o que foi contado é lançado e o restante vira falta. {{lines}}",
-    "pickedInStock": "A mercadoria está separada. Ela sairá do estoque quando você concluir a saída."
+    "pickedInStock": "A mercadoria está separada. Ela sairá do estoque quando você concluir a saída.",
+    "nothingScanned": "nada lido",
+    "contentsUnread": "Não foi possível ler o que a sessão contém.",
+    "covers": "Esta sessão abrange: {{documents}}.",
+    "leftOut": "Fora desta sessão, iniciar à parte: {{documents}}.",
+    "receivingHeld": "A receção deste documento está em curso, linhas recebidas: {{done}}/{{total}}. Em curso por: {{owner}}.",
+    "pickingHeld": "A preparação deste documento está em curso, linhas recolhidas: {{done}}/{{total}}. Em curso por: {{owner}}.",
+    "skipLosesScans": "A quantidade já lida ({{scanned}}) é descartada, e anular o salto não a repõe."
   },
   "newDocument": "Novo documento",
   "permissions": {

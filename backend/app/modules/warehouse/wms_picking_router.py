@@ -24,6 +24,7 @@ from ._wms_line_utils import session_document_ids_async, shelf_caption
 from ._wms_session_access import (
     _get_owned_session_for_document_async,
     _get_session_for_document_async,
+    _holder_name_async,
     _session_held_conflict,
     take_over_session_async,
 )
@@ -199,6 +200,11 @@ async def _session_to_out(
         id=session.id,
         document_id=session.document_id,
         assigned_to=session.assigned_to,
+        assigned_to_name=(
+            await _holder_name_async(db, session.organization_id, session.assigned_to)
+            if session.assigned_to
+            else None
+        ),
         status=session.status,
         started_at=session.started_at,
         completed_at=session.completed_at,

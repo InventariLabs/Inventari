@@ -310,6 +310,12 @@ under each release's tag:
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.
+- **The Start page of a home on a phone begins with its products**: the ten added
+  last stand under the search field, and a tap opens the same card as on the
+  product list, with **Use** on it. Four small tiles above them switch the list
+  to your locations, the last moves or the shopping list without leaving the
+  page, and what needs attention takes two lines. On a computer and in a company
+  the page is as it was.
 - At home, the product list has one row per product, and its card lists the packs
   with their dates and marks the one to eat first. The product and order forms
   ask only what a person knows and fold the rest away.
@@ -568,6 +574,11 @@ under each release's tag:
   quantity while the box showed the new one, and adding lines to an order again
   could enter the same line twice. What you typed now stays, the screen says
   what was not saved, and the next press sends only that.
+- **Typing into a filled price under Sales → Prices no longer adds digits to
+  the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
+  to later orders. What you type now replaces the price, and the message names
+  the old and the new one with **Undo**. Prices saved that way before are not
+  corrected: look through the list for figures with too many digits.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
@@ -581,6 +592,16 @@ under each release's tag:
   kept in grams or millilitres. 12.99 was stored as 13.00, and a price below
   0.05 was refused. Prices already saved stay as they are: open the price list
   and type such a price again where it differs from the supplier's.
+- **Scans are no longer discarded on one tap.** Where a delivery is already
+  being picked or received, discarding that session's scans now asks first and
+  lists what each of its deliveries loses.
+- **An equipment return protocol signs the receiving side with whoever took
+  the asset back.** It printed the name of the person who had handed it out. A
+  return layout saved in your templates keeps the old line: use **Reset to
+  built-in**, or write `{{received_by_name}}` on its receiving line.
+- **A picked dispatch can be completed when its packing does not load.** The
+  button that books the stock stays on the document's page, on a computer and
+  on a phone.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.
@@ -1027,6 +1048,12 @@ under each release's tag:
   workers as copies of that process. A module that opens a connection, starts a
   thread or picks a per-process identifier when it is imported does that in
   `on_startup` instead.
+- **Breaking.** The data of the slot `dashboard_activity_aside` is now
+  `{ layout?: "tile" }`, where it was always empty. A component that declares it
+  as `Record<string, never>` takes `SlotDataMap["dashboard_activity_aside"]`
+  instead. Such a contribution stands under the lists of a home's start page on
+  a phone, and one with a `tab` gets a tile there
+  ([guide](docs/FRONTEND_MODULE_GUIDE.md#a-tile-on-a-homes-start-page)).
 
 ## v0.15.0 - 2026-12-24
 

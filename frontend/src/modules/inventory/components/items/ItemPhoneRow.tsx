@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { PhoneListRow } from "@/module-sdk";
+import { PhoneListRow, type PhoneListRowProps } from "@/module-sdk";
 import {
   badgeQuantity,
   usePartialPackage,
@@ -39,6 +39,8 @@ interface ItemPhoneRowProps {
   onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
   swipeHint?: boolean;
+  /** `h3` where the list stands under a heading of its own. */
+  titleAs?: PhoneListRowProps["titleAs"];
 }
 
 /**
@@ -57,6 +59,7 @@ export default memo(function ItemPhoneRow({
   onSwipeExit,
   swipeHint = false,
   canWrite = true,
+  titleAs,
 }: ItemPhoneRowProps) {
   const { t } = useTranslation("items");
   // A swipe books out one record, so a row of several packs takes none.
@@ -83,6 +86,7 @@ export default memo(function ItemPhoneRow({
         underlay={swipe.underlay}
         contentStyle={swipe.style}
         title={item.name}
+        titleAs={titleAs}
         onOpen={() =>
           selectionMode ? onToggleSelect(item.id) : onItemClick(item)
         }

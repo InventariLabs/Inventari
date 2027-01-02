@@ -679,17 +679,23 @@ class PurchaseOrdersAPI:
         db: AsyncSession,
         org_id: UUID,
         product_template_ids: list[UUID],
+        *,
+        confirmed_only: bool = False,
     ) -> dict[UUID, Decimal]:
         """What open orders still expect of each product, in stock units.
 
         DRAFT, PENDING_APPROVAL and CONFIRMED orders are already being bought,
-        so a shortage must not be ordered again. What has arrived is taken off,
-        being stock already.
+        so a shortage must not be ordered again. Only a CONFIRMED one is ordered
+        from the supplier; ``confirmed_only`` counts those alone. What has
+        arrived is taken off, being stock already.
         """
 
         if not product_template_ids:
             return {}
 
+        statuses: tuple[str, ...] = ('DRAFT', 'PENDING_APPROVAL', 'CONFIRMED')
+        if confirmed_only:
+            statuses = ('CONFIRMED',)
         rows = await db.execute(
             select(
                 PurchaseOrderLine.product_template_id,
@@ -702,7 +708,7 @@ class PurchaseOrdersAPI:
             )
             .where(
                 PurchaseOrder.organization_id == org_id,
-                PurchaseOrder.status.in_(('DRAFT', 'PENDING_APPROVAL', 'CONFIRMED')),
+                PurchaseOrder.status.in_(statuses),
                 PurchaseOrderLine.product_template_id.in_(product_template_ids),
             )
             .order_by(PurchaseOrderLine.id)

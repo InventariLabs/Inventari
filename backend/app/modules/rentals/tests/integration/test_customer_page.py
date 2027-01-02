@@ -153,7 +153,7 @@ class TestThePage:
         (thing,) = page['things']
         assert thing['name'] == MODEL
         assert (thing['units'], thing['free_today']) == (3, 2)
-        assert thing['price_from'] == '60.00'
+        assert thing['price_from'] == '100.00'
         shown = (
             json.dumps(page)
             + client.get(
@@ -164,6 +164,35 @@ class TestThePage:
         )
         for private in ('PRJ-1', 'Wiśniewski', 'Projektor 4K #', 'Ekran'):
             assert private not in shown
+
+    @pytest.mark.parametrize(
+        ('rule', 'one_day'),
+        [
+            ({'day': '70.00', 'extra_day': '45.50'}, '70.00'),
+            ({'day': '70.00', 'week': '60.00'}, '60.00'),
+            ({'hour': '2.00'}, '48.00'),
+            ({'deposit_amount': '50'}, None),
+        ],
+    )
+    def test_the_from_price_is_what_one_day_costs(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        shop: str,
+        rule: dict[str, str],
+        one_day: str | None,
+    ) -> None:
+        _put(client, rental_auth, '/price-rules', {'model': MODEL, **rule})
+        thing = _thing(client, shop)
+        body = _request_body(thing, end_date=_day(10).isoformat())
+
+        estimate = client.post(f'{PAGE}/estimate', headers=_as(shop), json=body).json()
+        listed = client.get(f'{RENTALS}/catalogue/things', headers=rental_auth).json()
+
+        assert estimate['lines'][0]['amount'] == one_day
+        assert _page(client, shop)['things'][0]['price_from'] == one_day
+        row = next(row for row in listed['things'] if row['key'] == ROW)
+        assert row['price_from'] == one_day
 
     def test_a_lent_out_thing_says_when_it_is_back_and_crosses_its_days(
         self, client: TestClient, rental_auth: dict[str, str], shop: str

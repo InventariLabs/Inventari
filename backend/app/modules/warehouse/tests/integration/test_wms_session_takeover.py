@@ -103,6 +103,44 @@ def _handover_entries(db_session: Session, doc_id: str) -> list[AuditLog]:
 
 
 @pytest.mark.integration
+class TestWhoHoldsASession:
+    def test_a_reader_of_the_document_is_told_who_is_scanning(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        doc_id = _confirmed_in(
+            client,
+            doc_auth_headers,
+            doc_target_location,
+            doc_partner,
+            doc_template,
+        )
+        picker = h.create_user(doc_org, email='picker@example.com')
+        start = client.post(
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+            headers=h.get_auth_headers(picker),
+        )
+        assert start.status_code == status.HTTP_201_CREATED, start.text
+
+        # Both lists name the holder: the notice on the document reads either.
+        for direction in ('receiving', 'picking'):
+            listed = client.get(
+                f'/api/v1/warehouse/documents/{doc_id}/{direction}',
+                headers=doc_auth_headers,
+            )
+            assert listed.status_code == status.HTTP_200_OK, listed.text
+            body = listed.json()
+            sessions = body['items'] if isinstance(body, dict) else body
+            assert [s['assigned_to_name'] for s in sessions] == ['Picker']
+
+
+@pytest.mark.integration
 class TestReceivingSessionTakeover:
     def test_colleague_takes_over_and_continues_from_the_scans(
         self,

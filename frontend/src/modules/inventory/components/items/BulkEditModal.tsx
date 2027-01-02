@@ -3,7 +3,7 @@ import {
   typedNumber,
   typedNumberError,
 } from "@/utils/formatters";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, X, Loader2, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "@/lib/errors";
@@ -73,12 +73,14 @@ function BulkPriceField({
   onToggle,
   value,
   onChange,
+  missing,
 }: {
   show: boolean;
   enabled: boolean;
   onToggle: () => void;
   value: BulkFormData["purchase_price"];
   onChange: (value: string) => void;
+  missing?: string;
 }) {
   const { t } = useTranslation("items");
   const currency = useOrganizationCurrency();
@@ -104,7 +106,7 @@ function BulkPriceField({
           aria-label={t("bulkEdit.price")}
           description={t("bulkEdit.priceValueHint")}
           value={value === undefined ? "" : (value ?? "")}
-          error={typedNumberError(String(value ?? ""))}
+          error={missing ?? typedNumberError(String(value ?? ""))}
           onChange={(e) => onChange(e.target.value)}
           placeholder={formatNumberLocale(0, 2)}
         />
@@ -114,18 +116,50 @@ function BulkPriceField({
 }
 
 /**
- * What the ticked fields allow. A price that cannot be read holds the whole save,
- * not only itself.
+ * Whether a field is ticked and none holds the save: a price that cannot be read
+ * holds all of it, not only itself.
  */
-function readiness(
+function canApply(
   enabled: Record<string, boolean>,
   price: BulkFormData["purchase_price"],
 ) {
   const refused =
     enabled.purchase_price && Boolean(typedNumberError(String(price ?? "")));
+  return !refused && Object.values(enabled).some(Boolean);
+}
+
+/**
+ * A blank ticked field is named on Apply, and nothing is written without it.
+ */
+function useBlankFields(enabled: Record<string, boolean>, data: BulkFormData) {
+  const { t } = useTranslation("items");
+  const formRef = useRef<HTMLFormElement>(null);
+  const [asked, setAsked] = useState<string[]>([]);
+  const blank = Object.keys(enabled).filter(
+    (key) =>
+      enabled[key] && !String(data[key as keyof BulkFormData] ?? "").trim(),
+  );
   return {
-    refused,
-    applicable: !refused && Object.values(enabled).some(Boolean),
+    formRef,
+    errorOf: (field: string) =>
+      asked.includes(field) && blank.includes(field)
+        ? t("bulkEdit.missingValue")
+        : undefined,
+    /** A field ticked anew has not been asked for yet. */
+    forget: (field: string) =>
+      setAsked((prev) => prev.filter((name) => name !== field)),
+    /** Whether the save stops here, with the first blank field in focus. */
+    stops: () => {
+      if (blank.length === 0) return false;
+      setAsked(blank);
+      // It may be scrolled out of sight.
+      requestAnimationFrame(() =>
+        formRef.current
+          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?.focus(),
+      );
+      return true;
+    },
   };
 }
 
@@ -186,38 +220,21 @@ export default function BulkEditModal({
     };
   })();
 
-  const { refused, applicable } = readiness(
-    enabledFields,
-    formData.purchase_price,
-  );
+  const applicable = canApply(enabledFields, formData.purchase_price);
+  const blanks = useBlankFields(enabledFields, formData);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (refused) return;
+    if (!applicable) return;
+    if (blanks.stops()) return;
 
     const updateData: Record<string, unknown> = {};
-    let hasFields = false;
-
     Object.keys(enabledFields).forEach((key) => {
-      if (enabledFields[key]) {
-        let val = formData[key as keyof BulkFormData];
-
-        if (key === "purchase_price" && typeof val === "string") {
-          val = typedNumber(val);
-          if (Number.isNaN(val)) val = undefined;
-        }
-
-        if (val !== undefined && val !== "") {
-          updateData[key] = val;
-          hasFields = true;
-        }
-      }
+      if (!enabledFields[key]) return;
+      const val = formData[key as keyof BulkFormData];
+      updateData[key] =
+        key === "purchase_price" ? typedNumber(String(val)) : val;
     });
-
-    if (!hasFields) {
-      toast.error(t("bulkEdit.errorNoFields"));
-      return;
-    }
 
     bulkMutation.mutate(
       {
@@ -246,6 +263,7 @@ export default function BulkEditModal({
 
   const toggleField = (field: string) => {
     setEnabledFields((prev) => ({ ...prev, [field]: !prev[field] }));
+    blanks.forget(field);
   };
 
   return (
@@ -273,6 +291,7 @@ export default function BulkEditModal({
       </div>
 
       <form
+        ref={blanks.formRef}
         onSubmit={handleSubmit}
         className="p-5 overflow-y-auto space-y-4 md:space-y-6 custom-scrollbar"
       >
@@ -298,6 +317,7 @@ export default function BulkEditModal({
                 creatable
                 value={formData.location_id || ""}
                 onChange={(id) => setFormData({ ...formData, location_id: id })}
+                error={blanks.errorOf("location_id")}
                 placeholder={t("bulkEdit.selectLocation")}
                 searchPlaceholder={t("common:actions.search")}
                 emptyMessage={t("common:noResults")}
@@ -323,6 +343,7 @@ export default function BulkEditModal({
             <NativeSelect
               aria-label={t("bulkEdit.category")}
               value={formData.category_id || ""}
+              error={blanks.errorOf("category_id")}
               onChange={(e) =>
                 setFormData({ ...formData, category_id: e.target.value })
               }
@@ -353,6 +374,7 @@ export default function BulkEditModal({
           enabled={enabledFields.purchase_price}
           onToggle={() => toggleField("purchase_price")}
           value={formData.purchase_price}
+          missing={blanks.errorOf("purchase_price")}
           onChange={(value) =>
             setFormData({ ...formData, purchase_price: value })
           }
@@ -376,6 +398,7 @@ export default function BulkEditModal({
               type="text"
               aria-label={t("bulkEdit.brand")}
               value={formData.brand || ""}
+              error={blanks.errorOf("brand")}
               onChange={(e) =>
                 setFormData({ ...formData, brand: e.target.value })
               }
@@ -401,6 +424,7 @@ export default function BulkEditModal({
             <DateInput
               aria-label={t("bulkEdit.expiryDate")}
               value={formData.expiry_date || ""}
+              error={blanks.errorOf("expiry_date")}
               onChange={(value) =>
                 setFormData({ ...formData, expiry_date: value })
               }
@@ -417,7 +441,7 @@ export default function BulkEditModal({
           <Button variant="outline" onClick={onClose}>
             {t("bulkEdit.cancel")}
           </Button>
-          {/* Waits for a ticked field; one ticked and left empty still answers on
+          {/* Waits for a ticked field; one ticked and left empty is named on
               press. */}
           <Button
             saves

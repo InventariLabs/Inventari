@@ -590,7 +590,7 @@ test.describe("long names stay inside their row", () => {
       await expectNoSidewaysScroll(page);
     });
 
-    test(`${width}px: recent moves keep their time and Journal link on the card`, async ({
+    test(`${width}px: recent moves keep their time and Journal link on the page`, async ({
       page,
       authenticatedPage,
     }) => {
@@ -605,22 +605,24 @@ test.describe("long names stay inside their row", () => {
       });
       try {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto("/inventory");
+        // A phone in a home shows the moves under their tile; wider, the
+        // address's tab means nothing and they stand on the overview.
+        await page.goto("/inventory?tab=moves");
 
-        const title = page.getByRole("heading", { name: "Recent moves" });
-        await expect(title).toBeVisible({ timeout: 15000 });
-        const card = title.locator(
-          "xpath=ancestor::div[contains(@class,'rounded-xl')][1]",
-        );
-        expectInside((await card.boundingBox())!, width);
-
+        await expect(
+          page.getByRole("heading", { name: "Recent moves" }),
+        ).toBeVisible({ timeout: 15000 });
         const moved = page.getByText(moveName, { exact: true }).first();
         await expect(moved).toBeVisible({ timeout: 15000 });
         const row = moved.locator("xpath=ancestor::li[1]");
         expectInside((await row.boundingBox())!, width);
         expectInside((await row.locator("time").boundingBox())!, width);
+        const card = row.locator(
+          "xpath=ancestor::div[contains(@class,'rounded-xl')][1]",
+        );
+        expectInside((await card.boundingBox())!, width);
 
-        const journal = card.getByRole("link", { name: "Journal" });
+        const journal = page.getByRole("link", { name: "Journal" });
         await expect(journal).toBeVisible();
         expectInside((await journal.boundingBox())!, width);
         await expectNoSidewaysScroll(page);

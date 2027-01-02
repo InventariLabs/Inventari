@@ -42,7 +42,9 @@ test("location selection fills the row without opening it", async ({
     );
     await label.click({ position: { x: 5, y: 5 } });
     await expect(checkbox).toBeChecked();
-    await expect(page).toHaveURL(new RegExp(`/inventory/locations/${parent.id}`));
+    await expect(page).toHaveURL(
+      new RegExp(`/inventory/locations/${parent.id}`),
+    );
   } finally {
     if (childId) await api.deleteStorage(token, childId);
     await api.deleteStorage(token, parent.id);
@@ -72,17 +74,21 @@ test("product form and location breadcrumb links have a phone target", async ({
   }
 });
 
-test("overview shopping list name has a phone target", async ({ page }) => {
+test("start page shopping list name has a phone target", async ({ page }) => {
   const list = { id: "touch-list", name: "Touch shopping list", items: [] };
   await page.route("**/api/v1/shopping-lists**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    // What the same page proposes to reorder is the server's own answer.
+    if (!/\/(shopping-lists|touch-list)\/?$/.test(path))
+      return route.fallback();
     await route.fulfill({
       json: path.endsWith("/touch-list")
         ? list
         : { items: [list], total: 1, page: 1, size: 100, pages: 1 },
     });
   });
-  await page.goto("/inventory");
+  // The list of the shopping tile, as the test organization is a home.
+  await page.goto("/inventory?tab=shopping");
   await target(page.getByRole("link", { name: list.name }));
 });
 

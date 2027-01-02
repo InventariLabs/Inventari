@@ -14634,6 +14634,18 @@
               "title": "Counts"
             },
             "description": "Count the records in each node. A screen that draws no number passes false: the counts are an aggregate over every record below the nodes answered."
+          },
+          {
+            "name": "products",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once.",
+              "default": false,
+              "title": "Products"
+            },
+            "description": "Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once."
           }
         ],
         "responses": {
@@ -37285,6 +37297,22 @@
               "format": "uuid",
               "title": "Product Id"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
           }
         ],
         "responses": {
@@ -37407,6 +37435,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Product Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
             }
           }
         ],
@@ -76031,6 +76075,17 @@
               }
             ],
             "title": "To Buy Uom Symbol"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded"
           }
         },
         "type": "object",
@@ -101496,6 +101551,14 @@
             ],
             "title": "Uom Name"
           },
+          "bridged_uom_category_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Bridged Uom Category Ids"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -113076,6 +113139,11 @@
             "title": "On Its Way Quantity",
             "default": 0
           },
+          "unconfirmed_quantity": {
+            "type": "number",
+            "title": "Unconfirmed Quantity",
+            "default": 0
+          },
           "remaining_to_buy": {
             "anyOf": [
               {
@@ -121418,6 +121486,17 @@
             "title": "Subtree Items Count",
             "default": 0
           },
+          "subtree_products_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtree Products Count"
+          },
           "children_count": {
             "type": "integer",
             "title": "Children Count",
@@ -126997,6 +127076,17 @@
             ],
             "title": "Assigned To"
           },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -127891,6 +127981,17 @@
               }
             ],
             "title": "Assigned To"
+          },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To Name"
           },
           "status": {
             "type": "string",

@@ -584,6 +584,8 @@
       "checkin_condition": "Estado al devolver (GOOD/DAMAGED/NEEDS_REPAIR)",
       "issued_by_name": "Nombre de la persona que entregó el activo",
       "issued_by_email": "Correo de la persona que entregó el activo",
+      "received_by_name": "Nombre de la persona que recibió la devolución",
+      "received_by_email": "Correo de la persona que recibió la devolución",
       "organization_name": "Nombre de la organización",
       "document_date": "Fecha en que se generó el documento",
       "document_number": "Número de referencia del documento, generado automáticamente"
