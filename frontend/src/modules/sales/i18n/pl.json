@@ -431,6 +431,7 @@
     "dispatch": "Skąd wydać towar",
     "saved": "Zapisano, skąd wydawać towar",
     "default": "Domyślne miejsce magazynu",
+    "defaultNamed": "Domyślnie: {{name}}",
     "choose": "Wybierz miejsce"
   },
   "partner": {

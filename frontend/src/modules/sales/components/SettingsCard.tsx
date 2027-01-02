@@ -9,13 +9,16 @@ import {
   SheetBody,
   SheetHeader,
   extractApiError,
+  useLocationsById,
 } from "@/module-sdk";
 
 import { useSalesSettings, useSaveSettings } from "../hooks/useSales";
+import { DISPATCH_SCOPE } from "../lib/dispatchScope";
 
 /**
- * The place orders are dispatched from; empty means the warehouse's own default. Saved
- * as it is chosen: a Save button here would read as the prices', which save on blur.
+ * The place orders are dispatched from; empty means the warehouse's own default, named
+ * here, or a choice still to make when the warehouse has none. Saved as it is chosen:
+ * a Save button here would read as the prices', which save on blur.
  */
 function ShipsFromField() {
   const { t } = useTranslation("sales");
@@ -25,6 +28,13 @@ function ShipsFromField() {
   const value =
     (save.isPending ? save.variables : settings.data?.dispatch_location_id) ??
     "";
+  const defaultId = settings.data?.default_dispatch_location_id;
+  const defaultName = useLocationsById([defaultId]).byId.get(
+    defaultId ?? "",
+  )?.name;
+  const defaultLabel = defaultName
+    ? t("settings.defaultNamed", { name: defaultName })
+    : t("settings.default");
   const choose = async (next: string) => {
     if (next === value) return;
     try {
@@ -44,16 +54,19 @@ function ShipsFromField() {
     <div className="w-full sm:w-72">
       <LocationCombobox
         id="sales-dispatch-location"
+        scope={DISPATCH_SCOPE}
         label={t("settings.dispatch")}
         title={t("settings.dispatch")}
         value={value}
         onChange={(next) => void choose(next)}
         disabled={settings.data === undefined}
-        placeholder={t("settings.default")}
+        placeholder={
+          settings.data && !defaultId ? t("settings.choose") : defaultLabel
+        }
         searchPlaceholder={t("common.search")}
         emptyMessage={t("common.noResults")}
-        clearable
-        clearLabel={t("settings.default")}
+        clearable={Boolean(defaultId)}
+        clearLabel={defaultLabel}
       />
     </div>
   );

@@ -423,6 +423,7 @@
     "dispatch": "Goods ship from",
     "saved": "Saved where goods ship from",
     "default": "The default location",
+    "defaultNamed": "Default: {{name}}",
     "choose": "Choose a location"
   },
   "partner": {

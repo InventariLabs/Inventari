@@ -25,6 +25,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._invoice import settle_open_records
 from ._pricing import ResolvedPrice, apply_money, resolve_price
+from ._settings import check_dispatch_place
 from ._state import line_totals
 from ._status_labels import order_status_label
 from .models import SalesCustomerTerms, SalesOrder, SalesOrderLine
@@ -340,12 +341,7 @@ async def create_order(
     partner = await core_api.partners.get_async(db, org_id, data.partner_id)
     if partner is None:
         raise EntityNotFoundError('partner')
-    if (
-        data.dispatch_location_id is not None
-        and await core_api.locations.get_async(db, org_id, data.dispatch_location_id)
-        is None
-    ):
-        raise EntityNotFoundError('storage')
+    await check_dispatch_place(db, org_id, data.dispatch_location_id)
     terms = await customer_terms(db, org_id, data.partner_id)
     currency, rate = await _settle_currency(
         db, org_id, data.currency, data.exchange_rate, required=not awaiting
@@ -409,13 +405,8 @@ async def update_header(
         refuse_unless(order, 'OFFER', 'AWAITING', 'CONFIRMED')
     in_plan = order.status in PLAN_STATUSES
 
-    if (
-        'dispatch_location_id' in sent
-        and data.dispatch_location_id is not None
-        and await core_api.locations.get_async(db, org_id, data.dispatch_location_id)
-        is None
-    ):
-        raise EntityNotFoundError('storage')
+    if 'dispatch_location_id' in sent:
+        await check_dispatch_place(db, org_id, data.dispatch_location_id)
     if 'partner_id' in sent and data.partner_id != order.partner_id:
         if not in_plan:
             raise ServiceRejectionError(

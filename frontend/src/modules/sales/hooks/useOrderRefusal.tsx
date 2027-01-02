@@ -18,6 +18,7 @@ import {
   useNavLeaveGuard,
 } from "@/module-sdk";
 
+import { DISPATCH_SCOPE } from "../lib/dispatchScope";
 import { useSaveSettings } from "./useSales";
 
 const NO_DISPATCH_LOCATION = "SALES_NO_DISPATCH_LOCATION";
@@ -100,6 +101,7 @@ export function useOrderRefusal(partnerId?: string | null) {
             <p className="m-0 text-sm text-on-secondary">{pending.message}</p>
             <LocationCombobox
               id="sales-dispatch-location-choice"
+              scope={DISPATCH_SCOPE}
               label={t("settings.dispatch")}
               title={t("settings.dispatch")}
               value={place}

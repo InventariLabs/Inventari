@@ -48,21 +48,22 @@ async def _under_async(db: AsyncSession, org_id: UUID, root_id: UUID) -> set[UUI
 
 async def held_back_locations_async(db: AsyncSession, org_id: UUID) -> dict[UUID, str]:
     """The receiving areas and the quarantine location, everything inside them
-    included, each with why. One read serves any number of locations.
+    included, each with why. A place that is both is quarantine: its goods may not
+    be used. One read serves any number of locations.
     """
     held: dict[UUID, str] = {}
+    profile = await get_profile(db, org_id)
+    if profile is not None and profile.quarantine_location_id is not None:
+        for location_id in await _under_async(
+            db, org_id, profile.quarantine_location_id
+        ):
+            held[location_id] = REFUSED_QUARANTINE
     for row in await list_receiving_modes_async(db, org_id):
         if row.receiving_location_id is not None:
             for location_id in await _under_async(
                 db, org_id, row.receiving_location_id
             ):
                 held.setdefault(location_id, REFUSED_RECEIVING)
-    profile = await get_profile(db, org_id)
-    if profile is not None and profile.quarantine_location_id is not None:
-        for location_id in await _under_async(
-            db, org_id, profile.quarantine_location_id
-        ):
-            held.setdefault(location_id, REFUSED_QUARANTINE)
     return held
 
 

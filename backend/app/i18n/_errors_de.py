@@ -738,6 +738,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_payment_method_unknown': 'Wählen Sie eine Zahlungsart aus der Liste',
     'sales_nothing_to_pay': 'Bei diesem Auftrag ist nichts mehr zu bezahlen',
     'sales_no_dispatch_location': 'Wählen Sie, von wo die Ware versandt wird',
+    'sales_dispatch_from_quarantine': 'Aus einem Quarantäne-Lagerort wird nicht versandt: Die Ware dort ist zurückgehalten. Wählen Sie einen anderen Ort.',
     'sales_stock_line_needs_product': 'Eine Lagerposition nennt ein Produkt',
     'sales_line_unit_not_product': 'Eine Produktposition wird in der eigenen Einheit des Produkts verkauft — verwenden Sie diese Einheit oder lassen Sie die Einheit leer',
     'sales_line_needs_name': 'Eine Position hat einen Namen',

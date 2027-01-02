@@ -48161,6 +48161,8 @@ export interface operations {
                 tracks_price?: boolean;
                 /** @description Hide the locations goods are not kept in (a receiving area, a quarantine location, and everything inside them): what a picker offers for goods that are to stay where they are put. */
                 exclude_held_back?: boolean;
+                /** @description Hide only the quarantine location and everything inside it, receiving areas staying: what a picker offers for goods to be taken from. */
+                exclude_quarantine?: boolean;
                 /** @description Count the records in each location. A picker offering places passes false: the counts are an aggregate over the records and no row of it prints one. The counts then read zero. */
                 counts?: boolean;
                 limit?: number;

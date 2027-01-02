@@ -1132,7 +1132,9 @@ describe("an order", () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     const saved: unknown[] = [];
     let confirms = 0;
-    serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+    const requests = serveLocations([
+      { id: "loc-main", name: "Main Warehouse" },
+    ]);
     server.use(
       http.get("/api/v1/sales/orders/:id", () =>
         HttpResponse.json({
@@ -1194,6 +1196,12 @@ describe("an order", () => {
       expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
     );
     await waitFor(() => expect(confirms).toBe(2));
+    const offers = requests.filter((params) => !params.has("ids"));
+    expect(offers.length).toBeGreaterThan(0);
+    for (const params of offers) {
+      expect(params.get("exclude_quarantine")).toBe("true");
+      expect(params.has("exclude_held_back")).toBe(false);
+    }
   });
 
   it("does not offer the dispatch choice to someone who cannot save it", async () => {
@@ -2808,6 +2816,81 @@ describe("the prices screen", () => {
       );
       expect(picker).not.toHaveTextContent("Main Warehouse");
       expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    function serveDispatchPlace(
+      stored: string | null,
+      byDefault: string | null,
+    ) {
+      server.use(
+        http.get("/api/v1/sales/settings", () =>
+          HttpResponse.json({
+            dispatch_location_id: stored,
+            default_dispatch_location_id: byDefault,
+          }),
+        ),
+      );
+    }
+
+    it("names the default location when none is chosen", async () => {
+      serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+      serveDispatchPlace(null, "loc-main");
+      renderPage(<PricesPage />, "/sales/prices");
+      const picker = await screen.findByRole("combobox", {
+        name: "Goods ship from",
+      });
+      await waitFor(() =>
+        expect(picker).toHaveTextContent("Default: Main Warehouse"),
+      );
+    });
+
+    it("names the default location as the way back from a chosen one", async () => {
+      serveLocations([
+        { id: "loc-main", name: "Main Warehouse" },
+        { id: "loc-shop", name: "Shop" },
+      ]);
+      serveDispatchPlace("loc-shop", "loc-main");
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const picker = await screen.findByRole("combobox", {
+        name: "Goods ship from",
+      });
+      await waitFor(() => expect(picker).toHaveTextContent("Shop"));
+      await user.click(picker);
+      expect(
+        await screen.findByText("Default: Main Warehouse"),
+      ).toBeInTheDocument();
+    });
+
+    it("asks for a location when the warehouse has no default", async () => {
+      serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+      serveDispatchPlace(null, null);
+      renderPage(<PricesPage />, "/sales/prices");
+      const picker = await screen.findByRole("combobox", {
+        name: "Goods ship from",
+      });
+      await waitFor(() =>
+        expect(picker).toHaveTextContent("Choose a location"),
+      );
+    });
+
+    it("leaves out quarantine locations only", async () => {
+      const requests = serveLocations([
+        { id: "loc-main", name: "Main Warehouse" },
+      ]);
+      serveDispatchPlace(null, null);
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const picker = await screen.findByRole("combobox", {
+        name: "Goods ship from",
+      });
+      await waitFor(() => expect(picker).toBeEnabled());
+      await user.click(picker);
+      await screen.findByRole("option", { name: /Main Warehouse/ });
+      const offers = requests.filter((params) => !params.has("ids"));
+      expect(offers.length).toBeGreaterThan(0);
+      for (const params of offers) {
+        expect(params.get("exclude_quarantine")).toBe("true");
+        expect(params.has("exclude_held_back")).toBe(false);
+      }
     });
   });
 

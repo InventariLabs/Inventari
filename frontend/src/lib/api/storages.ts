@@ -38,6 +38,8 @@ export interface StoragePageParams {
   /** Leaves out the places goods are not kept in: a receiving area, a
    *  quarantine location, and everything inside them. */
   exclude_held_back?: boolean;
+  /** Leaves out only the quarantine location and everything inside it. */
+  exclude_quarantine?: boolean;
   module_scope?: string;
   /** With `module_scope`: also the untagged places every module shares. */
   include_universal?: boolean;

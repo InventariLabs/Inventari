@@ -14191,6 +14191,18 @@
             "description": "Hide the locations goods are not kept in (a receiving area, a quarantine location, and everything inside them): what a picker offers for goods that are to stay where they are put."
           },
           {
+            "name": "exclude_quarantine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Hide only the quarantine location and everything inside it, receiving areas staying: what a picker offers for goods to be taken from.",
+              "default": false,
+              "title": "Exclude Quarantine"
+            },
+            "description": "Hide only the quarantine location and everything inside it, receiving areas staying: what a picker offers for goods to be taken from."
+          },
+          {
             "name": "counts",
             "in": "query",
             "required": false,

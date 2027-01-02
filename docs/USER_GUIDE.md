@@ -3315,7 +3315,9 @@ To make a list, unfold **Price lists**:
 
 People who may see costs also see each product's **Cost** and **Profit (% of
 price)**. **Goods ship from** on the same screen sets where goods are taken
-from when an order is confirmed.
+from when an order is confirmed. Quarantine locations are not offered there.
+With nothing chosen, the field names the warehouse's default location, or asks
+you to choose one when there is none.
 
 ![The Prices screen showing the price list Cafés and delis: almonds at $11.50, baking powder at $8.19, bananas at $22.08 and broccoli at $4.97, each marked as coming from the list, with its cost and the profit as a percent of the price — 57.8% on almonds, −3.4% on broccoli — and above the table the folded price lists and the location orders ship from](images/sales-prices.webp)
 

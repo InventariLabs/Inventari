@@ -18,6 +18,9 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
+#: The reason code of a place whose goods are held back.
+QUARANTINE_REASON = 'quarantine'
+
 HeldBackProvider = Callable[['AsyncSession', 'UUID'], Awaitable['dict[UUID, str]']]
 
 _providers: dict[str, HeldBackProvider] = {}
