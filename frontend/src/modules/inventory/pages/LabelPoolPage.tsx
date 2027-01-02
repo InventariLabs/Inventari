@@ -230,6 +230,13 @@ export default function LabelPoolPage() {
   // [selectedIds, labels] below.
   const labels = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
+  const paging = {
+    skip: offset,
+    limit: PAGE_SIZE,
+    total,
+    onPrev: () => setOffset(Math.max(0, offset - PAGE_SIZE)),
+    onNext: () => setOffset(offset + PAGE_SIZE),
+  };
 
   // Drop the description column when no row has one (e.g. fresh labels).
   const showDescription = labels.some(
@@ -498,6 +505,7 @@ export default function LabelPoolPage() {
           viewToggle={{ mode: viewMode, onChange: setViewMode }}
           resultCount={isError ? undefined : total}
           resultCountLabel={countLabel}
+          paging={paging}
         />
       )}
 
@@ -616,13 +624,7 @@ export default function LabelPoolPage() {
         )}
       </div>
 
-      <Pagination
-        skip={offset}
-        limit={PAGE_SIZE}
-        total={total}
-        onPrev={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-        onNext={() => setOffset(offset + PAGE_SIZE)}
-      />
+      <Pagination {...paging} />
 
       <PrintQueuePanel />
 

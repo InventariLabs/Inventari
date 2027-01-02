@@ -317,7 +317,7 @@ describe("CategoriesPage — card actions, dialogs and paging", () => {
     expect(await screen.findByText("settings page")).toBeInTheDocument();
   });
 
-  it("jumps to a typed page and goes back to the first on a new page size", async () => {
+  it("turns the pages and goes back to the first on a new page size", async () => {
     serve(
       Array.from({ length: 60 }, (_, i) => ({
         ...dairy,
@@ -329,9 +329,8 @@ describe("CategoriesPage — card actions, dialogs and paging", () => {
     renderPage();
     await screen.findByText("Category 00");
 
-    const page = screen.getByRole("spinbutton", { name: /page/i });
-    await user.clear(page);
-    await user.type(page, "3{Enter}");
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    await user.click(screen.getByRole("button", { name: /next/i }));
     expect(await screen.findByText("Category 48")).toBeInTheDocument();
     expect(screen.queryByText("Category 00")).toBeNull();
 
@@ -341,5 +340,28 @@ describe("CategoriesPage — card actions, dialogs and paging", () => {
     );
     expect(await screen.findByText("Category 00")).toBeInTheDocument();
     expect(screen.getByText("Category 59")).toBeInTheDocument();
+  });
+
+  it("keeps the page size in view once every category fits, so it can go back", async () => {
+    serve(
+      Array.from({ length: 60 }, (_, i) => ({
+        ...dairy,
+        id: `cat-${i}`,
+        name: `Category ${String(i).padStart(2, "0")}`,
+      })),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Category 00");
+    const pageSize = () =>
+      screen.getByRole("combobox", { name: /rows per page/i });
+
+    await user.selectOptions(pageSize(), "200");
+    expect(await screen.findByText("Category 59")).toBeInTheDocument();
+    expect(pageSize()).toHaveValue("200");
+
+    await user.selectOptions(pageSize(), "24");
+    expect(screen.getByText("Category 23")).toBeInTheDocument();
+    expect(screen.queryByText("Category 24")).toBeNull();
   });
 });

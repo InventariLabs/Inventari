@@ -234,7 +234,7 @@
     },
     "src/modules/inventory/pages/CategoriesPage.tsx": {
       "CategoriesPage": [
-        25
+        24
       ]
     },
     "src/modules/inventory/pages/ItemsPage.tsx": {
@@ -373,11 +373,6 @@
     "src/modules/purchase_orders/pages/PurchaseOrderDetailPage.tsx": {
       "PurchaseOrderDetailPage": [
         23
-      ]
-    },
-    "src/modules/purchase_orders/pages/PurchaseOrdersPage.tsx": {
-      "PurchaseOrdersPage": [
-        21
       ]
     },
     "src/modules/recipes/components/RecipeCard.tsx": {

@@ -551,7 +551,7 @@ describe("CategoriesPage — module data kept out of the list", () => {
 
     renderPage(queryClient);
 
-    expect(await screen.findByText(/\(8 hidden\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/· 8 hidden/)).toBeInTheDocument();
   });
 
   it("keeps the counter above the grid while rows are showing", async () => {

@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Input } from "@/components/ui/Input";
+import { PHONE_QUERY } from "@/components/ui/ActionBar";
+import { Button } from "@/components/ui/Button";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { formatNumberLocale } from "@/utils/formatters";
 
 const DEFAULT_PAGE_SIZES = [25, 50, 100, 200];
+/** In a narrower column the two words leave the range no room: chevrons only. */
+const WORDS_NEED_ROOM = "[@container(max-width:29.99rem)]:sr-only";
 
-interface PaginationProps {
+export interface PagingProps {
   skip: number;
   limit: number;
   total: number;
@@ -15,8 +20,6 @@ interface PaginationProps {
    * than" and keeps "next" open past it.
    */
   totalCapped?: boolean;
-  /** Rows the reader's settings keep out of `total`, said beside it. */
-  hidden?: number;
   /**
    * A cursor-paged list: the cursor decides "next". A capped total the pages have
    * passed gives way to the rows walked, as later pages carry the first page's
@@ -25,143 +28,209 @@ interface PaginationProps {
   keyset?: { rows: number; hasNext: boolean };
   onPrev: () => void;
   onNext: () => void;
-  /** Jump to a 1-based page; without it only prev/next. */
-  onPageChange?: (page: number) => void;
+}
+
+interface PaginationProps extends PagingProps {
+  /** Rows the reader's settings keep out of `total`, said beside it. */
+  hidden?: number;
   /** Change rows per page. Omit to leave the picker out. */
   onLimitChange?: (limit: number) => void;
   pageSizeOptions?: number[];
 }
 
-export default function Pagination({
+function readPage({
   skip,
   limit,
   total: counted,
   totalCapped: countCapped = false,
-  hidden = 0,
   keyset,
-  onPrev,
-  onNext,
-  onPageChange,
-  onLimitChange,
-  pageSizeOptions = DEFAULT_PAGE_SIZES,
-}: PaginationProps) {
-  const { t } = useTranslation("common");
-
-  const page = Math.floor(skip / limit) + 1;
-  // Typed digits land here until they are committed, so "13" does not travel
-  // through page 1 on its way in.
-  const [draft, setDraft] = useState(String(page));
-  useEffect(() => setDraft(String(page)), [page]);
-
-  if (counted === 0) return null;
-
+}: PagingProps) {
   let total = counted;
-  let totalCapped = countCapped;
+  let capped = countCapped;
   if (keyset && countCapped) {
     const walked = skip + keyset.rows;
     total = keyset.hasNext ? Math.max(counted, walked) : walked;
-    totalCapped = keyset.hasNext;
+    capped = keyset.hasNext;
   }
-
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const isFirst = page <= 1;
-  const isLast = keyset
-    ? !keyset.hasNext
-    : !totalCapped && skip + limit >= total;
-  const from = total === 0 ? 0 : skip + 1;
-  const to = Math.min(skip + limit, total);
-  const pagesLabel = totalCapped ? `${totalPages}+` : String(totalPages);
-
-  const commitDraft = () => {
-    const parsed = Number.parseInt(draft, 10);
-    if (Number.isNaN(parsed)) {
-      setDraft(String(page));
-      return;
-    }
-    const clamped = Math.min(Math.max(parsed, 1), totalPages);
-    setDraft(String(clamped));
-    if (clamped !== page) onPageChange?.(clamped);
+  const isFirst = skip < limit;
+  const isLast = keyset ? !keyset.hasNext : !capped && skip + limit >= total;
+  const range = `${formatNumberLocale(skip + 1, 0)}–${formatNumberLocale(
+    Math.min(skip + limit, total),
+    0,
+  )}`;
+  return {
+    total,
+    capped,
+    range,
+    isFirst,
+    isLast,
+    // Everything is on the one page there is, or there is nothing at all.
+    onePage: counted === 0 || (isFirst && isLast),
   };
+}
+
+/**
+ * The two arrows and the range for a list's top bar, beside its count. The bar
+ * says when they show (`useArrowsRoom` in `ListControlBar.tsx`).
+ */
+export function PaginationArrows(props: PagingProps) {
+  const { t } = useTranslation("common");
+  const { total, range, isFirst, isLast, onePage } = readPage(props);
+  if (onePage) return null;
+  // The digits of the last page's range: what the first page is measured for.
+  const widest = `${2 * formatNumberLocale(total, 0).length + 1}ch`;
+  return (
+    // The group's name tells this pair from the one under the list.
+    <span
+      role="group"
+      aria-label={t("pagination.top")}
+      className="flex shrink-0 items-center gap-2 group-data-[arrows=hidden]/filters:hidden"
+    >
+      <span
+        style={{ "--widest": widest } as CSSProperties}
+        className="text-xs font-medium text-on tabular-nums group-data-[arrows=measured]/filters:min-w-[var(--widest)]"
+      >
+        {range}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="iconSm"
+          aria-label={t("actions.previous")}
+          disabled={isFirst}
+          onClick={props.onPrev}
+        >
+          <ChevronLeft size={16} />
+        </Button>
+        <Button
+          variant="outline"
+          size="iconSm"
+          aria-label={t("actions.next")}
+          disabled={isLast}
+          onClick={props.onNext}
+        >
+          <ChevronRight size={16} />
+        </Button>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The line under a list. Draws nothing when there is nothing to page through and
+ * no smaller page size would split the rows.
+ */
+export default function Pagination(props: PaginationProps) {
+  const {
+    skip,
+    limit,
+    hidden = 0,
+    onPrev,
+    onNext,
+    onLimitChange,
+    pageSizeOptions = DEFAULT_PAGE_SIZES,
+  } = props;
+  const { t } = useTranslation("common");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const { total, capped, range, isFirst, isLast, onePage } = readPage(props);
+
+  const picker = isPhone ? undefined : onLimitChange;
+  const splits = pageSizeOptions.some((size) => size < limit && size < total);
+  if (total === 0 || (onePage && !(picker && splits))) return null;
 
   const sizes = pageSizeOptions.includes(limit)
     ? pageSizeOptions
     : [...pageSizeOptions, limit].sort((a, b) => a - b);
 
-  const arrowClass =
-    "h-control w-control md:h-10 md:w-10 flex items-center justify-center rounded-lg border border-border bg-surface-card hover:bg-surface-insed disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
+  // The button to the first page goes away with the press: hand its focus on.
+  const goBack = () => {
+    if (skip <= limit) nextRef.current?.focus();
+    onPrev();
+  };
 
   return (
-    <div className="mt-4 md:mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl border border-border bg-surface-card">
-      <div className="flex items-center gap-3">
-        <span className="text-xs text-on-muted">
-          {t("pagination.showing")}{" "}
-          <span className="font-medium text-on tabular-nums">
-            {from}–{to}
-          </span>{" "}
-          {t("pagination.of")}{" "}
-          <span className="font-medium text-on tabular-nums">
-            {totalCapped ? t("pagination.moreThan", { count: total }) : total}
-          </span>
-          {hidden > 0 && ` ${t("pagination.hidden", { hidden })}`}
+    // The distance from the rows is its own, whatever the page spaces its blocks by.
+    <div className="!mt-3 flex items-center justify-between gap-x-5 px-1 text-sm [container-type:inline-size] md:justify-end">
+      {picker && (
+        <NativeSelect
+          plain
+          size="sm"
+          wrapperClassName="w-fit"
+          className="text-sm"
+          aria-label={t("pagination.rowsPerPage")}
+          value={String(limit)}
+          onChange={(e) => picker(Number(e.target.value))}
+        >
+          {sizes.map((size) => (
+            <option key={size} value={size}>
+              {t("pagination.perPage", { count: size })}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+      <span className="text-on-secondary tabular-nums">
+        <span className="font-medium text-on">{range}</span>{" "}
+        {t("pagination.of")}{" "}
+        <span className="font-medium text-on">
+          {capped
+            ? t("pagination.moreThan", { count: total })
+            : formatNumberLocale(total, 0)}
         </span>
-        {onLimitChange && (
-          <NativeSelect
-            wrapperClassName="w-fit"
-            aria-label={t("pagination.rowsPerPage")}
-            value={String(limit)}
-            onChange={(e) => onLimitChange(Number(e.target.value))}
-            className="text-xs"
+        {hidden > 0 && (
+          <span className="text-on-muted">
+            {" · "}
+            {t("pagination.hidden", { hidden })}
+          </span>
+        )}
+      </span>
+      {isPhone ? (
+        <span className="flex shrink-0 items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t("actions.previous")}
+            disabled={isFirst}
+            onClick={onPrev}
           >
-            {sizes.map((size) => (
-              <option key={size} value={size}>
-                {t("pagination.rows", { count: size })}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          disabled={isFirst}
-          onClick={onPrev}
-          className={arrowClass}
-          aria-label={t("actions.previous")}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        {onPageChange ? (
-          <span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-            <Input
-              type="number"
-              min={1}
-              max={totalPages}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={commitDraft}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitDraft();
-              }}
-              aria-label={t("pagination.page")}
-              wrapperClassName="w-16"
-              className="text-center px-2"
-            />
-            <span className="text-on-muted">/</span>
-            <span>{pagesLabel}</span>
-          </span>
-        ) : (
-          <span className="text-sm font-semibold tabular-nums px-2">
-            {page} / {pagesLabel}
-          </span>
-        )}
-        <button
-          disabled={isLast}
-          onClick={onNext}
-          className={arrowClass}
-          aria-label={t("actions.next")}
-        >
-          <ChevronRight size={18} />
-        </button>
-      </div>
+            <ChevronLeft size={16} />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t("actions.next")}
+            disabled={isLast}
+            onClick={onNext}
+          >
+            <ChevronRight size={16} />
+          </Button>
+        </span>
+      ) : (
+        <span className="flex items-center gap-2">
+          {!isFirst && (
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<ChevronLeft size={14} />}
+              onClick={goBack}
+            >
+              <span className={WORDS_NEED_ROOM}>{t("actions.previous")}</span>
+            </Button>
+          )}
+          {/* On the last page it stays, disabled, so the button before it does
+              not slide under the pointer. */}
+          <Button
+            ref={nextRef}
+            variant="outline"
+            size="sm"
+            rightIcon={<ChevronRight size={14} />}
+            disabled={isLast}
+            onClick={onNext}
+          >
+            <span className={WORDS_NEED_ROOM}>{t("actions.next")}</span>
+          </Button>
+        </span>
+      )}
     </div>
   );
 }
