@@ -569,6 +569,10 @@ under each release's tag:
 
 ### Fixed
 
+- **A stock take no longer turns an asset found on another shelf into new
+  stock.** An asset with no serial number was recorded as plain stock of its
+  product, and the asset itself came out as missing. Completing the count now
+  moves the asset to the shelf it was found on.
 - **A stock take can record a product found here but kept elsewhere.** Picking
   it in the search only said that it is kept outside the counted location. It
   now joins the count as a surplus of this place, and the stock where it is

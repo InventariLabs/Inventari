@@ -385,6 +385,7 @@ def _own_identity(
         template_id=goods.id if kind != 'no_card' else None,
         serial_number='SN-SHELF-1' if kind == 'serial' else None,
         meta_data={'equipment': {}} if kind == 'asset' else None,
+        module_name='equipment' if kind == 'asset' else None,
         storage_location_id=shelf.id,
         quantity=Decimal('1'),
     )
@@ -395,15 +396,16 @@ def _own_identity(
 
 
 class TestARecordThatIsItsOwnIdentity:
-    """A unit with a serial number, or goods with no card, found elsewhere.
+    """A serial unit, an asset or goods with no card, found elsewhere.
 
-    Neither can have a second record on the shelf it was found on: the serial
-    number is unique, and there is no card to open one from. Its one row
+    None can have a second record on the shelf it was found on: the serial
+    number is unique, an asset is one thing its register keeps, and goods with
+    no card give nothing to open one from. Its one row
     counts the shelf it was found on and keeps the shelf its record stands
     on, so the find is not lost and the count can say both things.
     """
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
     def test_its_row_is_counted_on_the_shelf_it_was_found_on(
         self,
         kind: str,
@@ -439,7 +441,7 @@ class TestARecordThatIsItsOwnIdentity:
         assert standing is not None
         assert standing.storage_location_id == shelf_one.id
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
     def test_closing_moves_it_and_reports_a_shortage_and_a_surplus(
         self,
         kind: str,

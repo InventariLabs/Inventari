@@ -861,11 +861,13 @@ async def add_surplus_item(
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, org_id, stock_take.storage_location_id
     )
-    owns_its_identity = item.template_id is None or bool(item.serial_number)
-    kept_outside = item.location_id not in set(tree_ids)
     # A registered asset is one thing its register keeps, not stock of its card.
     is_an_asset = bool(get_claimed_modules() & set(item.meta_data or {}))
-    if kept_outside and (owns_its_identity or is_an_asset):
+    owns_its_identity = (
+        item.template_id is None or bool(item.serial_number) or is_an_asset
+    )
+    kept_outside = item.location_id not in set(tree_ids)
+    if kept_outside and owns_its_identity:
         raise ConflictException(
             code='STOCK_TAKE_ITEM_OUTSIDE_LOCATION',
             message=get_error_message('stock_take_item_outside_location', lang),
@@ -1015,10 +1017,11 @@ async def _the_row_counted_where_found(
 ) -> StockTakeItem:
     """Move the row of a unit that owns its identity to the shelf it was found on.
 
-    A serial number is unique, and goods with no card have none to open a
-    second record from, so the unit cannot be a surplus on one shelf beside a
-    shortage on another. Its one row moves and keeps the record's shelf;
-    closing the count moves the record, and the report shows both sides.
+    A serial number is unique, an asset is one thing its register keeps, and
+    goods with no card have none to open a second record from, so the unit
+    cannot be a surplus on one shelf beside a shortage on another. Its one row
+    moves and keeps the record's shelf; closing the count moves the record, and
+    the report shows both sides.
     """
     _count_on(row, record, shelf_id, counted_quantity, paths)
     await db.flush()

@@ -916,11 +916,11 @@ shelf: a product with a line on the shelf is counted on it without asking which
 line you meant, and goods the count expected on another shelf are recorded as
 found on this one. Completing the count then shows them as a surplus on the
 shelf where you found them and, once the other shelf is counted, a shortage
-where they were expected. A unit with its own serial number, or goods with no
-product card, is counted on the shelf you found it on as well: completing the
-count moves it there, and the report shows it missing on the shelf it was
-expected on and found on yours (*found in another place* is the reason to
-pick when one is asked for).
+where they were expected. A unit with its own serial number, an asset, or
+goods with no product card, is counted on the shelf you found it on as well:
+completing the count moves it there, and the report shows it missing on the
+shelf it was expected on and found on yours (*found in another place* is the
+reason to pick when one is asked for).
 Scanning the next shelf's label moves you on;
 **Whole location** goes back to the full list. A label of a location outside
 the count is refused, naming the location being counted, and the screen goes
