@@ -32,6 +32,7 @@ import { ReadableError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { serveLocations } from "@/test/serveLocations";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
+import { confirmMissing } from "@/test/confirmMissing";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
 import { gate, settle } from "@/test/time";
 import {
@@ -3696,6 +3697,7 @@ describe("ReceiveGoodsPage", () => {
           name: "Correct, finish receiving",
         }),
       );
+      await confirmMissing(user);
       await waitFor(() => expect(state.confirm).toHaveBeenCalled());
 
       expect(openReceiptsHook).toHaveBeenLastCalledWith(null);
@@ -3759,6 +3761,7 @@ describe("ReceiveGoodsPage", () => {
       await user.click(
         await screen.findByRole("button", { name: "Correct, next" }),
       );
+      await confirmMissing(user);
 
       expect(
         await screen.findByText("Document doc-9#receive"),
@@ -3817,6 +3820,7 @@ describe("ReceiveGoodsPage", () => {
           name: "Correct, finish receiving",
         }),
       );
+      await confirmMissing(user);
 
       // The receipt exists as a draft: a second press would make another.
       expect(await screen.findByText("Document doc-9")).toBeInTheDocument();

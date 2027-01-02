@@ -2,7 +2,13 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useBackToScreen } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, Hourglass, Printer, RotateCcw } from "lucide-react";
+import {
+  CircleCheck,
+  CircleMinus,
+  Hourglass,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { extractApiError } from "@/lib/errors";
@@ -195,6 +201,8 @@ export function PostedActionResult({
   // they do not contradict each other. An undo waiting for approval has moved
   // nothing yet, so the posting still stands as told.
   const undone = reversal !== null && reversal.status !== "PENDING_APPROVAL";
+  const nothingReceived =
+    action === "receive" && !pending && postedNothing(document.lines);
   const number = (
     <Link
       to={`/warehouse/documents/${document.id}`}
@@ -229,6 +237,12 @@ export function PostedActionResult({
             aria-hidden="true"
             className="mt-0.5 shrink-0 text-on-warning"
           />
+        ) : nothingReceived ? (
+          <CircleMinus
+            size={24}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-on-secondary"
+          />
         ) : (
           <CircleCheck
             size={24}
@@ -238,17 +252,21 @@ export function PostedActionResult({
         )}
         <div className="min-w-0 space-y-1">
           <h2 className="text-sm md:text-lg font-semibold text-on">
-            {headline(t, action, pending, count, undone)}
+            {nothingReceived
+              ? t("posted.receive.nothingTitle")
+              : headline(t, action, pending, count, undone)}
           </h2>
           <p className="text-sm text-on-secondary">
-            {outcome(
-              t,
-              action,
-              pending,
-              undone,
-              waitingIn,
-              heldShare(document.lines),
-            )}{" "}
+            {nothingReceived
+              ? t("posted.receive.nothingBody")
+              : outcome(
+                  t,
+                  action,
+                  pending,
+                  undone,
+                  waitingIn,
+                  heldShare(document.lines),
+                )}{" "}
             {t("posted.documentIs")} {number}.
           </p>
           {/* A sentence about the order's state describes the posting and is

@@ -592,6 +592,10 @@ under each release's tag:
   kept in grams or millilitres. 12.99 was stored as 13.00, and a price below
   0.05 was refused. Prices already saved stay as they are: open the price list
   and type such a price again where it differs from the supplier's.
+- **Goods are no longer booked as missing on one tap.** Receiving on a phone
+  starts an ordered line at 0, and confirming it untouched recorded that
+  nothing came, or completed the receipt as if the goods were in stock. It now
+  asks first, and a receipt with nothing on it says that nothing was received.
 - **Scans are no longer discarded on one tap.** Where a delivery is already
   being picked or received, discarding that session's scans now asks first and
   lists what each of its deliveries loses.

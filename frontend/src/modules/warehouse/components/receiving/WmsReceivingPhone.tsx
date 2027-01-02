@@ -579,6 +579,60 @@ function differenceNote(
     : t("receiving.phone.overExpected", amount);
 }
 
+interface MissingQuestion {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+}
+
+/**
+ * What is asked before a count books goods as missing: a confirmed line cannot
+ * be reopened here, and an ended receipt with nothing on it cannot be undone.
+ * A short line is asked about once, at its own confirmation, so the last line
+ * only adds the question of a receipt with nothing received at all. Without a
+ * line on the card the receipt is ended as it stands.
+ */
+function missingQuestion(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  line: WmsReceiveLine | null,
+  quantity: number,
+  lines: WmsReceiveLine[],
+  ends: boolean,
+): MissingQuestion | null {
+  const ending = {
+    confirmLabel: t("receiving.phone.restConfirm"),
+    cancelLabel: t("receiving.phone.restKeep"),
+  };
+  const nothing =
+    quantity === 0 &&
+    lines.every((ln) => ln.id === line?.id || ln.received_quantity === 0);
+  if (ends && nothing) {
+    return {
+      title: t("scanSession.nothingCountedTitle"),
+      message: t("receiving.phone.nothingMessage"),
+      ...ending,
+    };
+  }
+  if (!line || line.expected_is_count || quantity >= line.expected_quantity) {
+    return null;
+  }
+  const amount = (value: number) =>
+    formatQuantityLocalized(t, value, line.uom_symbol);
+  const counted = t("receiving.phone.missingMessage", {
+    name: line.product_name ?? "",
+    counted: formatQuantityValue(quantity),
+    expected: amount(line.expected_quantity),
+  });
+  return {
+    title: t("receiving.phone.missingTitle", {
+      quantity: amount(line.expected_quantity - quantity),
+    }),
+    message: ends ? `${counted} ${t("receiving.phone.missingEnds")}` : counted,
+    ...(ends && ending),
+  };
+}
+
 /**
  * Why the plan chose this location, when no rule did: a rule names itself in
  * the row's own reason line. Spelled out key by key so the catalogue gate reads
@@ -1239,10 +1293,25 @@ export default function WmsReceivingPhone({
 
   const note = line ? differenceNote(t, line, quantity) : null;
   const reason = useGapReason(session.id, line, quantity);
-  const confirm = () => {
+  const question = missingQuestion(t, line, quantity, lines, !line || isLast);
+  const [askMissing, setAskMissing] = useState(false);
+  // A scan still counts under the open question, which then asks about a count
+  // that is no longer the one on the card.
+  useEffect(() => {
+    setAskMissing(false);
+  }, [line?.id, line?.received_quantity, quantity]);
+  const proceed = () => {
+    setAskMissing(false);
+    if (!line) return onComplete();
     const answer = reason.take();
     if (answer === false) return;
     void book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
+  };
+  const confirm = () => {
+    // A note still owed is said on the card, before any question covers it.
+    if (reason.take() === false) return;
+    if (question) setAskMissing(true);
+    else proceed();
   };
 
   const confirmButton = (
@@ -1373,7 +1442,7 @@ export default function WmsReceivingPhone({
           {line ? (
             !inCamera && confirmButton
           ) : (
-            <Button saves size="lg" isLoading={isLoading} onClick={onComplete}>
+            <Button saves size="lg" isLoading={isLoading} onClick={confirm}>
               {t("receiving.complete")}
             </Button>
           )}
@@ -1398,6 +1467,16 @@ export default function WmsReceivingPhone({
         }}
         onCancel={() => setAskRest(false)}
       />
+      {question && (
+        <ConfirmDialog
+          {...question}
+          open={askMissing}
+          // A scan on its way may still change the count being asked about.
+          confirmDisabled={isLoading}
+          onConfirm={proceed}
+          onCancel={() => setAskMissing(false)}
+        />
+      )}
     </Sheet>
   );
 }

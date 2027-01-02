@@ -460,6 +460,7 @@
     "confirmed": "Dokument potwierdzony — gotowy do realizacji",
     "pendingApproval": "Dokument wysłany do akceptacji",
     "completed": "Dokument zakończony — stan magazynowy zaktualizowany",
+    "completedNothing": "Dokument zakończony — stan magazynowy się nie zmienił",
     "completedRecordOnly": "Dokument zakończony — utrwala zmianę stanu, która już zaszła",
     "correctionApplied": "Korekta zastosowana — stan magazynowy skorygowany",
     "cancelled": "Dokument anulowany",
@@ -1601,7 +1602,12 @@
       "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
       "receivedInFull": "{{complete}} z {{total}} pozycji w pełnej ilości.",
       "knownLotDate": "Jeśli ta partia jest już zapisana, ta data nie zostanie użyta: partia zachowa swoją datę albo pozostanie bez daty.",
-      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
+      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem.",
+      "missingTitle": "Potwierdzić brak {{quantity}}?",
+      "missingMessage": "{{name}}: policzono {{counted}}, oczekiwano {{expected}} – po potwierdzeniu nie zmienisz już tutaj tej pozycji.",
+      "missingEnds": "Przyjęcie zostanie zakończone.",
+      "nothingMessage": "Nic nie trafi na stan, a przyjęcie zostanie zakończone. Nie da się tego cofnąć.",
+      "closing": "Kończę przyjęcie…"
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",
@@ -2701,7 +2707,9 @@
       "bodyHeldAll": "Całość trafiła do kwarantanny i nie jest dostępna.",
       "heldPart": "Część trafiła do kwarantanny i nie jest dostępna.",
       "another": "Przyjmij kolejne",
-      "undoneTitle": "Przyjęcie cofnięte"
+      "undoneTitle": "Przyjęcie cofnięte",
+      "nothingTitle": "Nic nie przyjęto",
+      "nothingBody": "Stan się nie zmienił."
     },
     "issue": {
       "title_one": "Wydano {{count}} pozycję",

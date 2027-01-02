@@ -212,7 +212,9 @@ export default function WmsReceivingPhoneDone({
           <div className="flex flex-col items-center gap-3 py-10">
             <LoadingSpinner />
             <p className="text-sm text-on-secondary">
-              {t("receiving.phone.posting")}
+              {received > 0
+                ? t("receiving.phone.posting")
+                : t("receiving.phone.closing")}
             </p>
           </div>
         )}

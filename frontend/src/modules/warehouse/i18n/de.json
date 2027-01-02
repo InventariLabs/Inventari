@@ -410,6 +410,7 @@
     "confirmed": "Dokument bestätigt — bereit zur Ausführung",
     "pendingApproval": "Dokument zur Genehmigung gesendet",
     "completed": "Dokument abgeschlossen — Bestand aktualisiert",
+    "completedNothing": "Dokument abgeschlossen — Bestand unverändert",
     "completedRecordOnly": "Beleg abgeschlossen — hält eine bereits erfolgte Bestandsänderung fest",
     "correctionApplied": "Korrektur angewendet — Bestand angepasst",
     "cancelled": "Dokument storniert",
@@ -1465,7 +1466,12 @@
       "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
       "receivedInFull": "{{complete}} von {{total}} Positionen vollständig erhalten.",
       "knownLotDate": "Ist diese Charge bereits erfasst, wird dieses Datum nicht verwendet: Die Charge behält ihr eigenes Datum oder bleibt ohne Datum.",
-      "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
+      "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an.",
+      "missingTitle": "Fehlmenge {{quantity}} bestätigen?",
+      "missingMessage": "{{name}}: {{counted}} von {{expected}} gezählt. Nach dem Bestätigen lässt sich diese Position hier nicht mehr ändern.",
+      "missingEnds": "Der Wareneingang wird damit abgeschlossen.",
+      "nothingMessage": "Es kommt nichts in den Bestand und der Wareneingang wird abgeschlossen. Das lässt sich nicht rückgängig machen.",
+      "closing": "Wareneingang wird abgeschlossen…"
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",
@@ -2501,7 +2507,9 @@
       "bodyHeldAll": "Alles wurde in Quarantäne genommen und ist nicht verfügbar.",
       "heldPart": "Ein Teil wurde in Quarantäne genommen und ist nicht verfügbar.",
       "another": "Weitere annehmen",
-      "undoneTitle": "Wareneingang rückgängig gemacht"
+      "undoneTitle": "Wareneingang rückgängig gemacht",
+      "nothingTitle": "Nichts wurde angenommen",
+      "nothingBody": "Der Bestand hat sich nicht geändert."
     },
     "issue": {
       "title_one": "{{count}} Position ausgegeben",
