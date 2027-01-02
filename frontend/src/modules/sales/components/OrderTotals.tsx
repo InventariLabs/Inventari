@@ -60,7 +60,7 @@ export function DraftOrderTotals({
   return (
     <>
       {failed && !linesFailed ? (
-        <p role="alert" className="m-0 text-sm text-danger">
+        <p role="alert" className="m-0 text-sm text-on-danger">
           {t("new.pricesFailed")}
         </p>
       ) : null}

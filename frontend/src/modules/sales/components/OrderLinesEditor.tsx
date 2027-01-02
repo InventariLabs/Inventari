@@ -99,7 +99,6 @@ export function OrderLinesEditor({
   discounts?: boolean;
 }) {
   const { t } = useTranslation("sales");
-  const money = useUnitMoney();
   const mayPrice = useHasPermission("sales:manage");
   const ownCurrency = useOrganizationCurrency();
   // A product's price is in the organization's currency, so an order in another one has
@@ -218,45 +217,15 @@ export function OrderLinesEditor({
                       update(line.key, { unitPrice: event.target.value })
                     }
                   />
-                ) : !standing &&
-                  line.product &&
-                  !priceInCurrency(line.product, currency) ? (
-                  <div className="space-y-1.5">
-                    <Input
-                      label={t("lines.netPrice")}
-                      description={
-                        kept[line.product.id]
-                          ? undefined
-                          : line.product.quoted
-                            ? t("lines.priceIfEmpty", {
-                                price: money(line.product.quoted, currency),
-                              })
-                            : line.pricePending
-                              ? t("lines.priceOptional")
-                              : t("lines.needsPrice")
-                      }
-                      inputMode="decimal"
-                      suffix={currency}
-                      value={line.unitPrice}
-                      error={typedNumberError(line.unitPrice)}
-                      onChange={(event) =>
-                        update(line.key, { unitPrice: event.target.value })
-                      }
-                    />
-                    <PriceOrigin product={line.product} />
-                  </div>
-                ) : line.product &&
-                  priceInCurrency(line.product, currency) &&
-                  line.product.price !== null ? (
-                  <div className="space-y-1.5">
-                    <span className={FIELD_LABEL_CLASS}>
-                      {t("lines.netPrice")}
-                    </span>
-                    <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">
-                      {money(line.product.price, currency)}
-                    </span>
-                    <PriceOrigin product={line.product} />
-                  </div>
+                ) : line.product ? (
+                  <ProductPrice
+                    product={line.product}
+                    line={line}
+                    currency={currency}
+                    standing={standing}
+                    kept={Boolean(kept[line.product.id])}
+                    onType={(unitPrice) => update(line.key, { unitPrice })}
+                  />
                 ) : null}
               </div>
               <div className={cn("min-w-0 md:row-start-1", columns.quantity)}>
@@ -337,7 +306,7 @@ export function OrderLinesEditor({
         ))}
       </ul>
       {pricing.failed ? (
-        <p role="alert" className="m-0 text-sm text-danger">
+        <p role="alert" className="m-0 text-sm text-on-danger">
           {t("new.pricesFailed")}
         </p>
       ) : null}
@@ -351,6 +320,61 @@ export function OrderLinesEditor({
           {t("lines.addService")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** A product's price: shown where it is known, a field to type it in where it is not. */
+function ProductPrice({
+  product,
+  line,
+  currency,
+  standing,
+  kept,
+  onType,
+}: {
+  product: NonNullable<LineDraft["product"]>;
+  line: LineDraft;
+  currency?: string;
+  standing: boolean;
+  /** Its price was kept from this form, so the field needs no hint. */
+  kept: boolean;
+  onType: (unitPrice: string) => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useUnitMoney();
+  const known = priceInCurrency(product, currency);
+  if (known ? product.price === null : standing) return null;
+
+  const hint = () => {
+    if (kept) return undefined;
+    if (product.quoted)
+      return t("lines.priceIfEmpty", {
+        price: money(product.quoted, currency),
+      });
+    return t(line.pricePending ? "lines.priceOptional" : "lines.needsPrice");
+  };
+  return (
+    <div className="space-y-1.5">
+      {known ? (
+        <>
+          <span className={FIELD_LABEL_CLASS}>{t("lines.netPrice")}</span>
+          <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">
+            {money(product.price, currency)}
+          </span>
+        </>
+      ) : (
+        <Input
+          label={t("lines.netPrice")}
+          description={hint()}
+          inputMode="decimal"
+          suffix={currency}
+          value={line.unitPrice}
+          error={typedNumberError(line.unitPrice)}
+          onChange={(event) => onType(event.target.value)}
+        />
+      )}
+      <PriceOrigin product={product} />
     </div>
   );
 }
