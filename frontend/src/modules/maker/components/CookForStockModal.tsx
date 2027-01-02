@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -23,21 +23,14 @@ import type { UomCategory } from "@/types";
 import { ProductSearchInput } from "./ProductSearchInput";
 import { ShortageModal } from "./ShortageModal";
 import { CookForStockReview } from "./CookForStockReview";
-import { parseShortageError } from "../lib/shortageError";
 import { OUTPUT_LOCATION_SCOPE } from "../lib/outputLocationScope";
-import { extractApiError } from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { queryKeys } from "@/hooks/queries/keys";
-import type { ProductOption } from "../api/products";
 import { findUom, isCountedUom, useUoms } from "@/modules/shared/hooks/useUoms";
-import {
-  createMakerRecipeFromCulinary,
-  createProductionOrderFromBridge,
-  discardBridgeRecipe,
-  findBridgedRecipe,
-  type MakerRecipeFromCulinary,
-} from "../api/recipeBridge";
+import { useBatchPlan, type BatchRequest } from "../hooks/useBatchPlan";
+import { findBridgedRecipe } from "../api/recipeBridge";
+import { newProductOf, stageProduct } from "../lib/stagedProduct";
 
 interface CookForStockModalProps {
   open: boolean;
@@ -52,30 +45,13 @@ interface SelectedProduct {
   uom_symbol: string | null;
 }
 
-interface StagedProduct {
-  name: string;
-  uomId: string;
-}
-
-function bridgeLookupEnabled(
-  open: boolean,
-  product: SelectedProduct | null,
-  staged: StagedProduct | null,
-): boolean {
-  return open && !!product && !staged;
-}
-
-/**
- * The output the bridge is asked for. A typed product goes with its run, so the
- * server saves the product, the recipe and the run together or none of them.
- */
+/** The product the batch makes: a saved one, or one to create with it. */
 function bridgeOutput(
   product: SelectedProduct,
-  staged: StagedProduct | null,
-  run: NonNullable<MakerRecipeFromCulinary["run"]>,
-): Pick<MakerRecipeFromCulinary, "output_template_id" | "new_output" | "run"> {
-  return staged
-    ? { new_output: { name: staged.name, uom_id: staged.uomId }, run }
+): Pick<BatchRequest, "output_template_id" | "new_output"> {
+  const created = newProductOf(product);
+  return created
+    ? { new_output: created }
     : { output_template_id: product.product_template_id };
 }
 
@@ -193,9 +169,29 @@ function rememberOutputLocation(id: string): void {
   writeJson(LAST_OUTPUT_LOCATION_KEY, id);
 }
 
+/** The batch to plan, or null while something in it is not chosen yet. */
+function batchRequest(
+  recipe: CookForStockModalProps["recipe"],
+  product: SelectedProduct | null,
+  storageId: string,
+  { yieldNum, plannedQty }: ReturnType<typeof planBatch>,
+): BatchRequest | null {
+  if (!product || !storageId || plannedQty === null) return null;
+  return {
+    source_recipe_id: recipe.id,
+    ...bridgeOutput(product),
+    name: recipe.name,
+    // One batch = one culinary cook; the order's planned_qty scales it.
+    batch_yield_qty: String(yieldNum),
+    run: { planned_qty: plannedQty, output_location_id: storageId },
+  };
+}
+
 /**
  * "Cook a batch for stock": snapshots the culinary recipe into a maker recipe
- * (frozen: later edits never propagate) and creates a DRAFT production order.
+ * (frozen: later edits never propagate) and creates a DRAFT production order,
+ * in one request. Everything typed stays in the sheet until that request plans
+ * the batch.
  * The snapshot is reused when the same (product, culinary recipe) pair already
  * has one.
  */
@@ -209,7 +205,6 @@ export function CookForStockModal({
   // catalogue.
   const { t } = useTranslation("recipes");
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   // Only what may hold stock, never a place a module owns. Scoped at the query,
   // so the remembered and single-location defaults below cannot land on one
   // either. No keepId: the modal opens holding nothing.
@@ -228,31 +223,13 @@ export function CookForStockModal({
   });
 
   const [product, setProduct] = useState<SelectedProduct | null>(null);
-  // A product typed into the search is staged until the sheet submits, so
-  // abandoning the sheet leaves no product behind.
-  const [stagedProduct, setStagedProduct] = useState<StagedProduct | null>(
-    null,
-  );
+  const staged = !!product && newProductOf(product) !== null;
   const [scale, setScale] = useState("1");
   // What one batch makes, in the product's unit. `null` is "not typed yet": the
   // servings then stand in when they fit the product.
   const [batchYield, setBatchYield] = useState<string | null>(null);
   const [storageId, setStorageId] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [shortage, setShortage] = useState<ReturnType<
-    typeof parseShortageError
-  > | null>(null);
-  // What this attempt saved without a run: the recipe, and whether its product
-  // was new. Left that way, both are deleted, or the catalogues keep entries
-  // nobody asked for.
-  const stranded = useRef<{ recipeId: string; withOutput: boolean } | null>(
-    null,
-  );
   const mayCreateProduct = useHasPermission("items:write");
-  // The recipe whose missing ingredients were already shown: a recipe that
-  // could not carry every ingredient is reviewed before a batch is planned from
-  // it.
-  const [reviewedRecipeId, setReviewedRecipeId] = useState<string | null>(null);
 
   // Default to the last batch's location, or to the only one there is.
   useEffect(() => {
@@ -284,7 +261,7 @@ export function CookForStockModal({
       recipe.id,
     ),
     queryFn: () => findBridgedRecipe(product!.product_template_id, recipe.id),
-    enabled: bridgeLookupEnabled(open, product, stagedProduct),
+    enabled: open && !!product && !staged,
   });
   const storedYield = bridged ? Number(bridged.batch_yield_qty) : null;
   const offered = offeredYield(t, {
@@ -297,140 +274,40 @@ export function CookForStockModal({
   const yieldText = batchYield ?? offered.yieldText;
   const { unit } = offered;
 
-  const { yieldNum, validYield, scaleNum, validScale, plannedQty } = planBatch(
-    yieldText,
-    scale,
-  );
-  const canSubmit =
-    !!product && validYield && validScale && !!storageId && !submitting;
+  const planned = planBatch(yieldText, scale);
+  const { yieldNum, validYield, scaleNum, validScale, plannedQty } = planned;
+  const batch = batchRequest(recipe, product, storageId, planned);
+  const {
+    ready,
+    submitting,
+    review,
+    shortage,
+    plan,
+    answer,
+    clear,
+    dismissShortage,
+  } = useBatchPlan(batch, (orderId) => {
+    rememberOutputLocation(storageId);
+    toast.success(t("cookForStock.success"));
+    reset();
+    navigate(`/maker/production/${orderId}`);
+  });
 
-  const handleSubmit = async (confirmShortage = false) => {
-    if (!product || !storageId || plannedQty === null) return;
-    setSubmitting(true);
-    try {
-      const run = {
-        planned_qty: plannedQty,
-        output_location_id: storageId,
-        confirm_shortage: confirmShortage,
-      };
-      const makerRecipe = await createMakerRecipeFromCulinary({
-        source_recipe_id: recipe.id,
-        ...bridgeOutput(product, stagedProduct, run),
-        name: recipe.name,
-        // One batch = one culinary cook; the order's planned_qty scales it.
-        batch_yield_qty: String(yieldNum),
-      });
-      const outputTemplateId = makerRecipe.output_template_id;
-      let orderId = makerRecipe.order_id;
-      if (makerRecipe.created && !orderId) {
-        stranded.current = {
-          recipeId: makerRecipe.id,
-          withOutput: !!stagedProduct,
-        };
-      }
-      if (stagedProduct) {
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.productTemplates.count,
-        });
-        setProduct({ ...product, product_template_id: outputTemplateId });
-        setStagedProduct(null);
-      }
-      // The pair has a BOM now, so a cached "no BOM yet" must not answer the
-      // next sheet.
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.maker.recipesAll,
-      });
-      if (!orderId) {
-        if (
-          makerRecipe.missing_ingredients?.length &&
-          makerRecipe.id !== reviewedRecipeId
-        ) {
-          setReviewedRecipeId(makerRecipe.id);
-          return;
-        }
-        const order = await createProductionOrderFromBridge({
-          ...run,
-          output_template_id: outputTemplateId,
-          recipe_id: makerRecipe.id,
-        });
-        orderId = order.id;
-      }
-      rememberOutputLocation(storageId);
-      // The order adopted the snapshot: nothing to clean up.
-      stranded.current = null;
-      toast.success(t("cookForStock.success"));
-      setReviewedRecipeId(null);
-      onClose();
-      navigate(`/maker/production/${orderId}`);
-    } catch (err) {
-      const shortageError = parseShortageError(err);
-      if (shortageError) {
-        setShortage(shortageError);
-      } else {
-        toast.error(extractApiError(err, t("cookForStock.error")));
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleClose = () => {
-    const left = stranded.current;
-    stranded.current = null;
-    // Fire and forget: a refusal means the snapshot is in use, so keeping it is
-    // right. Once it is discarded the lookup is known to be empty, so the next
-    // sheet does not start from the snapshot's yield while the lookup asks
-    // again.
-    if (left && product) {
-      const lookup = queryKeys.maker.bridgedRecipe(
-        product.product_template_id,
-        recipe.id,
-      );
-      void discardBridgeRecipe(left.recipeId, left.withOutput)
-        .then(() => queryClient.setQueryData(lookup, null))
-        .catch(() => undefined)
-        .then(() => {
-          if (left.withOutput) {
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.productTemplates.count,
-            });
-          }
-          return queryClient.invalidateQueries({
-            queryKey: queryKeys.maker.recipesAll,
-          });
-        });
-    }
-    if (stagedProduct || left?.withOutput) {
+  const reset = () => {
+    if (staged) {
       setProduct(null);
-      setStagedProduct(null);
       setBatchYield(null);
       setScale("1");
     }
-    setShortage(null);
-    setReviewedRecipeId(null);
+    clear();
     onClose();
   };
-
-  const stageProduct = async (
-    name: string,
-    uomId: string,
-  ): Promise<ProductOption> => ({
-    product_template_id: `pending:${uomId}`,
-    name,
-    sku: null,
-    barcode: null,
-    brand: null,
-    uom_id: uomId,
-    uom_symbol: null,
-    image_url: null,
-    is_stub: false,
-  });
 
   return (
     <>
       <Sheet
         open={open}
-        onClose={handleClose}
+        onClose={reset}
         maxWidth="md"
         aria-label={t("cookForStock.title")}
       >
@@ -449,16 +326,15 @@ export function CookForStockModal({
             </div>
           </div>
 
-          {reviewedRecipeId ? (
+          {review && product ? (
             <CookForStockReview
-              recipeId={reviewedRecipeId}
+              missing={review.missing}
+              output={product}
+              answered={review.answers.length > 0}
               submitting={submitting}
-              // Work done on the recipe: closing the sheet keeps it.
-              onAnswered={() => {
-                stranded.current = null;
-              }}
-              onCancel={handleClose}
-              onContinue={() => void handleSubmit(false)}
+              onAnswer={answer}
+              onCancel={reset}
+              onContinue={() => void plan()}
             />
           ) : (
             <>
@@ -471,10 +347,7 @@ export function CookForStockModal({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => {
-                        setProduct(null);
-                        setStagedProduct(null);
-                      }}
+                      onClick={() => setProduct(null)}
                       aria-label={t("cookForStock.changeProduct")}
                     >
                       {t("cookForStock.changeProduct")}
@@ -484,13 +357,6 @@ export function CookForStockModal({
                   <ProductSearchInput
                     onSelect={(p) => {
                       setBatchYield(null);
-                      const staged =
-                        p.product_template_id.startsWith("pending:");
-                      setStagedProduct(
-                        staged && p.uom_id
-                          ? { name: p.name, uomId: p.uom_id }
-                          : null,
-                      );
                       setProduct({
                         product_template_id: p.product_template_id,
                         name: p.name,
@@ -591,12 +457,12 @@ export function CookForStockModal({
               )}
 
               <div className="bar-controls flex justify-end gap-2 pt-2">
-                <Button variant="ghost" onClick={handleClose}>
+                <Button variant="ghost" onClick={reset}>
                   {t("common:actions.cancel")}
                 </Button>
                 <Button
-                  onClick={() => handleSubmit(false)}
-                  disabled={!canSubmit}
+                  onClick={() => void plan()}
+                  disabled={!ready}
                   data-testid="cook-for-stock-submit"
                 >
                   <ChefHat size={16} />
@@ -616,11 +482,8 @@ export function CookForStockModal({
           variant={shortage.error === "shortage_blocked" ? "danger" : "warning"}
           shortages={shortage.shortages}
           canConfirm={shortage.error === "shortage_warning"}
-          onConfirm={() => {
-            setShortage(null);
-            void handleSubmit(true);
-          }}
-          onCancel={() => setShortage(null)}
+          onConfirm={() => void plan(true)}
+          onCancel={dismissShortage}
         />
       )}
     </>

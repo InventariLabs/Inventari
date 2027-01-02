@@ -1,24 +1,26 @@
 import { describe, it, expect } from "vitest";
+import { http, HttpResponse } from "msw";
 import { recordRequests } from "@/test/requestLog";
-import {
-  createMakerRecipeFromCulinary,
-  createProductionOrderFromBridge,
-  discardBridgeRecipe,
-} from "./recipeBridge";
+import { server } from "@/test/mocks/server";
+import { planBatchFromCulinary } from "./recipeBridge";
 
 /**
- * "Cook a batch for stock" turns a culinary recipe into this module's records
- * through three calls. Each must hit its own path: the discard call deletes a
- * record, so a wrong path deletes the wrong thing.
+ * "Cook a batch for stock" is one request: it plans the run, or it is refused
+ * and nothing is saved.
  */
 describe("recipe → maker bridge", () => {
-  it("snapshots a culinary recipe into a maker recipe", async () => {
-    const log = recordRequests(() => ({ id: "m1", created: true }));
-    const body = { source_recipe_id: "r1", output_template_id: "t1" };
-    await expect(createMakerRecipeFromCulinary(body)).resolves.toMatchObject({
-      id: "m1",
-      created: true,
+  const body = {
+    source_recipe_id: "r1",
+    output_template_id: "t1",
+    run: { planned_qty: "6", output_location_id: "l1" },
+  };
+
+  it("plans the run with everything it needs in one request", async () => {
+    const log = recordRequests(() => ({ id: "m1", order_id: "o1" }));
+    await expect(planBatchFromCulinary(body as never)).resolves.toEqual({
+      orderId: "o1",
     });
+    expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({
       method: "POST",
       path: "/maker/recipes/from-recipe",
@@ -26,30 +28,28 @@ describe("recipe → maker bridge", () => {
     });
   });
 
-  it.each([false, true])(
-    "discards only the snapshot it names, its product too: %s",
-    async (withOutput) => {
-      const log = recordRequests(() => undefined);
-      await discardBridgeRecipe("m1", withOutput);
-      expect(log).toHaveLength(1);
-      expect(log[0]).toMatchObject({
-        method: "DELETE",
-        path: "/maker/recipes/m1",
-        query: { discard_output: String(withOutput) },
+  const refuse = (detail: object) =>
+    server.use(
+      http.post("/api/v1/maker/recipes/from-recipe", () =>
+        HttpResponse.json({ detail }, { status: 422 }),
+      ),
+    );
+
+  it.each([[[]], [[{ id: "i1", name: "walnuts", quantity: "1" }]]])(
+    "answers the ingredients to read first, also when none is left: %j",
+    async (missing) => {
+      refuse({ error: "missing_ingredients", missing_ingredients: missing });
+      await expect(planBatchFromCulinary(body as never)).resolves.toEqual({
+        orderId: null,
+        missing,
       });
     },
   );
 
-  it("opens a draft production order against the snapshot", async () => {
-    const log = recordRequests(() => ({ id: "o1" }));
-    const body = { recipe_id: "m1", batches: "1" };
-    await expect(
-      createProductionOrderFromBridge(body as never),
-    ).resolves.toEqual({ id: "o1" });
-    expect(log[0]).toMatchObject({
-      method: "POST",
-      path: "/maker/production/orders",
-      body,
+  it("passes any other refusal on", async () => {
+    refuse({ error: "shortage_warning", shortages: [] });
+    await expect(planBatchFromCulinary(body as never)).rejects.toMatchObject({
+      response: { status: 422 },
     });
   });
 });

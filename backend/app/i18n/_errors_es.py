@@ -485,6 +485,8 @@ ERRORS_ES: ErrorMessages = {
     'document_adjustment_lines_reference_items': 'Las líneas de un documento de ajuste deben hacer referencia a productos existentes',
     'recipe_collection_name_taken': 'Ya existe una colección de recetas llamada «{name}» en esta organización.',
     'recipe_name_taken': 'Ya existe una fórmula con este nombre para este producto.',
+    'maker_missing_ingredient_not_found': 'Este ingrediente ya no falta en la fórmula. Revise de nuevo los ingredientes.',
+    'bridge_missing_ingredients': 'Algunos ingredientes no están vinculados a ningún producto. Revíselos antes de planificar la tanda.',
     'bridge_yield_differs': 'Ya existe para este producto una fórmula creada a partir de esta fuente, que rinde {qty} por tanda; indique esa cantidad o cambie antes el rendimiento de la fórmula.',
     'bridge_yield_required': 'Este producto se lleva en {unit}, así que el número de raciones no puede ser el rendimiento; indique cuánto rinde una tanda en {unit}.',
     'recipe_not_found': 'Receta no encontrada',

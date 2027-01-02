@@ -1,8 +1,8 @@
 import { api } from "@/lib/api/client";
+import { extractApiErrorDetail } from "@/lib/errors";
 import type { components } from "@/types/api-generated";
 import type {
-  ProductionOrder,
-  ProductionOrderCreate,
+  MissingIngredient,
   RecipeCatalogItem,
   RecipeCatalogResponse,
 } from "../types/maker";
@@ -14,39 +14,46 @@ import type {
  * `recipe_cook_for_stock` slot.
  */
 
-export interface MakerRecipeFromCulinary {
-  /** Stamped as source_recipe_id (plain UUID, no FK). */
-  source_recipe_id: string;
-  /** The product made: one of these two. */
-  output_template_id?: string;
-  new_output?: components["schemas"]["BridgeOutputProduct"];
-  /** The draft run to plan in the same request. */
-  run?: components["schemas"]["BridgeRun"];
-  /** Both default to the culinary recipe's values. */
-  name?: string;
-  batch_yield_qty?: string;
-  batch_yield_uom_id?: string | null;
+export type BatchFromCulinary =
+  components["schemas"]["RecipeFromCulinaryCreate"] & {
+    run: components["schemas"]["BridgeRun"];
+  };
+
+export type MissingAnswer = components["schemas"]["MissingIngredientAnswer"];
+
+/** The run was planned, or the ingredients still missing are to be read first. */
+export type BatchOutcome =
+  { orderId: string } | { orderId: null; missing: MissingIngredient[] };
+
+function missingOf(err: unknown): MissingIngredient[] | null {
+  const detail = extractApiErrorDetail(err) as
+    { error?: string; missing_ingredients?: MissingIngredient[] } | undefined;
+  return detail?.error === "missing_ingredients"
+    ? (detail.missing_ingredients ?? [])
+    : null;
 }
 
 /**
- * The maker recipe a bridge call answers. `created` says whether this call made
- * it: the endpoint is idempotent, and a caller cleaning up an abandoned bridge
- * must not delete a record it did not make.
+ * Plan a run of a culinary recipe. The production recipe, the products typed as
+ * new, the answers to missing ingredients and the run are saved together: until
+ * the run is planned the server keeps nothing, so a sheet left at any moment,
+ * by a reload too, has nothing to clean up.
  */
-export type MakerRecipeBridgeResult = components["schemas"]["RecipeBridgeRead"];
-
-/**
- * Create the maker recipe snapshot of a culinary recipe, or reuse it
- * (idempotent per output × source pair).
- */
-export async function createMakerRecipeFromCulinary(
-  data: MakerRecipeFromCulinary,
-): Promise<MakerRecipeBridgeResult> {
-  const response = await api.post<MakerRecipeBridgeResult>(
-    "/maker/recipes/from-recipe",
-    data,
-  );
-  return response.data;
+export async function planBatchFromCulinary(
+  data: BatchFromCulinary,
+): Promise<BatchOutcome> {
+  try {
+    const response = await api.post<components["schemas"]["RecipeBridgeRead"]>(
+      "/maker/recipes/from-recipe",
+      data,
+    );
+    // A request with a run is answered with its order.
+    return { orderId: response.data.order_id! };
+  } catch (err) {
+    const missing = missingOf(err);
+    if (missing) return { orderId: null, missing };
+    throw err;
+  }
 }
 
 /**
@@ -65,28 +72,4 @@ export async function findBridgedRecipe(
       (item) => item.source_recipe_id === sourceRecipeId,
     ) ?? null
   );
-}
-
-/**
- * Delete a snapshot the bridge created and nobody adopted, with its product
- * when the bridge created that too. The backend refuses to delete a recipe a
- * production order references.
- */
-export async function discardBridgeRecipe(
-  recipeId: string,
-  withOutput: boolean,
-): Promise<void> {
-  await api.delete(`/maker/recipes/${recipeId}`, {
-    params: { discard_output: withOutput },
-  });
-}
-
-export async function createProductionOrderFromBridge(
-  data: ProductionOrderCreate,
-): Promise<ProductionOrder> {
-  const response = await api.post<ProductionOrder>(
-    "/maker/production/orders",
-    data,
-  );
-  return response.data;
 }

@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -469,7 +469,7 @@ async def create_recipe_from_culinary(
         source_snapshot_at=datetime.now(tz=UTC),
         missing_ingredients=[
             {
-                'id': str(uuid4()),
+                'id': str(ing.id),
                 'name': ing.name,
                 'quantity': str(ing.quantity),
                 'uom_id': str(ing.uom_id) if ing.uom_id else None,
@@ -602,8 +602,7 @@ async def delete_recipe(
     organization_id: UUID,
     recipe_id: UUID,
     user: UserContextDTO | None = None,
-) -> UUID:
-    """Delete the recipe and answer the product it made."""
+) -> None:
     from .exceptions import RecipeInUseError
 
     # Locked from the first read, so two deletes of the default cannot both
@@ -670,22 +669,6 @@ async def delete_recipe(
         if next_default is not None:
             next_default.is_default = True
             await db.flush()
-    return template_id
-
-
-async def formula_names_product(
-    db: AsyncSession, organization_id: UUID, template_id: UUID
-) -> bool:
-    """Whether any formula makes this product or takes it as an ingredient."""
-    makes = select(MakerRecipe.id).where(
-        MakerRecipe.organization_id == organization_id,
-        MakerRecipe.output_template_id == template_id,
-    )
-    takes = select(BoMLine.id).where(
-        BoMLine.organization_id == organization_id,
-        BoMLine.child_template_id == template_id,
-    )
-    return bool(await db.scalar(select(or_(makes.exists(), takes.exists()))))
 
 
 # ---------------------------------------------------------------------------

@@ -18646,7 +18646,7 @@
           "maker"
         ],
         "summary": "Create Recipe From Culinary",
-        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\nA ``new_output`` product (needs ``items:write``) and the draft ``run`` are\nsaved with the recipe or, when any of the three is refused, not at all. A run\nshort of stock is refused as ``POST /production/orders`` refuses it.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
+        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\nWith a ``run``, the recipe, the products typed as new (``items:write``), the\n``missing_answers`` and the draft run are saved together or not at all. A\nrecipe with missing ingredients answers 422 ``missing_ingredients`` with\nthose left after the answers until ``confirm_missing`` is sent. A run short\nof stock is refused as ``POST /production/orders`` refuses it.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
         "operationId": "create_recipe_from_culinary_api_v1_maker_recipes_from_recipe_post",
         "requestBody": {
           "content": {
@@ -18889,18 +18889,6 @@
               "format": "uuid",
               "title": "Recipe Id"
             }
-          },
-          {
-            "name": "discard_output",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records.",
-              "default": false,
-              "title": "Discard Output"
-            },
-            "description": "Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records."
           }
         ],
         "responses": {
@@ -60159,11 +60147,6 @@
       },
       "BoMLineCreateForRecipe": {
         "properties": {
-          "child_template_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Child Template Id"
-          },
           "qty_per_batch": {
             "anyOf": [
               {
@@ -60236,13 +60219,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "child_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Child Template Id"
           }
         },
         "type": "object",
         "required": [
-          "child_template_id",
           "qty_per_batch",
-          "unit"
+          "unit",
+          "child_template_id"
         ],
         "title": "BoMLineCreateForRecipe",
         "description": "Input for POST /recipes/{id}/bom-lines: add an ingredient.\n\nThe parent comes from the recipe in the path, so there is no\n``parent_template_id``: a product with several formulas cannot land a line\nin the wrong one."
@@ -62295,7 +62283,113 @@
         ],
         "title": "BookingSchema"
       },
-      "BridgeOutputProduct": {
+      "BridgeLine": {
+        "properties": {
+          "qty_per_batch": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty Per Batch"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Unit"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "yield_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Yield Loss Pct",
+            "default": "0"
+          },
+          "make_fresh": {
+            "type": "boolean",
+            "title": "Make Fresh",
+            "default": false
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "child_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Template Id"
+          },
+          "new_product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeNewProduct"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "qty_per_batch",
+          "unit"
+        ],
+        "title": "BridgeLine",
+        "description": "The line a missing ingredient becomes, of a product or of a new one."
+      },
+      "BridgeNewProduct": {
         "properties": {
           "name": {
             "type": "string",
@@ -62314,7 +62408,7 @@
           "name",
           "uom_id"
         ],
-        "title": "BridgeOutputProduct",
+        "title": "BridgeNewProduct",
         "description": "A product the bridge creates together with its recipe."
       },
       "BridgeRun": {
@@ -86431,6 +86525,31 @@
         "title": "MissingIngredient",
         "description": "An ingredient the recipe names but has no line for: it names no product."
       },
+      "MissingIngredientAnswer": {
+        "properties": {
+          "missing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Missing Id"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing_id"
+        ],
+        "title": "MissingIngredientAnswer",
+        "description": "One missing ingredient, linked to a product or done without."
+      },
       "ModelOption": {
         "properties": {
           "model": {
@@ -109819,7 +109938,7 @@
           "new_output": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BridgeOutputProduct"
+                "$ref": "#/components/schemas/BridgeNewProduct"
               },
               {
                 "type": "null"
@@ -109835,6 +109954,19 @@
                 "type": "null"
               }
             ]
+          },
+          "missing_answers": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIngredientAnswer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Missing Answers"
+          },
+          "confirm_missing": {
+            "type": "boolean",
+            "title": "Confirm Missing",
+            "default": false
           },
           "name": {
             "anyOf": [

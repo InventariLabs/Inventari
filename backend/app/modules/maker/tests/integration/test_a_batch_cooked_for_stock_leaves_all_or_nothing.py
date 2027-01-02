@@ -1,15 +1,17 @@
 """Cooking a culinary recipe into a new product: all of it is saved, or none.
 
 ``POST /maker/recipes/from-recipe`` with ``new_output`` and ``run`` creates the
-product, the production recipe and the draft run in one request. A recipe that
-names missing ingredients is read before a run is planned from it; leaving then
-takes the product along with the recipe (``discard_output``).
+product, the production recipe and the draft run in one request. A recipe with
+missing ingredients is refused until they are confirmed, and each answer to them
+is checked by the same request, so nothing exists before the run does.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -124,7 +126,8 @@ def test_a_refused_run_leaves_neither_product_nor_recipe(
     assert _saved(db_session, mk_org) == (1, 1, 1)
 
 
-def test_a_recipe_with_missing_ingredients_waits_for_its_reader(
+@pytest.fixture
+def cook(
     client: TestClient,
     mk_auth_headers: dict[str, str],
     mk_org: Organization,
@@ -132,68 +135,138 @@ def test_a_recipe_with_missing_ingredients_waits_for_its_reader(
     mk_output_loc: StorageLocation,
     pieces: Uom,
     db_session: Session,
+) -> Callable[..., Any]:
+    """Posts a recipe whose ``love`` names no product, with the given answers."""
+    culinary = _culinary(db_session, mk_org, mk_user, loose='love')
+    body = _request(culinary, mk_output_loc, pieces)
+
+    def post(**extra: Any) -> Any:
+        return client.post(_BRIDGE, headers=mk_auth_headers, json={**body, **extra})
+
+    return post
+
+
+def _missing(refused: Any) -> list[dict[str, Any]]:
+    assert refused.status_code == 422, refused.text
+    assert refused.json()['detail']['error'] == 'missing_ingredients'
+    missing: list[dict[str, Any]] = refused.json()['detail']['missing_ingredients']
+    return missing
+
+
+def _linked(missing_id: str, **product: Any) -> dict[str, Any]:
+    line = {'qty_per_batch': '1', 'unit': 'pcs', **product}
+    return {'missing_id': missing_id, 'line': line}
+
+
+def test_nothing_is_saved_while_missing_ingredients_are_read_and_answered(
+    cook: Callable[..., Any], mk_org: Organization, db_session: Session
 ) -> None:
-    body = _request(
-        _culinary(db_session, mk_org, mk_user, loose='love'),
-        mk_output_loc,
-        pieces,
-    )
+    (love,) = _missing(cook())
+    assert love['name'] == 'love'
+    assert _saved(db_session, mk_org) == (0, 0, 0)
 
-    made = client.post(_BRIDGE, headers=mk_auth_headers, json=body)
-
-    assert made.status_code == 201, made.text
-    assert made.json()['order_id'] is None
-    assert _saved(db_session, mk_org) == (1, 1, 0)
-
-    left = client.delete(
-        f'/api/v1/maker/recipes/{made.json()["id"]}',
-        headers=mk_auth_headers,
-        params={'discard_output': True},
-    )
-
-    assert left.status_code == 204, left.text
+    # The same ingredient keeps its id, so the next request can name it.
+    without = [{'missing_id': love['id'], 'line': None}]
+    assert _missing(cook(missing_answers=without)) == []
     assert _saved(db_session, mk_org) == (0, 0, 0)
 
 
-@pytest.mark.parametrize('another_formula', [False, True])
-def test_deleting_a_recipe_keeps_a_product_something_else_names(
-    client: TestClient,
-    mk_auth_headers: dict[str, str],
+@pytest.mark.parametrize('answered', [False, True])
+def test_a_confirmed_run_is_saved_with_what_was_answered(
+    cook: Callable[..., Any],
     mk_org: Organization,
-    mk_user: User,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    answered: bool,
+) -> None:
+    (love,) = _missing(cook())
+    answers = [{'missing_id': love['id'], 'line': None}] if answered else []
+
+    planned = cook(
+        missing_answers=answers,
+        confirm_missing=True,
+        run={
+            'planned_qty': '8',
+            'output_location_id': str(mk_output_loc.id),
+            'confirm_shortage': True,
+        },
+    )
+
+    assert planned.status_code == 201, planned.text
+    assert planned.json()['order_id']
+    left = [each['name'] for each in planned.json()['missing_ingredients']]
+    assert left == ([] if answered else ['love'])
+    assert _saved(db_session, mk_org) == (1, 1, 1)
+
+
+def test_an_ingredient_linked_to_a_new_product_counts_in_the_run(
+    cook: Callable[..., Any],
+    mk_org: Organization,
     mk_output_loc: StorageLocation,
     pieces: Uom,
     db_session: Session,
-    another_formula: bool,
 ) -> None:
-    """Without the flag the product always stays; with it, a second recipe for
-    the product keeps it."""
-    body = _request(
-        _culinary(db_session, mk_org, mk_user, loose='love'),
-        mk_output_loc,
-        pieces,
-    )
-    made = client.post(_BRIDGE, headers=mk_auth_headers, json=body).json()
-    if another_formula:
-        second = client.post(
-            '/api/v1/maker/recipes',
-            headers=mk_auth_headers,
-            json={
-                'output_template_id': made['output_template_id'],
-                'name': 'Second formula',
-                'batch_yield_qty': '1',
-            },
-        )
-        assert second.status_code == 201, second.text
+    (love,) = _missing(cook())
+    new = {'name': 'Love jar', 'uom_id': str(pieces.id)}
+    answers = [_linked(love['id'], new_product=new, uom_id=str(pieces.id))]
+    assert _missing(cook(missing_answers=answers)) == []
 
-    left = client.delete(
-        f'/api/v1/maker/recipes/{made["id"]}',
-        headers=mk_auth_headers,
-        params={'discard_output': another_formula},
+    short = cook(missing_answers=answers, confirm_missing=True)
+
+    assert short.status_code == 422, short.text
+    assert short.json()['detail']['error'] == 'shortage_warning'
+    names = {
+        each['child_template_name'] for each in short.json()['detail']['shortages']
+    }
+    assert names == {'Egg', 'Love jar'}
+    made = select(ProductTemplate.id).where(ProductTemplate.name == 'Love jar')
+    db_session.expire_all()
+    assert db_session.scalars(made).all() == []
+
+    planned = cook(
+        missing_answers=answers,
+        confirm_missing=True,
+        run={
+            'planned_qty': '8',
+            'output_location_id': str(mk_output_loc.id),
+            'confirm_shortage': True,
+        },
     )
 
-    assert left.status_code == 204, left.text
-    assert _saved(db_session, mk_org) == (1, int(another_formula), 0)
+    assert planned.status_code == 201, planned.text
+    assert len(planned.json()['lines']) == 2
+    assert len(db_session.scalars(made).all()) == 1
+    assert _saved(db_session, mk_org) == (1, 1, 1)
+
+
+def test_an_answer_the_recipe_refuses_is_refused_as_it_is_given(
+    cook: Callable[..., Any], mk_org: Organization, db_session: Session
+) -> None:
+    (love,) = _missing(cook())
+    egg = db_session.scalar(
+        select(ProductTemplate.id).where(ProductTemplate.name == 'Egg')
+    )
+
+    twice = cook(
+        missing_answers=[_linked(love['id'], child_template_id=str(egg))],
+    )
+
+    assert twice.status_code == 409, twice.text
+    assert twice.json()['detail']['code'] == 'DUPLICATE_BOM_LINE'
+    assert _saved(db_session, mk_org) == (0, 0, 0)
+
+
+def test_an_answer_to_an_ingredient_that_is_gone_names_itself(
+    cook: Callable[..., Any], mk_org: Organization, db_session: Session
+) -> None:
+    """The sheet reads this code to ask about the missing ingredients anew."""
+    stale = cook(missing_answers=[{'missing_id': str(uuid4()), 'line': None}])
+
+    assert stale.status_code == 404, stale.text
+    detail = stale.json()['detail']
+    assert detail['code'] == 'MAKER_MISSING_INGREDIENT_NOT_FOUND'
+    assert detail['message'].startswith('This ingredient is no longer missing')
+    assert _saved(db_session, mk_org) == (0, 0, 0)
 
 
 def test_a_new_product_needs_the_right_to_write_products(

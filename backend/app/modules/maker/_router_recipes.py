@@ -26,6 +26,7 @@ from app.core.exceptions import (
     ConflictException,
     ForbiddenException,
     NotFoundException,
+    UnprocessableException,
     map_service_errors,
 )
 from app.core.module_sdk import journal_config_change, record_settings
@@ -49,6 +50,7 @@ from ._schemas_recipes import (
     AvailabilityResponse,
     BoMLineCreateForRecipe,
     BoMLineUpdate,
+    BridgeNewProduct,
     IngredientAvailabilityItem,
     IngredientPriceRead,
     IngredientPriceUpdate,
@@ -96,12 +98,18 @@ async def _output_uom_symbol(
     return uom.symbol if uom else None
 
 
-def _require_items_write(user: UserContextDTO) -> None:
-    """For the requests that create or delete a product besides the recipe."""
+async def _new_product(
+    db: AsyncSession, org_id: UUID, data: BridgeNewProduct, user: UserContextDTO
+) -> UUID:
+    """A product created with the recipe, for an account that may create one."""
     if not user.has_permission(SystemPermission.ITEMS_WRITE):
         raise ForbiddenException(
             get_error_message('insufficient_permissions', get_current_lang())
         )
+    product = await core_api.product_templates.create_async(
+        db, org_id, data.name, uom_id=data.uom_id, user_id=user.id
+    )
+    return product.id
 
 
 async def _bridge_output(
@@ -112,21 +120,60 @@ async def _bridge_output(
 ) -> UUID:
     """The product the bridge's recipe makes, created here if it is a new one."""
     if data.new_output is not None:
-        _require_items_write(user)
-        product = await core_api.product_templates.create_async(
-            db,
-            org_id,
-            data.new_output.name,
-            uom_id=data.new_output.uom_id,
-            user_id=user.id,
-        )
-        return product.id
+        return await _new_product(db, org_id, data.new_output, user)
     assert data.output_template_id is not None  # the schema asks for one of two
     if not await core_api.product_templates.exists_for_org_async(
         db, org_id, data.output_template_id
     ):
         raise NotFoundException('output_template', get_current_lang())
     return data.output_template_id
+
+
+async def _answer_missing(
+    db: AsyncSession,
+    org_id: UUID,
+    recipe: MakerRecipe,
+    data: RecipeFromCulinaryCreate,
+    user: UserContextDTO,
+) -> None:
+    """Apply the answers, and refuse a run while nobody confirmed what is missing.
+
+    The refusal names what the answers leave, also when that is nothing, so each
+    answer can be checked before anything is saved.
+    """
+    had_missing = bool(recipe.missing_ingredients)
+    for answer in data.missing_answers:
+        if answer.line is None:
+            await missing_ingredients.remove_async(
+                db, org_id, recipe.id, answer.missing_id, user
+            )
+            continue
+        new, child_id = answer.line.new_product, answer.line.child_template_id
+        if new is not None:
+            child_id = await _new_product(db, org_id, new, user)
+        assert child_id is not None  # the schema asks for one of two
+        line = BoMLineCreateForRecipe(
+            child_template_id=child_id,
+            **answer.line.model_dump(exclude={'child_template_id', 'new_product'}),
+        )
+        try:
+            await missing_ingredients.link_async(
+                db, org_id, recipe.id, answer.missing_id, line, user
+            )
+        except DuplicateBomLineError as exc:
+            raise ConflictException('DUPLICATE_BOM_LINE', str(exc)) from exc
+    if data.missing_answers:
+        # The run reads the lines, and the new ones are not among those loaded.
+        await db.refresh(recipe, ['lines'])
+    if data.run is not None and had_missing and not data.confirm_missing:
+        raise UnprocessableException(
+            'missing_ingredients',
+            get_error_message('bridge_missing_ingredients', get_current_lang()),
+            details={
+                'error': 'missing_ingredients',
+                'missing_ingredients': recipe.missing_ingredients,
+            },
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -574,9 +621,11 @@ async def create_recipe_from_culinary(
 ) -> RecipeBridgeRead:
     """Create a maker recipe as a frozen snapshot of a culinary recipe.
 
-    A ``new_output`` product (needs ``items:write``) and the draft ``run`` are
-    saved with the recipe or, when any of the three is refused, not at all. A run
-    short of stock is refused as ``POST /production/orders`` refuses it.
+    With a ``run``, the recipe, the products typed as new (``items:write``), the
+    ``missing_answers`` and the draft run are saved together or not at all. A
+    recipe with missing ingredients answers 422 ``missing_ingredients`` with
+    those left after the answers until ``confirm_missing`` is sent. A run short
+    of stock is refused as ``POST /production/orders`` refuses it.
 
     404 when the culinary recipe does not exist in this organization, or the
     recipes module is disabled.
@@ -593,8 +642,10 @@ async def create_recipe_from_culinary(
             get_error_message('recipe_name_taken', get_current_lang()),
         ) from exc
 
+    await _answer_missing(db, org_id, recipe, data, current_user)
+
     order_id = None
-    if data.run is not None and not recipe.missing_ingredients:
+    if data.run is not None:
         order = await plan_draft_run(
             db,
             org_id,
@@ -690,31 +741,14 @@ async def update_recipe(
 @map_service_errors
 async def delete_recipe(
     recipe_id: UUID,
-    discard_output: bool = Query(
-        False,
-        description=(
-            'Also delete the product the recipe makes, unless another formula '
-            'names it. Needs items:write; refused for a product with records.'
-        ),
-    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> None:
-    if discard_output:
-        _require_items_write(current_user)
     try:
-        output_id = await recipe_service.delete_recipe(
-            db, org_id, recipe_id, current_user
-        )
+        await recipe_service.delete_recipe(db, org_id, recipe_id, current_user)
     except RecipeInUseError as exc:
         raise ConflictException('RECIPE_IN_USE', str(exc)) from exc
-    if discard_output and not await recipe_service.formula_names_product(
-        db, org_id, output_id
-    ):
-        await core_api.product_templates.delete_async(
-            db, output_id, org_id, current_user.id
-        )
 
 
 # ---------------------------------------------------------------------------

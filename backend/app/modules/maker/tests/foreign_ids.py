@@ -102,6 +102,15 @@ async def _kitchen_recipe_with_a_loose_line(org: Org) -> Any:
     return made['id']
 
 
+@record('kitchen_loose_ingredient')
+async def _kitchen_loose_ingredient(org: Org) -> Any:
+    """The ingredient that names no product, as the kitchen recipe keeps it."""
+    recipe_id = await org.get('kitchen_recipe_with_a_loose_line')
+    made = await org.call('GET', f'/api/v1/recipes/{recipe_id}')
+    (loose,) = [each for each in made['ingredients'] if not each['template_id']]
+    return loose['id']
+
+
 @record('missing_ingredient')
 async def _missing_ingredient(org: Org) -> Any:
     made = await org.call('GET', f'{_API}/recipes/{await org.get("copied_recipe")}')
@@ -225,6 +234,31 @@ CASES = [
                 'confirm_shortage': True,
             },
         },
+    ),
+    *(
+        Case(
+            f'POST {_API}/recipes/from-recipe',
+            {
+                'source_recipe_id': R('kitchen_recipe_with_a_loose_line'),
+                'output_template_id': R('unstocked_product'),
+                'batch_yield_qty': 1,
+                'missing_answers': [
+                    {
+                        'missing_id': R('kitchen_loose_ingredient'),
+                        'line': {
+                            **product,
+                            'qty_per_batch': 1,
+                            'unit': 'g',
+                            'uom_id': R('mass_unit'),
+                        },
+                    }
+                ],
+            },
+        )
+        for product in (
+            {'child_template_id': R('product2')},
+            {'new_product': {'name': 'Nettles', 'uom_id': R('mass_unit')}},
+        )
     ),
     Case(
         f'PATCH {_API}/recipes/{{recipe_id}}',

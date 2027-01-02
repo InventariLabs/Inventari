@@ -5185,9 +5185,11 @@ export interface paths {
          * Create Recipe From Culinary
          * @description Create a maker recipe as a frozen snapshot of a culinary recipe.
          *
-         *     A ``new_output`` product (needs ``items:write``) and the draft ``run`` are
-         *     saved with the recipe or, when any of the three is refused, not at all. A run
-         *     short of stock is refused as ``POST /production/orders`` refuses it.
+         *     With a ``run``, the recipe, the products typed as new (``items:write``), the
+         *     ``missing_answers`` and the draft run are saved together or not at all. A
+         *     recipe with missing ingredients answers 422 ``missing_ingredients`` with
+         *     those left after the answers until ``confirm_missing`` is sent. A run short
+         *     of stock is refused as ``POST /production/orders`` refuses it.
          *
          *     404 when the culinary recipe does not exist in this organization, or the
          *     recipes module is disabled.
@@ -16415,11 +16417,6 @@ export interface components {
          *     in the wrong one.
          */
         BoMLineCreateForRecipe: {
-            /**
-             * Child Template Id
-             * Format: uuid
-             */
-            child_template_id: string;
             /** Qty Per Batch */
             qty_per_batch: number | string;
             /** Unit */
@@ -16434,6 +16431,11 @@ export interface components {
             group_name?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Child Template Id
+             * Format: uuid
+             */
+            child_template_id: string;
         };
         /**
          * BoMLineRead
@@ -17175,10 +17177,33 @@ export interface components {
             money_events?: components["schemas"]["BookingMoneyEvent"][];
         };
         /**
-         * BridgeOutputProduct
+         * BridgeLine
+         * @description The line a missing ingredient becomes, of a product or of a new one.
+         */
+        BridgeLine: {
+            /** Qty Per Batch */
+            qty_per_batch: number | string;
+            /** Unit */
+            unit: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Yield Loss Pct */
+            yield_loss_pct?: number | string;
+            /** Make Fresh */
+            make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Child Template Id */
+            child_template_id?: string | null;
+            new_product?: components["schemas"]["BridgeNewProduct"] | null;
+        };
+        /**
+         * BridgeNewProduct
          * @description A product the bridge creates together with its recipe.
          */
-        BridgeOutputProduct: {
+        BridgeNewProduct: {
             /** Name */
             name: string;
             /**
@@ -25274,6 +25299,18 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /**
+         * MissingIngredientAnswer
+         * @description One missing ingredient, linked to a product or done without.
+         */
+        MissingIngredientAnswer: {
+            /**
+             * Missing Id
+             * Format: uuid
+             */
+            missing_id: string;
+            line?: components["schemas"]["BridgeLine"] | null;
+        };
         /** ModelOption */
         ModelOption: {
             /** Model */
@@ -33332,8 +33369,12 @@ export interface components {
             source_recipe_id: string;
             /** Output Template Id */
             output_template_id?: string | null;
-            new_output?: components["schemas"]["BridgeOutputProduct"] | null;
+            new_output?: components["schemas"]["BridgeNewProduct"] | null;
             run?: components["schemas"]["BridgeRun"] | null;
+            /** Missing Answers */
+            missing_answers?: components["schemas"]["MissingIngredientAnswer"][];
+            /** Confirm Missing */
+            confirm_missing?: boolean;
             /** Name */
             name?: string | null;
             /** Batch Yield Qty */
@@ -50427,10 +50468,7 @@ export interface operations {
     };
     delete_recipe_api_v1_maker_recipes__recipe_id__delete: {
         parameters: {
-            query?: {
-                /** @description Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records. */
-                discard_output?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 recipe_id: string;

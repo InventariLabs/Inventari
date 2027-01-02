@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/modules/maker/hooks/useRecipes", () => ({
   useAddBomLineToRecipe: () => ({ mutate: mocks.add, isPending: false }),
   useLinkMissingIngredient: () => ({ mutate: mocks.link, isPending: false }),
-  useRemoveMissingIngredient: () => ({ mutate: vi.fn() }),
+  useRemoveMissingIngredient: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/modules/shared/hooks/useUoms", () => ({
   useFlatUoms: () => ({
