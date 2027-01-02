@@ -3586,6 +3586,7 @@ describe("the lot of goods already counted on a phone", () => {
 
     await more(card, 5);
     await userEvent.click(next());
+    await confirmMissing(userEvent);
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
@@ -3631,6 +3632,7 @@ describe("the lot of goods already counted on a phone", () => {
     await open();
 
     await userEvent.click(next());
+    await confirmMissing(userEvent);
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).not.toHaveProperty("expiry_date");
@@ -3651,6 +3653,7 @@ describe("the lot of goods already counted on a phone", () => {
 
     await more(card, 2);
     await userEvent.click(next());
+    await confirmMissing(userEvent);
 
     const sheet = await screen.findByRole("dialog", {
       name: "Lots in this delivery",
