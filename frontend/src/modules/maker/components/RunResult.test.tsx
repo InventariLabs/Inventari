@@ -133,8 +133,8 @@ describe("a finished run against its recipe", () => {
     render(
       <RunResult
         order={bacon({
-          actual_qty: "2",
-          planned_qty: "2",
+          actual_qty: "11",
+          planned_qty: "12",
           output_uom_symbol: "pcs",
         })}
         measured={false}
@@ -144,6 +144,8 @@ describe("a finished run against its recipe", () => {
 
     expect(screen.queryByText("Lost")).toBeNull();
     expect(screen.queryByTestId("maker-run-weight-bar")).toBeNull();
+    // The batch was planned at twelve; the recipe makes one at a time.
+    expect(strip()).toHaveTextContent(/Came out11 pcs\.?planned: 12 pcs/);
     expect(strip()).toHaveTextContent("A piece cost");
   });
 

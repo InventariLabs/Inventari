@@ -184,7 +184,6 @@
       "totalCostGap_other": "{{count}} ingredientes não têm custo registrado, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
       "closedRunCostGap_one": "{{count}} ingrediente não tem custo registrado, então fica fora deste total: {{names}}. A produção está fechada, então o custo dele continuará desconhecido.",
       "closedRunCostGap_other": "{{count}} ingredientes não têm custo registrado, então ficam fora deste total: {{names}}. A produção está fechada, então o custo deles continuará desconhecido.",
-      "estimatedAtCompletion": "Estimativa na conclusão",
       "takenSoFar": "Custo dos ingredientes"
     },
     "ingredients": "O que entrou neste preparo",
@@ -294,7 +293,6 @@
       "status": "Status",
       "made": "Produzido",
       "unitCostColumn": "Custo unitário",
-      "resultColumn": "{{result}} por unidade",
       "totalColumn": "Custo do preparo",
       "open": "Abrir preparo"
     },
@@ -630,11 +628,17 @@
   "result": {
     "margin": {
       "label": "Margem",
-      "definition": "Preço de venda menos o custo de produção"
+      "definition": "Preço de venda menos o custo de produção",
+      "definitionLastBatch": "Preço de venda menos o custo do último preparo",
+      "definitionPlanned": "Preço de venda menos o custo estimado",
+      "definitionOfBatch": "Preço de venda menos o custo de produção, se tudo for vendido a {{price}}"
     },
     "savings": {
       "label": "Economia em relação ao preço da loja",
-      "definition": "Preço da loja menos o custo de produção"
+      "definition": "Preço da loja menos o custo de produção",
+      "definitionLastBatch": "Preço da loja menos o custo do último preparo",
+      "definitionPlanned": "Preço da loja menos o custo estimado",
+      "definitionOfBatch": "Preço da loja menos o custo de produção, contando tudo a {{price}}"
     }
   },
   "overproduction": {
@@ -710,6 +714,7 @@
     "costs": "Custos",
     "materialCost": "Ingredientes",
     "totalCost": "Total",
+    "plannedCost": "Custo previsto",
     "unitCost": "Por unidade",
     "whoAndWhen": "Quem e quando",
     "plannedBy": "Planejado por",

@@ -7,6 +7,7 @@ import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { WeightLeavesOut } from "@/modules/maker/components/WeightLeavesOut";
 import { lossFigure } from "@/modules/maker/lib/lossFigure";
+import { plannedNote } from "@/modules/maker/lib/plannedNote";
 import { runResult, type RunWeights } from "@/modules/maker/lib/runResult";
 import { unpricedLinesOf } from "@/modules/maker/lib/runLines";
 import { weight } from "@/modules/maker/lib/weight";
@@ -125,14 +126,17 @@ export function RunResult({
   const quantity = (value: string) =>
     formatQuantityLocalized(t, value, order.output_uom_symbol);
 
-  const inRecipe =
-    result.expectedOutput === null
-      ? null
-      : t("finished.inRecipe", {
-          value: quantity(formatDecimalQty(String(result.expectedOutput), 2)),
-        });
+  // A batch is planned at any size, so its plan is not the recipe's figure.
+  const expected =
+    result.recipeOutput !== null
+      ? t("finished.inRecipe", {
+          value: quantity(formatDecimalQty(String(result.recipeOutput), 2)),
+        })
+      : order.recipe_id
+        ? plannedNote(t, order)
+        : null;
   // A phone has room for two figures, so the loss stands under the output.
-  let outNote = inRecipe;
+  let outNote = expected;
   if (isPhone && weights) {
     const figure = lossFigure(weights.percent);
     outNote = figure.gain

@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { formatUnitCost } from "@/hooks/useMoney";
 import { formatMoney } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import { AttachmentLink } from "@/module-sdk";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { StepDays } from "@/modules/maker/components/StepDays";
+import {
+  CONSUMPTION_ROUNDING,
+  readableAmount,
+} from "@/modules/maker/lib/readableAmount";
 import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { BatchRecord } from "@/modules/maker/types/maker";
 
@@ -88,8 +91,7 @@ function BatchRecordSteps({ steps }: { steps: BatchRecord["steps"] }) {
  * unknown rather than zero; the note under it names the ingredient to price.
  */
 function BatchRecordCosts({ record }: { record: BatchRecord }) {
-  const { t, i18n } = useTranslation("maker");
-  const currency = useOrganizationCurrency();
+  const { t } = useTranslation("maker");
   const uncosted = record.uncosted_ingredients ?? 0;
   const ingredients = record.ingredients ?? [];
   const ingredientPriced = Math.max(ingredients.length - uncosted, 0);
@@ -115,16 +117,12 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
   const estimateKnown = record.estimated_total_cost != null;
   const gapId = "batch-record-cost-gap";
   const estimateGapId = "batch-record-estimate-gap";
-  // Money at the currency's places, finer only for a rate below the smallest
-  // coin.
-  const unitPrice = (value: string | number | null | undefined) => {
-    if (value === null || value === undefined) return "—";
-    const amount = formatUnitCost(value, currency, i18n.language);
-    const unit = record.output_uom_symbol;
-    return unit
-      ? t("detail.card.unitCost", { amount, unit: unitLabel(t, unit) })
-      : amount;
-  };
+  // One sentence answers for both where they leave out the same ingredients.
+  const sameGap = ingredients.every(
+    (line) =>
+      (line.unit_cost == null) === (line.estimated_unit_cost_snapshot == null),
+  );
+  const estimateGap = estimateKnown && !sameGap;
 
   return (
     <Section title={t("record.costs")}>
@@ -147,15 +145,15 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
             describedBy={gapId}
           />
         </Fact>
-        <Fact label={t("detail.card.estimatedAtCompletion")}>
+        <Fact label={t("record.plannedCost")}>
           <CostFigure
             value={record.estimated_total_cost ?? null}
             priced={estimatePriced}
             unpriced={estimateKnown ? estimateUnpriced.length : 0}
             announce={false}
-            describedBy={estimateKnown ? estimateGapId : undefined}
+            describedBy={estimateGap ? estimateGapId : gapId}
           />
-          {estimateKnown && (
+          {estimateGap && (
             <CostGapNote
               id={estimateGapId}
               priced={estimatePriced}
@@ -165,11 +163,15 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
           )}
         </Fact>
         <Fact label={t("record.unitCost")}>
-          {/* No known rate means no unit figure either: a zero would read as
-              free to make. */}
-          {uncosted > 0 && pricedLines === 0
-            ? "—"
-            : unitPrice(record.unit_cost)}
+          <CostFigure
+            value={record.unit_cost ?? null}
+            priced={pricedLines}
+            unpriced={uncosted}
+            perUnit
+            unit={unitLabel(t, record.output_uom_symbol)}
+            announce={false}
+            describedBy={gapId}
+          />
         </Fact>
       </dl>
       {ingredients.some((line) =>
@@ -183,6 +185,7 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
         id={gapId}
         priced={pricedLines}
         unpriced={uncosted}
+        perUnit
         names={uncostedNames}
       />
     </Section>
@@ -203,10 +206,18 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
     value === null || value === undefined
       ? "—"
       : formatMoney(value, currency, i18n.language);
-  const qty = (value: string | number | null | undefined, symbol = unit) =>
+  const qty = (value: string | number | null | undefined) =>
     value === null || value === undefined
       ? "—"
-      : formatQuantityLocalized(t, value, symbol);
+      : formatQuantityLocalized(t, value, unit);
+  // Read as on the batch's own page: 18 g, not 0.018 kg.
+  const taken = (
+    value: string | number | null | undefined,
+    lineUnit: string | null | undefined,
+  ) =>
+    value === null || value === undefined
+      ? "—"
+      : readableAmount(t, value, lineUnit ?? "", CONSUMPTION_ROUNDING);
 
   return (
     <article
@@ -265,8 +276,8 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
                   {line.template_name ?? "—"}
                 </span>
                 <span className="text-sm text-on print:text-black tabular-nums">
-                  {qty(line.consumed_qty, line.unit)}
-                  {line.cost != null && ` · ${money(line.cost)}`}
+                  {taken(line.consumed_qty, line.unit)}
+                  {` · ${money(line.cost)}`}
                 </span>
               </div>
               <ul className="mt-1 space-y-0.5 text-xs text-on-secondary print:text-black">
@@ -278,12 +289,12 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
                       {batch.expiry_date
                         ? t("record.batchLine", {
                             batch: batch.lot_name ?? t("batches.noBatch"),
-                            qty: qty(batch.quantity, line.unit),
+                            qty: taken(batch.quantity, line.unit),
                             date: formatDate(batch.expiry_date),
                           })
                         : t("record.batchLineNoDate", {
                             batch: batch.lot_name ?? t("batches.noBatch"),
-                            qty: qty(batch.quantity, line.unit),
+                            qty: taken(batch.quantity, line.unit),
                           })}
                     </li>
                   ))
@@ -292,7 +303,7 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
                   Number(line.shortfall_qty) > 0 && (
                     <li>
                       {t("record.shortfall", {
-                        qty: qty(line.shortfall_qty, line.unit),
+                        qty: taken(line.shortfall_qty, line.unit),
                       })}
                     </li>
                   )}

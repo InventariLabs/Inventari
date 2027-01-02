@@ -126,7 +126,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
     qty: recipe.batch_yield_qty,
   });
   const direction = useMakerSettings().data?.reference_direction;
-  const resultTerm = resultTerms(t, direction);
+  const resultTerm = resultTerms(t, direction, "planned");
   const priceWord = priceWords(t, direction);
   const updateRecipe = useUpdateMakerRecipe();
 
@@ -158,6 +158,18 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
     unitCost !== null && referencePrice !== null
       ? unitResult(referencePrice, unitCost, currency, i18n.language)
       : null;
+  const resultFigure =
+    result === null
+      ? null
+      : {
+          negative: result < 0,
+          // A margin or saving per unit is a rate, like the cost it subtracts:
+          // 0.0093 a gram is not 0.01.
+          text: t("detail.card.unitCost", {
+            amount: unitPrice(result),
+            unit: yieldUnit,
+          }),
+        };
 
   async function saveRefPrice() {
     if (refPriceDraft === null) return;
@@ -245,7 +257,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           price={unitPrice(recipe.reference_price)}
           priceWord={priceWord}
           priceHint={priceWord.hint(yieldUnit)}
-          result={result}
+          result={resultFigure}
           resultTerm={resultTerm}
           editor={priceEditor}
           onEditPrice={canManage ? editPrice : undefined}
@@ -299,7 +311,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               <PriceNote
                 priceWord={priceWord}
                 priceHint={priceWord.hint(yieldUnit)}
-                result={result}
+                result={resultFigure}
                 resultTerm={resultTerm}
                 editor={priceEditor}
                 onEditPrice={canManage ? editPrice : undefined}
@@ -383,7 +395,7 @@ interface PriceFigureProps {
   priceWord: ReturnType<typeof priceWords>;
   price: string;
   priceHint: string;
-  result: number | null;
+  result: { text: string; negative: boolean } | null;
   resultTerm: ReturnType<typeof resultTerms>;
   /** The open price editor; false while it is closed. */
   editor: ReactNode;
@@ -400,7 +412,6 @@ function PriceNote({
   editor,
   onEditPrice,
 }: Omit<PriceFigureProps, "price">) {
-  const unitPrice = useUnitPrice();
   return (
     <>
       <span id="maker-ref-price-hint">{priceHint}</span>
@@ -409,17 +420,15 @@ function PriceNote({
           <span
             className={cn(
               "flex items-center gap-1 font-medium",
-              result >= 0 ? "text-on-success" : "text-on-danger",
+              result.negative ? "text-on-danger" : "text-on-success",
             )}
           >
-            {result >= 0 ? (
-              <TrendingUp size={12} />
-            ) : (
+            {result.negative ? (
               <TrendingDown size={12} />
+            ) : (
+              <TrendingUp size={12} />
             )}
-            {/* A margin or saving per unit is a rate, like the cost it
-                subtracts: 0.0093 a gram is not 0.01. */}
-            {resultTerm.label}: {unitPrice(result)}
+            {resultTerm.label}: {result.text}
           </span>
           <span>{resultTerm.definition}</span>
         </>
@@ -462,7 +471,6 @@ function PhoneCostSummary({
   gaps: ReactNode;
 }) {
   const { t } = useTranslation("maker");
-  const unitPrice = useUnitPrice();
   return (
     <>
       <StatStrip
@@ -488,9 +496,11 @@ function PhoneCostSummary({
             <dl>
               <FieldRow label={resultTerm.label} note={resultTerm.definition}>
                 <span
-                  className={result >= 0 ? "text-accent-700" : "text-on-danger"}
+                  className={
+                    result.negative ? "text-on-danger" : "text-accent-700"
+                  }
                 >
-                  {unitPrice(result)}
+                  {result.text}
                 </span>
               </FieldRow>
             </dl>
