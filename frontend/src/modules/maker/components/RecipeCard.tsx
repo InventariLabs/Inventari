@@ -11,6 +11,7 @@ import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
 import { formatDate } from "@/utils/helpers";
 import { AvailabilityBadge } from "@/modules/maker/components/AvailabilityBadge";
 import { RecipeUnitCost } from "@/modules/maker/components/RecipeUnitCost";
+import { usePerUnit } from "@/modules/maker/hooks/usePerUnit";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { productUnderName } from "@/modules/maker/lib/productUnderName";
 
@@ -29,6 +30,7 @@ export function RecipeCard({
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
+  const perUnit = usePerUnit();
   // Adding ingredients writes the formula, which is the manager's.
   const canManage = useCanManage("maker");
 
@@ -41,7 +43,7 @@ export function RecipeCard({
     recipe.result !== null && !Number.isNaN(Number(recipe.result))
       ? Number(recipe.result)
       : null;
-  const resultTerm = resultTerms(t, recipe.reference_direction);
+  const resultTerm = resultTerms(t, recipe.reference_direction, "lastBatch");
 
   return (
     <Card
@@ -137,7 +139,10 @@ export function RecipeCard({
           <span className="font-medium tabular-nums shrink-0">
             {/* A margin or saving per unit is a rate like the cost: 0.0093 a
                 gram is not 0.01. */}
-            {formatUnitPrice(result, currency, i18n.language)}
+            {perUnit(
+              formatUnitPrice(result, currency, i18n.language),
+              recipe.stock_uom_symbol,
+            )}
           </span>
         </div>
       )}

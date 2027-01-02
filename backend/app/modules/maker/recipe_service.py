@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -358,6 +358,7 @@ async def _is_unit_of(
 async def create_recipe_from_culinary(
     db: AsyncSession,
     organization_id: UUID,
+    output_template_id: UUID,
     data: RecipeFromCulinaryCreate,
     user: UserContextDTO | None = None,
 ) -> tuple[MakerRecipe, bool]:
@@ -381,12 +382,12 @@ async def create_recipe_from_culinary(
     """
     # The lock of create_recipe: serializes the idempotency select and insert.
     await acquire_advisory_lock(
-        db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
+        db, bom_service.first_default_lock_key(organization_id, output_template_id)
     )
     existing = await db.scalar(
         select(MakerRecipe.id).where(
             MakerRecipe.organization_id == organization_id,
-            MakerRecipe.output_template_id == data.output_template_id,
+            MakerRecipe.output_template_id == output_template_id,
             MakerRecipe.source_recipe_id == data.source_recipe_id,
         )
     )
@@ -425,7 +426,7 @@ async def create_recipe_from_culinary(
     # is counted. For a weight or volume the caller must say what a batch makes.
     if data.batch_yield_qty is None:
         output_uom = await batch_yield_uom(
-            db, organization_id, data.output_template_id, data.batch_yield_uom_id
+            db, organization_id, output_template_id, data.batch_yield_uom_id
         )
         if output_uom is not None and await _is_measured_unit(
             db, organization_id, output_uom
@@ -438,7 +439,7 @@ async def create_recipe_from_culinary(
         await db.scalar(
             select(MakerRecipe.id).where(
                 MakerRecipe.organization_id == organization_id,
-                MakerRecipe.output_template_id == data.output_template_id,
+                MakerRecipe.output_template_id == output_template_id,
                 MakerRecipe.is_default.is_(True),
             )
         )
@@ -459,7 +460,7 @@ async def create_recipe_from_culinary(
 
     recipe = MakerRecipe(
         organization_id=organization_id,
-        output_template_id=data.output_template_id,
+        output_template_id=output_template_id,
         name=data.name or snapshot.name,
         batch_yield_qty=data.batch_yield_qty or Decimal(snapshot.servings),
         batch_yield_uom_id=data.batch_yield_uom_id,
@@ -468,7 +469,7 @@ async def create_recipe_from_culinary(
         source_snapshot_at=datetime.now(tz=UTC),
         missing_ingredients=[
             {
-                'id': str(uuid4()),
+                'id': str(ing.id),
                 'name': ing.name,
                 'quantity': str(ing.quantity),
                 'uom_id': str(ing.uom_id) if ing.uom_id else None,
@@ -491,7 +492,7 @@ async def create_recipe_from_culinary(
             BoMLine(
                 organization_id=organization_id,
                 recipe_id=recipe.id,
-                parent_template_id=data.output_template_id,
+                parent_template_id=output_template_id,
                 child_template_id=ing.template_id,
                 qty_per_batch=ing.quantity,
                 uom_id=ing.uom_id,
@@ -508,9 +509,7 @@ async def create_recipe_from_culinary(
         recipe,
         AuditAction.CREATE,
         {
-            'output': await ingredient_name(
-                db, organization_id, data.output_template_id
-            ),
+            'output': await ingredient_name(db, organization_id, output_template_id),
             'copied_from_culinary_recipe': snapshot.name,
             'lines': await _line_count(db, organization_id, recipe.id),
         },

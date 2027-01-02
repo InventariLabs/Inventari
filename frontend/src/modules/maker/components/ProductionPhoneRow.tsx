@@ -70,11 +70,14 @@ export function ProductionPhoneRow({ order }: { order: ProductionOrder }) {
       value={<RowSize order={order} />}
       subValue={
         costKnown ? (
-          <CostFigure
-            value={order.total_cost ?? null}
-            priced={1}
-            unpriced={order.uncosted_ingredients ?? 0}
-          />
+          <>
+            {t("productionList.card.cost")}:{" "}
+            <CostFigure
+              value={order.total_cost ?? null}
+              priced={1}
+              unpriced={order.uncosted_ingredients ?? 0}
+            />
+          </>
         ) : undefined
       }
     >

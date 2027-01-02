@@ -185,6 +185,7 @@
     "lines": "Pozycje",
     "asLastTime": "Jak ostatnio",
     "needLine": "Dodaj przynajmniej jedną pozycję z ilością.",
+    "pricesFailed": "Nie udało się policzyć cen. Przy zapisie zostaną wzięte aktualne.",
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
     "saveAndConfirm": "Zapisz i potwierdź",
@@ -235,6 +236,7 @@
     "searchFailed": "Wyszukiwanie nie powiodło się",
     "needsPrice": "Ten klient nie ma ceny na ten produkt — wpisz ją",
     "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę",
+    "priceIfEmpty": "Zostaw puste, żeby wziąć {{price}}",
     "written": "W wiadomości: „{{written}}”",
     "unmatched": "Nie dopasowano towaru",
     "noQuantity": "Brak ilości",
@@ -390,7 +392,8 @@
     "margin": "Zarobek (% ceny)",
     "noCost": "nieznany",
     "priceOf": "Cena: {{name}}",
-    "saved": "Zapisano cenę: {{name}}",
+    "saved": "Zapisano cenę: {{name}} – {{price}}",
+    "changed": "Zapisano cenę: {{name}} – {{price}} (było {{old}})",
     "removed": "Usunięto cenę: {{name}}",
     "unreadable": "Nie zapisano ceny: {{name}}. Nie udało się odczytać „{{typed}}”. Wpisz ją tak: {{example}}.",
     "lists": {
@@ -428,6 +431,7 @@
     "dispatch": "Skąd wydać towar",
     "saved": "Zapisano, skąd wydawać towar",
     "default": "Domyślne miejsce magazynu",
+    "defaultNamed": "Domyślnie: {{name}}",
     "choose": "Wybierz miejsce"
   },
   "partner": {

@@ -184,7 +184,6 @@
       "totalCostGap_other": "{{count}} Zutaten haben keine erfassten Kosten und fehlen daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
       "closedRunCostGap_one": "{{count}} Zutat hat keine erfassten Kosten und fehlt daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
       "closedRunCostGap_other": "{{count}} Zutaten haben keine erfassten Kosten und fehlen daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
-      "estimatedAtCompletion": "Schätzung bei Abschluss",
       "takenSoFar": "Kosten der Zutaten"
     },
     "ingredients": "Was in diesen Ansatz ging",
@@ -294,7 +293,6 @@
       "status": "Status",
       "made": "Hergestellt",
       "unitCostColumn": "Stückkosten",
-      "resultColumn": "{{result}} pro Stück",
       "totalColumn": "Kosten des Ansatzes",
       "open": "Ansatz öffnen"
     },
@@ -630,11 +628,17 @@
   "result": {
     "margin": {
       "label": "Marge",
-      "definition": "Verkaufspreis minus Herstellkosten"
+      "definition": "Verkaufspreis minus Herstellkosten",
+      "definitionLastBatch": "Verkaufspreis minus Kosten des letzten Ansatzes",
+      "definitionPlanned": "Verkaufspreis minus geschätzte Kosten",
+      "definitionOfBatch": "Verkaufspreis minus Herstellkosten, wenn alles zu {{price}} verkauft wird"
     },
     "savings": {
       "label": "Ersparnis ggü. Ladenpreis",
-      "definition": "Ladenpreis minus Herstellkosten"
+      "definition": "Ladenpreis minus Herstellkosten",
+      "definitionLastBatch": "Ladenpreis minus Kosten des letzten Ansatzes",
+      "definitionPlanned": "Ladenpreis minus geschätzte Kosten",
+      "definitionOfBatch": "Ladenpreis minus Herstellkosten, alles zu {{price}} gerechnet"
     }
   },
   "shortage": {
@@ -774,6 +778,7 @@
     "costs": "Kosten",
     "materialCost": "Zutaten",
     "totalCost": "Gesamt",
+    "plannedCost": "Geplante Kosten",
     "unitCost": "Pro Einheit",
     "whoAndWhen": "Wer und wann",
     "plannedBy": "Geplant",

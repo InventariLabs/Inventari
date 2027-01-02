@@ -9,7 +9,7 @@ import ReplenishSuggestionsModal from "./ReplenishSuggestionsModal";
 import ReplenishActionSlot from "./slots/ReplenishActionSlot";
 
 /**
- * The list of the shopping tile on a home's start page: one frame with the active
+ * The list of the shopping tile on the phone's start page: one frame with the active
  * list and, under it, the replenish button, which that page draws nowhere else.
  */
 export default function ShoppingListTile() {

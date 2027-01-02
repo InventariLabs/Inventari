@@ -5185,6 +5185,12 @@ export interface paths {
          * Create Recipe From Culinary
          * @description Create a maker recipe as a frozen snapshot of a culinary recipe.
          *
+         *     With a ``run``, the recipe, the products typed as new (``items:write``), the
+         *     ``missing_answers`` and the draft run are saved together or not at all. A
+         *     recipe with missing ingredients answers 422 ``missing_ingredients`` with
+         *     those left after the answers until ``confirm_missing`` is sent. A run short
+         *     of stock is refused as ``POST /production/orders`` refuses it.
+         *
          *     404 when the culinary recipe does not exist in this organization, or the
          *     recipes module is disabled.
          */
@@ -9409,6 +9415,26 @@ export interface paths {
          * @description The sheet's headers and a few rows, to choose which column is which.
          */
         post: operations["analyze_import_api_v1_sales_orders_import_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What the typed lines would be saved with; no order is stored.
+         */
+        post: operations["preview_api_v1_sales_orders_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16414,11 +16440,6 @@ export interface components {
          *     in the wrong one.
          */
         BoMLineCreateForRecipe: {
-            /**
-             * Child Template Id
-             * Format: uuid
-             */
-            child_template_id: string;
             /** Qty Per Batch */
             qty_per_batch: number | string;
             /** Unit */
@@ -16433,6 +16454,11 @@ export interface components {
             group_name?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Child Template Id
+             * Format: uuid
+             */
+            child_template_id: string;
         };
         /**
          * BoMLineRead
@@ -17172,6 +17198,57 @@ export interface components {
             charges?: components["schemas"]["ChargesSchema"] | null;
             /** Money Events */
             money_events?: components["schemas"]["BookingMoneyEvent"][];
+        };
+        /**
+         * BridgeLine
+         * @description The line a missing ingredient becomes, of a product or of a new one.
+         */
+        BridgeLine: {
+            /** Qty Per Batch */
+            qty_per_batch: number | string;
+            /** Unit */
+            unit: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Yield Loss Pct */
+            yield_loss_pct?: number | string;
+            /** Make Fresh */
+            make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Child Template Id */
+            child_template_id?: string | null;
+            new_product?: components["schemas"]["BridgeNewProduct"] | null;
+        };
+        /**
+         * BridgeNewProduct
+         * @description A product the bridge creates together with its recipe.
+         */
+        BridgeNewProduct: {
+            /** Name */
+            name: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+        };
+        /**
+         * BridgeRun
+         * @description The draft run to plan in the same transaction as the snapshot.
+         */
+        BridgeRun: {
+            /** Planned Qty */
+            planned_qty: number | string;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
         };
         /** BufferRuleIn */
         BufferRuleIn: {
@@ -25253,6 +25330,18 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /**
+         * MissingIngredientAnswer
+         * @description One missing ingredient, linked to a product or done without.
+         */
+        MissingIngredientAnswer: {
+            /**
+             * Missing Id
+             * Format: uuid
+             */
+            missing_id: string;
+            line?: components["schemas"]["BridgeLine"] | null;
+        };
         /** ModelOption */
         ModelOption: {
             /** Model */
@@ -26142,6 +26231,32 @@ export interface components {
             payments: components["schemas"]["PaymentOut"][];
             /** Invoice Records */
             invoice_records: components["schemas"]["InvoiceRecordOut"][];
+        };
+        /**
+         * OrderPreviewIn
+         * @description The lines of an order being typed; nothing is saved.
+         */
+        OrderPreviewIn: {
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Lines */
+            lines: components["schemas"]["PreviewLineIn"][];
+        };
+        /**
+         * OrderPreviewOut
+         * @description The sent lines, in their order, and what the priced ones come to.
+         */
+        OrderPreviewOut: {
+            /** Lines */
+            lines: components["schemas"]["PreviewLineOut"][];
+            /** Total Net */
+            total_net: string;
+            /** Total Tax */
+            total_tax: string;
+            /** Total Gross */
+            total_gross: string;
         };
         /** OrderRow */
         OrderRow: {
@@ -29645,6 +29760,42 @@ export interface components {
             unit_display?: string | null;
         };
         /**
+         * PreviewLineIn
+         * @description What prices one typed line.
+         */
+        PreviewLineIn: {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Discount Percent */
+            discount_percent?: number | string;
+            /** Tax Rate */
+            tax_rate?: number | string | null;
+        };
+        /**
+         * PreviewLineOut
+         * @description What one line would be saved with; all empty when nothing prices it.
+         */
+        PreviewLineOut: {
+            /** List Price */
+            list_price: string | null;
+            /** Price Source */
+            price_source: string | null;
+            /** Price Source Name */
+            price_source_name: string | null;
+            /** Price From Quantity */
+            price_from_quantity: string | null;
+            /** Line Net */
+            line_net: string | null;
+            /** Line Tax */
+            line_tax: string | null;
+            /** Line Gross */
+            line_gross: string | null;
+        };
+        /**
          * PreviousMeasurement
          * @description What the previous scheduled reconciliation pass measured, and when it ran.
          *
@@ -32971,6 +33122,8 @@ export interface components {
             estimated_unit_cost?: string | null;
             /** Created */
             created: boolean;
+            /** Order Id */
+            order_id?: string | null;
         };
         /** RecipeBulkDeleteRequest */
         RecipeBulkDeleteRequest: {
@@ -33309,11 +33462,14 @@ export interface components {
              * Format: uuid
              */
             source_recipe_id: string;
-            /**
-             * Output Template Id
-             * Format: uuid
-             */
-            output_template_id: string;
+            /** Output Template Id */
+            output_template_id?: string | null;
+            new_output?: components["schemas"]["BridgeNewProduct"] | null;
+            run?: components["schemas"]["BridgeRun"] | null;
+            /** Missing Answers */
+            missing_answers?: components["schemas"]["MissingIngredientAnswer"][];
+            /** Confirm Missing */
+            confirm_missing?: boolean;
             /** Name */
             name?: string | null;
             /** Batch Yield Qty */
@@ -48082,6 +48238,8 @@ export interface operations {
                 tracks_price?: boolean;
                 /** @description Hide the locations goods are not kept in (a receiving area, a quarantine location, and everything inside them): what a picker offers for goods that are to stay where they are put. */
                 exclude_held_back?: boolean;
+                /** @description Hide only the quarantine location and everything inside it, receiving areas staying: what a picker offers for goods to be taken from. */
+                exclude_quarantine?: boolean;
                 /** @description Count the records in each location. A picker offering places passes false: the counts are an aggregate over the records and no row of it prints one. The counts then read zero. */
                 counts?: boolean;
                 limit?: number;
@@ -59418,6 +59576,39 @@ export interface operations {
             };
         };
     };
+    preview_api_v1_sales_orders_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_api_v1_sales_orders__order_id__get: {
         parameters: {
             query?: never;
@@ -60601,7 +60792,9 @@ export interface operations {
     };
     delete_base_price_api_v1_sales_prices_base__product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -60666,7 +60859,9 @@ export interface operations {
     };
     delete_customer_price_api_v1_sales_prices_customers__partner_id___product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 partner_id: string;

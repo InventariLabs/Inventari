@@ -179,6 +179,7 @@
     "lines": "Lines",
     "asLastTime": "As last time",
     "needLine": "Add at least one line with a quantity.",
+    "pricesFailed": "The prices could not be worked out. Saving still takes the current ones.",
     "needCustomer": "Choose the customer first.",
     "saveOffer": "Save as offer",
     "saveAndConfirm": "Save and confirm",
@@ -229,6 +230,7 @@
     "searchFailed": "The search failed",
     "needsPrice": "This customer has no price for it — type one",
     "priceOptional": "Leave empty to take today's price",
+    "priceIfEmpty": "Leave empty to take {{price}}",
     "written": "In the message: “{{written}}”",
     "unmatched": "Not matched to a product",
     "noQuantity": "No quantity",
@@ -382,7 +384,8 @@
     "margin": "Profit (% of price)",
     "noCost": "not known",
     "priceOf": "Price of {{name}}",
-    "saved": "Price of {{name}} saved",
+    "saved": "Price of {{name}} saved: {{price}}",
+    "changed": "Price of {{name}} saved: {{price}} (was {{old}})",
     "removed": "Price of {{name}} removed",
     "unreadable": "Price of {{name}} not saved: could not read “{{typed}}”. Type it like this: {{example}}.",
     "lists": {
@@ -420,6 +423,7 @@
     "dispatch": "Goods ship from",
     "saved": "Saved where goods ship from",
     "default": "The default location",
+    "defaultNamed": "Default: {{name}}",
     "choose": "Choose a location"
   },
   "partner": {

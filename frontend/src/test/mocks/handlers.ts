@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import type { components } from "@/types/api-generated";
 import { onePage } from "@/test/mocks/page";
 
@@ -1306,6 +1306,12 @@ handlers.push(
       require_partner_tax_id: false,
     }),
   ),
+  // The order forms ask what unsaved lines would cost; the answer is still on
+  // its way until a test gives one.
+  http.post("*/api/v1/sales/orders/preview", async () => {
+    await delay("infinite");
+    return HttpResponse.error();
+  }),
   // A scanning sheet that goes away with its session open pauses it; every
   // test that unmounts one sends this, and only some care.
   http.post(

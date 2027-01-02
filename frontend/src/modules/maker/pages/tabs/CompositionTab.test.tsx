@@ -35,7 +35,6 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
     mutate: addBomLineMutate,
     isPending: false,
   }),
-  useLinkMissingIngredient: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteBomLine: () => ({
     mutateAsync: deleteBomLineMutate,
     isPending: false,

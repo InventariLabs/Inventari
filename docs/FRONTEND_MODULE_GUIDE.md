@@ -373,9 +373,9 @@ moduleRegistry.register({
 | `items_page_header_extra` | Items list page — above the table | `{}` | Render site only (extension point) |
 | `dashboard_widgets` | Dashboard — widget grid | `{ organizationId }` | Render site only (extension point) |
 | `quick_add_product_info` | Quick-add form — product info | `formData`, `storageTypeCode?`, `categoryContextTag?` | Active |
-| `dashboard_replenish_action` | Dashboard — the attention card's actions, beside "view all"; not on a home's start page on a phone | `onOpen` | Active |
+| `dashboard_replenish_action` | Dashboard — the attention card's actions, beside "view all"; not on the start page of a phone | `onOpen` | Active |
 | `dashboard_replenish_modal` | Dashboard replenishment modal | `isOpen`, `onClose` | Active |
-| `dashboard_activity_aside` | Dashboard — beside the recent moves; on a home's start page on a phone, a tile of its own (see "A tile on a home's start page") | `layout?` (`"tile"`) | Active |
+| `dashboard_activity_aside` | Dashboard — beside the recent moves; on the start page of a phone, a tile of its own (see "A tile on the phone's start page") | `layout?` (`"tile"`) | Active |
 | `storage_item_edit_modal` | Storage detail — item edit modal | `itemId`, `onClose` | Active |
 | `item_detail_extra` | Product detail page — below the movement history | `item` | Active |
 | `recipe_cook_for_stock` | Recipe detail page — the "cook a batch for stock" sheet | `open`, `onClose`, `recipe` | Active |
@@ -457,10 +457,10 @@ moduleRegistry.register({
 });
 ```
 
-### A tile on a home's start page
+### A tile on the phone's start page
 
-On a phone, `/inventory` of a home opens with small tiles that switch the list
-under them: products, locations, moves, then one for each contribution to
+On a phone, `/inventory` opens with small tiles that switch the list under
+them: products, locations, moves, then one for each contribution to
 `dashboard_activity_aside` that carries a `tab`, in `priority` order. The `tab`
 has the fields of a partner tab without `count`: `key` is the address
 (`/inventory?tab=<key>`; `products`, `places` and `moves` are the page's),

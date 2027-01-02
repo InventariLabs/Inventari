@@ -34,9 +34,11 @@ interface ProductSearchInputProps {
   defaultUomSymbol?: string | null;
   /**
    * Creates a product from the typed name and unit. A sheet that may be
-   * abandoned stages it instead, so leaving creates nothing.
+   * abandoned stages it instead, so leaving creates nothing. `null` offers no
+   * creating.
    */
-  createProduct?: (name: string, uomId: string) => Promise<ProductOption>;
+  createProduct?:
+    ((name: string, uomId: string) => Promise<ProductOption>) | null;
 }
 
 /** How many products the list shows. */

@@ -13,6 +13,7 @@ from app.core.contracts import (
     AuditAction,
     AuditTargetType,
     ProductTemplateDTO,
+    SystemPermission,
     UserContextDTO,
 )
 from app.core.deps import (
@@ -23,7 +24,9 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     ConflictException,
+    ForbiddenException,
     NotFoundException,
+    UnprocessableException,
     map_service_errors,
 )
 from app.core.module_sdk import journal_config_change, record_settings
@@ -40,11 +43,14 @@ from . import (
     stock_consumption,
 )
 from ._router_bom import _attach_child_names, _attach_unit_mismatch
+from ._router_production import plan_draft_run
 from ._schemas_bom import BoMLineRead
+from ._schemas_production import ProductionOrderCreate
 from ._schemas_recipes import (
     AvailabilityResponse,
     BoMLineCreateForRecipe,
     BoMLineUpdate,
+    BridgeNewProduct,
     IngredientAvailabilityItem,
     IngredientPriceRead,
     IngredientPriceUpdate,
@@ -90,6 +96,84 @@ async def _output_uom_symbol(
         db, org_id, recipe.output_template_id, recipe.batch_yield_uom_id
     )
     return uom.symbol if uom else None
+
+
+async def _new_product(
+    db: AsyncSession, org_id: UUID, data: BridgeNewProduct, user: UserContextDTO
+) -> UUID:
+    """A product created with the recipe, for an account that may create one."""
+    if not user.has_permission(SystemPermission.ITEMS_WRITE):
+        raise ForbiddenException(
+            get_error_message('insufficient_permissions', get_current_lang())
+        )
+    product = await core_api.product_templates.create_async(
+        db, org_id, data.name, uom_id=data.uom_id, user_id=user.id
+    )
+    return product.id
+
+
+async def _bridge_output(
+    db: AsyncSession,
+    org_id: UUID,
+    data: RecipeFromCulinaryCreate,
+    user: UserContextDTO,
+) -> UUID:
+    """The product the bridge's recipe makes, created here if it is a new one."""
+    if data.new_output is not None:
+        return await _new_product(db, org_id, data.new_output, user)
+    assert data.output_template_id is not None  # the schema asks for one of two
+    if not await core_api.product_templates.exists_for_org_async(
+        db, org_id, data.output_template_id
+    ):
+        raise NotFoundException('output_template', get_current_lang())
+    return data.output_template_id
+
+
+async def _answer_missing(
+    db: AsyncSession,
+    org_id: UUID,
+    recipe: MakerRecipe,
+    data: RecipeFromCulinaryCreate,
+    user: UserContextDTO,
+) -> None:
+    """Apply the answers, and refuse a run while nobody confirmed what is missing.
+
+    The refusal names what the answers leave, also when that is nothing, so each
+    answer can be checked before anything is saved.
+    """
+    had_missing = bool(recipe.missing_ingredients)
+    for answer in data.missing_answers:
+        if answer.line is None:
+            await missing_ingredients.remove_async(
+                db, org_id, recipe.id, answer.missing_id, user
+            )
+            continue
+        new, child_id = answer.line.new_product, answer.line.child_template_id
+        if new is not None:
+            child_id = await _new_product(db, org_id, new, user)
+        assert child_id is not None  # the schema asks for one of two
+        line = BoMLineCreateForRecipe(
+            child_template_id=child_id,
+            **answer.line.model_dump(exclude={'child_template_id', 'new_product'}),
+        )
+        try:
+            await missing_ingredients.link_async(
+                db, org_id, recipe.id, answer.missing_id, line, user
+            )
+        except DuplicateBomLineError as exc:
+            raise ConflictException('DUPLICATE_BOM_LINE', str(exc)) from exc
+    if data.missing_answers:
+        # The run reads the lines, and the new ones are not among those loaded.
+        await db.refresh(recipe, ['lines'])
+    if data.run is not None and had_missing and not data.confirm_missing:
+        raise UnprocessableException(
+            'missing_ingredients',
+            get_error_message('bridge_missing_ingredients', get_current_lang()),
+            details={
+                'error': 'missing_ingredients',
+                'missing_ingredients': recipe.missing_ingredients,
+            },
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -537,24 +621,42 @@ async def create_recipe_from_culinary(
 ) -> RecipeBridgeRead:
     """Create a maker recipe as a frozen snapshot of a culinary recipe.
 
+    With a ``run``, the recipe, the products typed as new (``items:write``), the
+    ``missing_answers`` and the draft run are saved together or not at all. A
+    recipe with missing ingredients answers 422 ``missing_ingredients`` with
+    those left after the answers until ``confirm_missing`` is sent. A run short
+    of stock is refused as ``POST /production/orders`` refuses it.
+
     404 when the culinary recipe does not exist in this organization, or the
     recipes module is disabled.
     """
-    exists = await core_api.product_templates.exists_for_org_async(
-        db, org_id, data.output_template_id
-    )
-    if not exists:
-        raise NotFoundException('output_template', get_current_lang())
+    output_template_id = await _bridge_output(db, org_id, data, current_user)
 
     try:
         recipe, created = await recipe_service.create_recipe_from_culinary(
-            db, org_id, data, current_user
+            db, org_id, output_template_id, data, current_user
         )
     except IntegrityError as exc:
         raise ConflictException(
             'RECIPE_NAME_TAKEN',
             get_error_message('recipe_name_taken', get_current_lang()),
         ) from exc
+
+    await _answer_missing(db, org_id, recipe, data, current_user)
+
+    order_id = None
+    if data.run is not None:
+        order = await plan_draft_run(
+            db,
+            org_id,
+            ProductionOrderCreate(
+                output_template_id=output_template_id,
+                recipe_id=recipe.id,
+                **data.run.model_dump(),
+            ),
+            current_user,
+        )
+        order_id = order.id
 
     await db.refresh(recipe)
     name = await _enrich_recipe_name(db, org_id, recipe)
@@ -565,6 +667,7 @@ async def create_recipe_from_culinary(
         output_template_name=name,
         batch_yield_uom_symbol=await _output_uom_symbol(db, org_id, recipe),
         created=created,
+        order_id=order_id,
     )
 
 

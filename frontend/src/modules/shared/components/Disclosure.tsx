@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 interface DisclosureProps {
   title: string;
   /** One line under the title that says what is inside. */
-  hint?: string;
+  hint?: ReactNode;
   /** Open on arrival, for a section that already holds something. */
   defaultOpen?: boolean;
   children: ReactNode;

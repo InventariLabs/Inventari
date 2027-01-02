@@ -444,6 +444,21 @@ async def get_monthly_result(
     return [MonthlyResultItem(**row) for row in rows]
 
 
+async def plan_draft_run(
+    db: AsyncSession,
+    org_id: UUID,
+    data: ProductionOrderCreate,
+    user: UserContextDTO,
+) -> ProductionOrder:
+    """A new DRAFT order, refused with what the shortage dialogs read."""
+    try:
+        return await production_service.create_order(db, org_id, data, user)
+    except ShortageBlockedError as exc:
+        raise _shortage_refusal('shortage_blocked', exc) from exc
+    except ShortageWarningError as exc:
+        raise _shortage_refusal('shortage_warning', exc) from exc
+
+
 @router.post(
     '/orders',
     response_model=ProductionOrderRead,
@@ -463,12 +478,7 @@ async def create_production_order(
       ``confirm_shortage=true``.
     - BLOCK: 422 with the shortage list, whatever ``confirm_shortage`` says.
     """
-    try:
-        order = await production_service.create_order(db, org_id, data, current_user)
-    except ShortageBlockedError as exc:
-        raise _shortage_refusal('shortage_blocked', exc) from exc
-    except ShortageWarningError as exc:
-        raise _shortage_refusal('shortage_warning', exc) from exc
+    order = await plan_draft_run(db, org_id, data, current_user)
     await db.refresh(order)
     return await _read_with_uom(db, org_id, order)
 

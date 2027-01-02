@@ -179,6 +179,7 @@
     "lines": "Líneas",
     "asLastTime": "Como la última vez",
     "needLine": "Añada al menos una línea con cantidad.",
+    "pricesFailed": "No se han podido calcular los precios. Al guardar se toman los actuales.",
     "needCustomer": "Elija primero el cliente.",
     "saveOffer": "Guardar como oferta",
     "saveAndConfirm": "Guardar y confirmar",
@@ -229,6 +230,7 @@
     "searchFailed": "La búsqueda falló",
     "needsPrice": "Este cliente no tiene precio para este producto — introduzca uno",
     "priceOptional": "Déjalo vacío para tomar el precio de hoy",
+    "priceIfEmpty": "Déjalo vacío para tomar {{price}}",
     "written": "En el mensaje: «{{written}}»",
     "unmatched": "Sin producto asignado",
     "noQuantity": "Sin cantidad",
@@ -382,7 +384,8 @@
     "margin": "Ganancia (% del precio)",
     "noCost": "desconocido",
     "priceOf": "Precio de {{name}}",
-    "saved": "Precio de {{name}} guardado",
+    "saved": "Precio de {{name}} guardado: {{price}}",
+    "changed": "Precio de {{name}} guardado: {{price}} (antes: {{old}})",
     "removed": "Precio de {{name}} eliminado",
     "unreadable": "Precio de {{name}} no guardado: no se pudo leer «{{typed}}». Escríbelo así: {{example}}.",
     "lists": {
@@ -420,6 +423,7 @@
     "dispatch": "De dónde sale la mercancía",
     "saved": "Guardado de dónde sale la mercancía",
     "default": "El predeterminado del almacén",
+    "defaultNamed": "Predeterminado: {{name}}",
     "choose": "Elija un lugar"
   },
   "partner": {

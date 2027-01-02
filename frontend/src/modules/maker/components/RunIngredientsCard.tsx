@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FoldRow, RecordFrame } from "@/module-sdk";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { useUnitPrice } from "@/hooks/useMoney";
 import { formatMoney } from "@/utils/formatters";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
 import { LineEstimateNote } from "@/modules/maker/components/LineEstimateNote";
+import { usePerUnit } from "@/modules/maker/hooks/usePerUnit";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import {
   CONSUMPTION_ROUNDING,
@@ -23,11 +25,14 @@ const ROW = "col-span-3 grid grid-cols-subgrid items-baseline gap-y-0.5 py-1.5";
 /** One amount of the card: what it is on the left, the money in the last column. */
 function SumRow({
   label,
+  note,
   children,
   tone,
   testId,
 }: {
   label: string;
+  /** What the amount is made of, under it. */
+  note?: string;
   children: ReactNode;
   tone?: string;
   testId?: string;
@@ -40,6 +45,7 @@ function SumRow({
       >
         {children}
       </span>
+      {note && <p className="col-span-3 text-xs text-on-muted">{note}</p>}
     </div>
   );
 }
@@ -80,6 +86,8 @@ function ResultRow({ order }: { order: ProductionOrder }) {
   const { i18n } = useTranslation("maker");
   const term = useResultTerms();
   const currency = useOrganizationCurrency();
+  const unitPrice = useUnitPrice();
+  const perUnitOf = usePerUnit();
   if (order.status !== "COMPLETED" || order.result_per_unit == null)
     return null;
   const perUnit = Number(order.result_per_unit);
@@ -87,6 +95,18 @@ function ResultRow({ order }: { order: ProductionOrder }) {
     <SumRow
       label={term.label}
       tone={perUnit >= 0 ? "text-on-success" : "text-on-danger"}
+      // Nothing has to be sold yet: the figure takes the recipe's price for
+      // every unit that came out.
+      note={
+        order.reference_price_snapshot == null
+          ? term.definition
+          : term.ofBatch(
+              perUnitOf(
+                unitPrice(order.reference_price_snapshot),
+                order.output_uom_symbol,
+              ),
+            )
+      }
       testId="maker-run-margin"
     >
       {formatMoney(perUnit * Number(order.actual_qty), currency, i18n.language)}
