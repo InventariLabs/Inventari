@@ -57,8 +57,10 @@ function headline(
   pending: boolean,
   count: number,
   undone: boolean,
+  nothingReceived: boolean,
 ): string {
   if (pending) return t("posted.pendingTitle");
+  if (nothingReceived) return t("posted.receive.nothingTitle");
   switch (action) {
     case "receive":
       return undone
@@ -109,8 +111,10 @@ function outcome(
   undone: boolean,
   waitingIn: string | null,
   held: "all" | "part" | null,
+  nothingReceived: boolean,
 ): string {
   if (pending) return t("posted.pendingBody");
+  if (nothingReceived) return t("posted.receive.nothingBody");
   if (undone) return t("posted.undoneBody");
   switch (action) {
     case "receive":
@@ -163,6 +167,36 @@ function undoState(document: WarehouseDocument, undoable: boolean) {
   const canUndo =
     undoable && !heldBack && !stockUsed && !postedNothing(document.lines);
   return { heldBack, stockUsed, canUndo };
+}
+
+function PostedIcon({
+  undone,
+  pending,
+  nothingReceived,
+}: {
+  undone: boolean;
+  pending: boolean;
+  nothingReceived: boolean;
+}) {
+  const shared = { size: 24, "aria-hidden": true } as const;
+  if (undone) {
+    return (
+      <RotateCcw {...shared} className="mt-0.5 shrink-0 text-on-secondary" />
+    );
+  }
+  if (pending) {
+    return (
+      <Hourglass {...shared} className="mt-0.5 shrink-0 text-on-warning" />
+    );
+  }
+  if (nothingReceived) {
+    return (
+      <CircleMinus {...shared} className="mt-0.5 shrink-0 text-on-secondary" />
+    );
+  }
+  return (
+    <CircleCheck {...shared} className="mt-0.5 shrink-0 text-success-600" />
+  );
 }
 
 /**
@@ -225,48 +259,25 @@ export function PostedActionResult({
   return (
     <Card className="space-y-4 p-4 md:p-6" aria-live="polite">
       <div className="flex items-start gap-3">
-        {undone ? (
-          <RotateCcw
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-on-secondary"
-          />
-        ) : pending ? (
-          <Hourglass
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-on-warning"
-          />
-        ) : nothingReceived ? (
-          <CircleMinus
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-on-secondary"
-          />
-        ) : (
-          <CircleCheck
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-success-600"
-          />
-        )}
+        <PostedIcon
+          undone={undone}
+          pending={pending}
+          nothingReceived={nothingReceived}
+        />
         <div className="min-w-0 space-y-1">
           <h2 className="text-sm md:text-lg font-semibold text-on">
-            {nothingReceived
-              ? t("posted.receive.nothingTitle")
-              : headline(t, action, pending, count, undone)}
+            {headline(t, action, pending, count, undone, nothingReceived)}
           </h2>
           <p className="text-sm text-on-secondary">
-            {nothingReceived
-              ? t("posted.receive.nothingBody")
-              : outcome(
-                  t,
-                  action,
-                  pending,
-                  undone,
-                  waitingIn,
-                  heldShare(document.lines),
-                )}{" "}
+            {outcome(
+              t,
+              action,
+              pending,
+              undone,
+              waitingIn,
+              heldShare(document.lines),
+              nothingReceived,
+            )}{" "}
             {t("posted.documentIs")} {number}.
           </p>
           {/* A sentence about the order's state describes the posting and is

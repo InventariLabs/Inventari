@@ -633,6 +633,51 @@ function missingQuestion(
   };
 }
 
+/** Asks `missingQuestion` before `proceed`, or proceeds when nothing is missing. */
+function useMissingQuestion({
+  line,
+  quantity,
+  lines,
+  isLast,
+  isLoading,
+  proceed,
+}: {
+  line: WmsReceiveLine | null;
+  quantity: number;
+  lines: WmsReceiveLine[];
+  isLast: boolean;
+  isLoading: boolean;
+  proceed: () => void;
+}) {
+  const { t } = useTranslation(["warehouse", "common"]);
+  const [open, setOpen] = useState(false);
+  // A scan still counts under the open question and changes the count it asks
+  // about, so the question closes.
+  useEffect(() => {
+    setOpen(false);
+  }, [line?.id, line?.received_quantity, quantity]);
+  const question = missingQuestion(t, line, quantity, lines, !line || isLast);
+  return {
+    ask: () => {
+      if (question) setOpen(true);
+      else proceed();
+    },
+    dialog: question && (
+      <ConfirmDialog
+        {...question}
+        open={open}
+        // A scan on its way may still change the count being asked about.
+        confirmDisabled={isLoading}
+        onConfirm={() => {
+          setOpen(false);
+          proceed();
+        }}
+        onCancel={() => setOpen(false)}
+      />
+    ),
+  };
+}
+
 /**
  * Why the plan chose this location, when no rule did: a rule names itself in
  * the row's own reason line. Spelled out key by key so the catalogue gate reads
@@ -1293,25 +1338,23 @@ export default function WmsReceivingPhone({
 
   const note = line ? differenceNote(t, line, quantity) : null;
   const reason = useGapReason(session.id, line, quantity);
-  const question = missingQuestion(t, line, quantity, lines, !line || isLast);
-  const [askMissing, setAskMissing] = useState(false);
-  // A scan still counts under the open question, which then asks about a count
-  // that is no longer the one on the card.
-  useEffect(() => {
-    setAskMissing(false);
-  }, [line?.id, line?.received_quantity, quantity]);
   const proceed = () => {
-    setAskMissing(false);
     if (!line) return onComplete();
     const answer = reason.take();
     if (answer === false) return;
     void book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
   };
+  const missing = useMissingQuestion({
+    line,
+    quantity,
+    lines,
+    isLast,
+    isLoading,
+    proceed,
+  });
   const confirm = () => {
     // A note still owed is said on the card, before any question covers it.
-    if (reason.take() === false) return;
-    if (question) setAskMissing(true);
-    else proceed();
+    if (reason.take() !== false) missing.ask();
   };
 
   const confirmButton = (
@@ -1467,16 +1510,7 @@ export default function WmsReceivingPhone({
         }}
         onCancel={() => setAskRest(false)}
       />
-      {question && (
-        <ConfirmDialog
-          {...question}
-          open={askMissing}
-          // A scan on its way may still change the count being asked about.
-          confirmDisabled={isLoading}
-          onConfirm={proceed}
-          onCancel={() => setAskMissing(false)}
-        />
-      )}
+      {missing.dialog}
     </Sheet>
   );
 }
