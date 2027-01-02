@@ -585,6 +585,12 @@ under each release's tag:
 - **Scans are no longer discarded on one tap.** Where a delivery is already
   being picked or received, discarding that session's scans now asks first and
   lists what each of its deliveries loses.
+- **Sales no longer ships goods held in quarantine.** A quarantine location
+  could be chosen under **Prices → Goods ship from**, and its goods were then
+  promised to customers. It is no longer offered, and is refused through the API
+  (`SALES_DISPATCH_FROM_QUARANTINE`). With nothing chosen, the field now names
+  the default location. If yours is set to a quarantine location, choose another
+  one: orders reserve nothing from it.
 - **An equipment return protocol signs the receiving side with whoever took
   the asset back.** It printed the name of the person who had handed it out. A
   return layout saved in your templates keeps the old line: use **Reset to

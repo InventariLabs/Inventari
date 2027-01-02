@@ -34,6 +34,7 @@ from app.modules.warehouse.warehouse_api import (
 
 from ._invoice import follow_returns, write_shipment_records
 from ._orders import MODULE, touch
+from ._settings import QUARANTINE
 from ._shelf_life import expires_from, min_days_left
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
 
@@ -120,8 +121,9 @@ async def dispatch_shelves_many(
 ) -> dict[tuple[UUID, UUID | None], list[UUID]]:
     """The shelves each (dispatch place, customer) takes from: the place and all under it.
 
-    Receiving and quarantine areas under the place are left out, but count when the
-    chosen place is one or lies in one.
+    Quarantine is always left out, also when the chosen place has become one since it
+    was chosen. A receiving area is left out unless the chosen place is one or lies in
+    one.
     """
 
     if not draws:
@@ -130,7 +132,10 @@ async def dispatch_shelves_many(
     held_back = await core_api.locations.held_back_async(db, org_id)
     return {
         (place, partner): [
-            shelf for shelf in shelves if place in held_back or shelf not in held_back
+            shelf
+            for shelf in shelves
+            if shelf not in held_back
+            or (place in held_back and held_back[shelf] != QUARANTINE)
         ]
         for (place, partner), shelves in zones.items()
     }

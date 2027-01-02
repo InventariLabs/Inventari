@@ -420,6 +420,7 @@
     "dispatch": "De dónde sale la mercancía",
     "saved": "Guardado de dónde sale la mercancía",
     "default": "El predeterminado del almacén",
+    "defaultNamed": "Predeterminado: {{name}}",
     "choose": "Elija un lugar"
   },
   "partner": {

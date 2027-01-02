@@ -593,6 +593,7 @@ ERRORS_PT: ErrorMessages = {
     'sales_payment_method_unknown': 'Escolha um método de pagamento da lista',
     'sales_nothing_to_pay': 'Nesta encomenda não há nada por pagar',
     'sales_no_dispatch_location': 'Escolha de onde a mercadoria é expedida',
+    'sales_dispatch_from_quarantine': 'Não se expede a partir de um local de quarentena: a mercadoria está retida ali. Escolha outro local.',
     'sales_stock_line_needs_product': 'Uma linha de stock indica um produto',
     'sales_line_unit_not_product': 'Uma linha de produto é vendida na unidade própria do produto — use essa unidade ou deixe a unidade vazia',
     'sales_line_needs_name': 'Uma linha tem um nome',

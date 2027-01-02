@@ -420,6 +420,7 @@
     "dispatch": "Ware kommt aus",
     "saved": "Gespeichert, woher die Ware kommt",
     "default": "Standard des Lagers",
+    "defaultNamed": "Standard: {{name}}",
     "choose": "Ort wählen"
   },
   "partner": {

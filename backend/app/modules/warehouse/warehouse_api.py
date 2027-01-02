@@ -80,6 +80,7 @@ from .document_value_service import (
     compute_line_tax,
 )
 from .document_workflow_service import confirm_document, create_document
+from .home_shelf_service import REFUSED_QUARANTINE
 from .line_remainder_owners import register_line_remainder_owner
 from .line_shelf_life import shelf_life_meta
 from .models import (
@@ -1129,17 +1130,19 @@ class WarehouseAPI:
     ) -> UUID | None:
         """The place a dispatch takes its goods from when nothing names one.
 
-        The dispatch type's default source, else the one place the organization
-        can dispatch from; ``None`` when there are several or none.
+        The dispatch type's default source unless it is in quarantine, else the one
+        place the organization can dispatch from; ``None`` when there are several or
+        none.
         """
 
         config = await get_type_config(db, org_id, dt.OUT)
-        if config and config.default_source_location_id is not None:
-            return config.default_source_location_id
+        default = config.default_source_location_id if config else None
+        held_back = await core_api.locations.held_back_async(db, org_id)
+        if default is not None and held_back.get(default) != REFUSED_QUARANTINE:
+            return default
         places = await core_api.locations.list_async(
             db, org_id, usage='internal', limit=200
         )
-        held_back = await core_api.locations.held_back_async(db, org_id)
         claimed = get_claimed_context_tags()
         offered = [
             place

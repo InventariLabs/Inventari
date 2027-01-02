@@ -420,6 +420,7 @@
     "dispatch": "D'où part la marchandise",
     "saved": "Lieu de départ de la marchandise enregistré",
     "default": "Celui par défaut de l'entrepôt",
+    "defaultNamed": "Par défaut : {{name}}",
     "choose": "Choisir un lieu"
   },
   "partner": {
