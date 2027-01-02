@@ -8,19 +8,24 @@ writing the warehouse.
 
 from __future__ import annotations
 
+import importlib.util
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from types import ModuleType
 from typing import Any
 
 import pytest
 import time_machine
+from alembic.operations import Operations
+from alembic.runtime.migration import MigrationContext
 from fastapi import status
-from sqlalchemy import select
+from sqlalchemy import Engine, null, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.module_migrations import module_migrations_dir
 from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.notification import Notification
@@ -31,6 +36,7 @@ from app.models.storage_type import StorageType
 from app.models.uom import Uom
 from app.models.user import User
 from app.modules.warehouse._schemas_requests import RequestLine
+from app.modules.warehouse.models import Document
 from app.modules.warehouse.request_notices import _shortages
 from app.modules.warehouse.tests.integration._documents import (
     DOCUMENTS,
@@ -595,3 +601,109 @@ class TestLessIsIssuedThanWasAskedFor:
 
         assert len(text) <= 1000
         assert text.endswith('nicht ausgegeben 3\n…')
+
+
+def load_backfill() -> ModuleType:
+    path = module_migrations_dir('warehouse') / 'versions' / 'doc_requests04_data.py'
+    spec = importlib.util.spec_from_file_location('doc_requests04', path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def upgrade_from_no_record(
+    db: Session, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Forget what every request asked for, then run the upgrade over them."""
+    db.execute(update(Document).values(asked_lines=null()))
+    db.commit()
+    revision = load_backfill()
+    monkeypatch.setattr(revision, '_BATCH', 1)
+    with engine.connect() as conn:
+        with Operations.context(MigrationContext.configure(conn)):
+            revision.upgrade()
+    db.expire_all()
+
+
+@pytest.mark.integration
+class TestARequestMadeBeforeTheRecordWasKept:
+    @pytest.mark.parametrize('confirmed_first', [True, False])
+    def test_issued_short_after_the_upgrade_says_what_is_missing(
+        self,
+        client: TestClient,
+        db_session: Session,
+        engine: Engine,
+        monkeypatch: pytest.MonkeyPatch,
+        asker: Member,
+        storekeeper: Member,
+        paper: ProductTemplate,
+        confirmed_first: bool,
+    ) -> None:
+        doc_id = ask(client, asker, paper, '8')['id']
+        if confirmed_first:
+            [line] = confirm_document(client, storekeeper.headers, doc_id)['lines']
+        upgrade_from_no_record(db_session, engine, monkeypatch)
+        if confirmed_first:
+            short = {
+                'line_id': line['id'],
+                'done_quantity': '5',
+                'discrepancy_code': 'SHORTAGE',
+            }
+            done = complete_document(
+                client, storekeeper.headers, doc_id, {'lines': [short]}
+            )
+        else:
+            rewrite_line(client, db_session, storekeeper, doc_id, paper, '5')
+            confirm_document(client, storekeeper.headers, doc_id)
+            done = complete_document(client, storekeeper.headers, doc_id)
+
+        [mine] = requests_of(client, asker)
+        assert mine['state'] == 'partly_issued'
+        assert figures(mine) == {paper.name: (Decimal(8), Decimal(5), Decimal(3))}
+        notice = notice_of_issue(db_session, asker)
+        assert notice.title == (
+            f'Part of what you asked for has been issued: {done["number"]}'
+        )
+        assert notice.content == f'{paper.name}: asked for 8, issued 5, not issued 3'
+
+    def test_the_upgrade_reads_each_open_request_in_the_products_unit(
+        self,
+        client: TestClient,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        engine: Engine,
+        monkeypatch: pytest.MonkeyPatch,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        shelf: StorageLocation,
+        doc_template_with_uom: ProductTemplate,
+        asker: Member,
+        storekeeper: Member,
+        paper: ProductTemplate,
+    ) -> None:
+        rice = doc_template_with_uom
+        stock(db_session, async_engine_fixture, doc_org, shelf, rice, '10')
+        grams = ask(client, asker, rice, '2')['id']
+        rewrite_line(
+            client, db_session, storekeeper, grams, rice, '1500', unit=h.get_uom('g')
+        )
+        pieces = ask(client, asker, paper, '3')['id']
+        issued = ask(client, asker, paper, '1')['id']
+        confirm_document(client, storekeeper.headers, issued)
+        complete_document(client, storekeeper.headers, issued)
+
+        upgrade_from_no_record(db_session, engine, monkeypatch)
+
+        kept = {
+            str(doc.id): [
+                (line['name'], Decimal(line['quantity']), line['uom_symbol'])
+                for line in doc.asked_lines or []
+            ]
+            for doc in db_session.scalars(select(Document))
+        }
+        assert kept == {
+            grams: [(rice.name, Decimal('1.5'), 'kg')],
+            pieces: [(paper.name, Decimal(3), None)],
+            issued: [],
+        }
