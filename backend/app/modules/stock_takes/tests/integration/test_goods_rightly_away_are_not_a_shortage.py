@@ -482,8 +482,10 @@ class TestGoodsPicked:
         complete_document(client, headers, picked['id'], AS_SCANNED)
         assert _books(client, headers, stocked['id']) == left - 3
 
+    @pytest.mark.parametrize('known_by', ['namespace', 'category', 'stamp'])
     def test_an_asset_of_the_same_card_is_never_added_past_one(
         self,
+        known_by: str,
         client: TestClient,
         headers: dict[str, str],
         db_session: Session,
@@ -496,6 +498,11 @@ class TestGoodsPicked:
         """An asset is one thing its register keeps, with or without a serial."""
         asset = _asset(db_session, org, shelf, widget.name)
         asset.template_id = widget.id
+        if known_by != 'namespace':
+            asset.meta_data = None
+        if known_by == 'stamp':
+            asset.category_id = None
+            asset.module_name = 'equipment'
         db_session.commit()
         count = _Count(client, headers, shelf)
         count.enter(stocked['id'], 10)

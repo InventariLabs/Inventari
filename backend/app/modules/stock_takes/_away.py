@@ -24,7 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO
 from app.core.exceptions import ConflictException
-from app.core.module_scope import get_claimed_modules
+from app.core.module_scope import (
+    get_claimed_context_tags,
+    get_claimed_modules,
+    record_is_claimed,
+)
 from app.core.module_sdk import AwayGoods, away_goods_async, is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_plural_error_message
@@ -66,7 +70,7 @@ class Answer(NamedTuple):
 
 def is_an_asset(record: ItemDTO) -> bool:
     """A registered asset is one thing its register keeps, not stock of its card."""
-    return bool(get_claimed_modules() & set(record.meta_data or {}))
+    return record_is_claimed(record, get_claimed_modules(), get_claimed_context_tags())
 
 
 def is_new_count(row: StockTakeItem, counted_quantity: Decimal | None) -> bool:

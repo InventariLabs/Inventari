@@ -2115,6 +2115,10 @@
           "required": false,
           "type": "dict[str, typing.Any] | None"
         },
+        "module_name": {
+          "required": false,
+          "type": "str | None"
+        },
         "name": {
           "required": true,
           "type": "<class 'str'>"

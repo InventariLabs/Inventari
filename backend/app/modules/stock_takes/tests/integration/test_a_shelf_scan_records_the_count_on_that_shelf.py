@@ -12,11 +12,11 @@ backed by a record of the same goods standing there, while the row where
 they were expected keeps waiting for its own count. Closing the count posts
 both: a shortage where the goods were expected, a surplus where they stood.
 
-A record that is its own identity — a serial number, or no product card to
-open a second record of — cannot be split that way. Its one row moves to the
-shelf it was found on and remembers the shelf its record stands on; closing
-the count moves the record, and the report shows the shortage on the one
-shelf beside the surplus on the other.
+A record that is its own identity — a serial number, an asset, or no product
+card to open a second record of — cannot be split that way. Its one row moves
+to the shelf it was found on and remembers the shelf its record stands on;
+closing the count moves the record, and the report shows the shortage on the
+one shelf beside the surplus on the other.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -372,6 +373,24 @@ class TestGoodsFoundOnAnotherShelf:
         assert Decimal(row['system_quantity']) == Decimal('2')
 
 
+#: An asset as its register knows one: by its ``meta_data`` namespace, by the
+#: category it is filed under, or by the module's stamp alone.
+_ASSETS = ['asset', 'asset_by_category', 'asset_by_stamp']
+
+
+def _category(db_session: Session, org: Organization, tag: str | None) -> Category:
+    category = Category(
+        name=f'Filed {tag}',
+        code=f'FILED_{tag}'.upper(),
+        context_tag=tag,
+        organization_id=org.id,
+        field_definitions=[],
+    )
+    db_session.add(category)
+    db_session.commit()
+    return category
+
+
 def _own_identity(
     db_session: Session,
     org: Organization,
@@ -379,13 +398,15 @@ def _own_identity(
     goods: ProductTemplate,
     shelf: StorageLocation,
 ) -> Item:
+    filed = kind == 'asset_by_category'
     record = Item(
         organization_id=org.id,
         name='Own Identity',
+        category_id=_category(db_session, org, 'equipment').id if filed else None,
         template_id=goods.id if kind != 'no_card' else None,
         serial_number='SN-SHELF-1' if kind == 'serial' else None,
         meta_data={'equipment': {}} if kind == 'asset' else None,
-        module_name='equipment' if kind == 'asset' else None,
+        module_name='equipment' if kind in ('asset', 'asset_by_stamp') else None,
         storage_location_id=shelf.id,
         quantity=Decimal('1'),
     )
@@ -405,7 +426,7 @@ class TestARecordThatIsItsOwnIdentity:
     on, so the find is not lost and the count can say both things.
     """
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_its_row_is_counted_on_the_shelf_it_was_found_on(
         self,
         kind: str,
@@ -441,7 +462,7 @@ class TestARecordThatIsItsOwnIdentity:
         assert standing is not None
         assert standing.storage_location_id == shelf_one.id
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_closing_moves_it_and_reports_a_shortage_and_a_surplus(
         self,
         kind: str,
@@ -633,7 +654,28 @@ class TestGoodsKeptOutsideTheCount:
         assert details['stock_take_item_id'] == first.json()['id']
         assert details['item_id'] == first.json()['item_id']
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card', 'asset'])
+    def test_a_former_asset_filed_elsewhere_is_goods_of_its_card(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        """Under an ordinary category the register no longer lists it."""
+        record = _own_identity(db_session, org, 'asset', goods, other_rack)
+        record.category_id = _category(db_session, org, None).id
+        db_session.commit()
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, str(record.id))
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['item_id'] != str(record.id)
+
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_a_record_that_cannot_be_split_has_to_be_moved_here_first(
         self,
         kind: str,
