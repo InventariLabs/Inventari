@@ -62,6 +62,7 @@ const UNCHANGED: string[] = [
   "organization",
   "printing",
   "productTemplates.matches",
+  "productTemplates.namesakes",
   "productTemplates.search",
   "publicLinks",
   "publicPage",
