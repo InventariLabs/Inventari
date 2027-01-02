@@ -40,7 +40,7 @@ shows the row, since its record count counts records.
    analytics tab names that count where there is no alert to show.
 9. **Expense Forecasting**: Predicts future spending from 90 days of receipts, at the rate of
    the three weeks up to the latest one; the historical average covers the whole window.
-10. **Purchase Patterns**: Identifies recurring products, seasonal products and bulk buying opportunities over the last 180 days.
+10. **Purchase Patterns**: Identifies recurring products, seasonal products and bulk buying opportunities over the last 180 days. A season's strength (`seasonality_score`) is how many more purchases the busiest month has than the average of the other months with purchases: 2.0 is 200% more.
 11. **Reconciliation**: Compares the shelf (the records summed) against the movement ledger and against the cost layers (see `docs/subsystems/STOCK.md`).
 
 ## API Endpoints

@@ -124,6 +124,8 @@
       "potential": "Mögliche Einsparungen",
       "noBulk": "Keine Großeinkaufsmöglichkeiten erkannt",
       "noPatterns": "Nicht genügend Kaufhistorie",
+      "seasonalityAgainst": "Gegenüber dem Durchschnitt der übrigen Monate mit Käufen",
+      "seasonalityMore": "{{percent}} mehr Käufe",
       "seasonalityUnknown": "Zu wenige Saisons",
       "noBulkHint": "Ein Produkt erscheint hier nach mindestens drei Käufen in kleinen Mengen zu einem hohen Kilopreis, wenn eine größere Packung günstiger sein könnte."
     }
