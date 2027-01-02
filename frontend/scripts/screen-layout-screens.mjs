@@ -491,6 +491,9 @@ async function seedLong({ call, list, shortItem }) {
     },
     search("Roggenvollkornbrot"),
   );
+  // A finished cook, which the history offers to put leftovers away from.
+  const cooks = `/api/v1/recipes/${recipe.id}/history`;
+  if ((await list(cooks)).length === 0) await call("POST", cooks, {});
   // Next to this week's easy plan, so each week has one.
   const mealPlan = await named(
     "/api/v1/recipes/meal-plans",
@@ -930,6 +933,17 @@ export const DIALOGS = [
     path: "/recipes",
     button: "New collection",
     shows: ["recipes/CollectionNameSheet"],
+  },
+  {
+    path: "/recipes/:recipe",
+    button: "Put leftovers away",
+    press: [/^Cooking history/, /^Put leftovers away/],
+    // On a phone the history is a row that unfolds, not a button.
+    phonePress: [
+      (page) => page.locator("summary", { hasText: "Cooking history" }),
+      /^Put leftovers away/,
+    ],
+    shows: ["recipes/LeftoversSheet"],
   },
   {
     path: "/recipes/meal-planner",

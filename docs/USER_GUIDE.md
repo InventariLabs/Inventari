@@ -1109,8 +1109,9 @@ the ingredients stand together, beside the whole instructions.
   much is missing; the cooking is recorded either way.
 - **Put leftovers away** puts what nobody ate into stock. It is offered at the
   end of cooking step by step, and later on each entry of **Cooking history**.
-  Say which product the dish is (pick one or add it; the recipe remembers it),
-  how many portions are left, and where they go, a freezer included. A product
+  The dish goes in as the product that carries the recipe's name, added if there
+  is none; **Clear** lets you pick another, and the recipe remembers it. Say how
+  many portions are left and where they go, a freezer included. A product
   counted by weight or volume also asks how much that is. The use-by date comes
   from the product's *Keeps for*, or *Frozen* in a freezer (chapter 3.5), and
   you can type another. The leftovers are valued at their share of what the

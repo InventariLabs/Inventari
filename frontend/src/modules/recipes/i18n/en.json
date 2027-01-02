@@ -1023,6 +1023,7 @@
     "product": "Goes into stock as",
     "product_placeholder": "Find or add the dish",
     "create_product": "Add “{{name}}” as a new product",
+    "new_product_hint": "A new product with this name will be added.",
     "portions": "Portions left over",
     "too_many_one": "Only {{count}} portion is left to put away",
     "too_many_other": "Only {{count}} portions are left to put away",

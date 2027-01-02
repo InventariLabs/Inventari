@@ -1023,6 +1023,7 @@
     "product": "Kommt in den Bestand als",
     "product_placeholder": "Gericht suchen oder anlegen",
     "create_product": "„{{name}}“ als neues Produkt anlegen",
+    "new_product_hint": "Ein neues Produkt mit diesem Namen wird angelegt.",
     "portions": "Übrige Portionen",
     "too_many_one": "Nur noch {{count}} Portion zum Wegräumen",
     "too_many_other": "Nur noch {{count}} Portionen zum Wegräumen",

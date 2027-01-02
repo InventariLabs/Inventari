@@ -584,6 +584,10 @@ under each release's tag:
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
   recipe lines saved with no allergen; a line that already names one is not
   changed. The list is still a suggestion from names: check the labels.
+- **Leftovers could not be put away, with no reason given.** The form showed the
+  recipe's name as if it were a chosen product. The name is now taken as the
+  product, added if you have none called that, and the form names any field it
+  still waits for.
 - **Deleting several recipes no longer takes ones you cannot see.** Recipes
   ticked before a search stayed selected when the search hid them, and
   **Delete** removed them too. A search, filter, tab, sort order or page change
