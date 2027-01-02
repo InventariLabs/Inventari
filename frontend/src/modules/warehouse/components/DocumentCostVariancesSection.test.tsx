@@ -259,6 +259,10 @@ describe("DocumentCostVariancesSection", () => {
 
     expect(screen.getByText(/Invoiced after posting/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Reason/)).toBeNull();
+    expect(screen.queryByText(/Record it here/)).toBeNull();
+    expect(
+      screen.getByText("These amounts are not part of the stock value."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /remove/i })).toBeNull();
   });
 

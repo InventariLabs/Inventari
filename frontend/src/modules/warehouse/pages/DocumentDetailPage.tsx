@@ -529,10 +529,13 @@ function offersUndo(
   return !(corrections ?? []).some((c) => c.status !== "CANCELLED");
 }
 
-/** A receipt that held goods back has no Undo; this says why in its place. */
+/** A receipt that held goods back has no Undo; this says why in its place, to
+ * those who could undo or correct it. */
 function UndoRefusedNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
+  const canWrite = useCanWrite("warehouse");
   if (
+    !canWrite ||
     doc.status !== "COMPLETED" ||
     !UNDOABLE_DOCUMENT_TYPES.has(doc.type) ||
     doc.reversed_by_id ||
