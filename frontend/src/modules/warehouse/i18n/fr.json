@@ -948,7 +948,7 @@
     "full_pick": "Prélever la totalité",
     "fill_confirm": {
       "title": "Confirmer sans scanner ?",
-      "message": "{{product}} : {{qty}} {{uom}} sans scan. La ligne sera comptée comme entièrement préparée, et cette quantité sera signalée comme non scannée.",
+      "message": "{{document}} · {{product}} : {{qty}} {{uom}} sans scan. La ligne sera comptée comme entièrement préparée, et cette quantité sera signalée comme non scannée.",
       "confirm": "Tout confirmer"
     },
     "short_pick": "Manquant",
@@ -970,7 +970,7 @@
     "back": "Retour",
     "undo_action": "Annuler",
     "skip_confirm_title": "Ignorer cette ligne ?",
-    "skip_confirm_message": "{{product}} ne sera pas préparé dans cette session. Vous pouvez annuler l'omission depuis la liste.",
+    "skip_confirm_message": "{{document}} : {{product}} ({{quantity}}) ne sera pas préparé dans cette session. Vous pouvez annuler l'omission depuis la liste.",
     "complete": "Terminer",
     "cancel": "Abandonner les scans",
     "discard_confirm_title": "Abandonner les scans ?",
@@ -1034,8 +1034,8 @@
       "undo_failed": "Impossible d’annuler la ligne.",
       "complete_failed": "Impossible de terminer la session de préparation.",
       "cancel_failed": "Impossible d’annuler la session de préparation.",
-      "session_held": "{{owner}} a une session de prélèvement active sur ce document. Reprenez-la pour continuer à partir de ses scans, ou abandonnez ses scans et recommencez.",
-      "session_own": "Ce document est déjà ouvert dans votre propre session — sur un autre appareil ou dans une autre sélection. Poursuivez cette session ou abandonnez ses scans."
+      "session_held": "{{owner}} a une session de prélèvement active ici. Reprenez-la pour continuer à partir de ses scans, ou abandonnez ses scans et recommencez.",
+      "session_own": "Vous avez déjà une session de prélèvement ouverte — sur un autre appareil ou dans une autre sélection. Poursuivez cette session ou abandonnez ses scans."
     },
     "lot": "Lot : {{name}}",
     "expires": "À consommer avant le {{date}}",
@@ -1545,7 +1545,7 @@
       "codeHint": "Lu sur le code. Vérifiez avec l’emballage."
     },
     "skip_confirm_title": "Ignorer cette ligne ?",
-    "skip_confirm_message": "{{product}} ne sera pas réceptionné dans cette session. Vous pouvez annuler l'omission depuis la liste.",
+    "skip_confirm_message": "{{product}} ({{quantity}}) ne sera pas réceptionné dans cette session. Vous pouvez annuler l'omission depuis la liste.",
     "summary": {
       "title": "Vérifiez et comptabilisez la réception",
       "total": "{{received}} sur {{expected}} {{unit}} reçues",
@@ -1602,13 +1602,12 @@
     "close": "Abandonner les scans",
     "closeTitle": "Abandonner les scans de cette session ?",
     "closeMessage": "L'abandon annule chaque scan enregistré dans la session. Cette action est irréversible.",
-    "closeOthers_one": "Les scans de {{count}} autre document préparé dans la même session sont aussi abandonnés.",
-    "closeOthers_other": "Les scans de {{count}} autres documents préparés dans la même session sont aussi abandonnés.",
+    "closeMessageOf": "L’abandon annule tous les scans enregistrés dans la session de {{owner}}. Cette action est irréversible.",
     "takeOver": "Reprendre la session de {{owner}} et continuer",
     "continueOwn": "Poursuivre cette session",
     "discardAndStart": "Abandonner les scans de {{owner}} et recommencer",
     "closeConfirm": "Abandonner les scans",
-    "closeFailed": "La session n'a pas pu être fermée.",
+    "closeFailed": "Les scans n’ont pas pu être abandonnés.",
     "closed": "Les scans de la session ont été abandonnés.",
     "finishedReceiving": "Le scan de la réception est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
     "finishedPicking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
@@ -1622,7 +1621,14 @@
     "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
     "shortageTitle": "Terminer avec un manquant ?",
     "shortageMessage": "Tout n’a pas été compté. En terminant, ce qui a été compté est comptabilisé et le reste devient un manquant. {{lines}}",
-    "pickedInStock": "Les articles sont préparés. Ils quitteront le stock quand vous validerez la sortie."
+    "pickedInStock": "Les articles sont préparés. Ils quitteront le stock quand vous validerez la sortie.",
+    "nothingScanned": "rien de scanné",
+    "contentsUnread": "Impossible de lire le contenu de la session.",
+    "covers": "Cette session couvre : {{documents}}.",
+    "leftOut": "Hors de cette session, à démarrer séparément : {{documents}}.",
+    "receivingHeld": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Prise en charge par : {{owner}}.",
+    "pickingHeld": "La préparation de ce document est en cours, lignes prélevées : {{done}}/{{total}}. Prise en charge par : {{owner}}.",
+    "skipLosesScans": "La quantité déjà scannée ({{scanned}}) est abandonnée, et annuler l’omission ne la rétablit pas."
   },
   "newDocument": "Nouveau document",
   "permissions": {

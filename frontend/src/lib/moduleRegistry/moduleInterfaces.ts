@@ -36,33 +36,40 @@ export interface SlotContribution {
   component: React.ComponentType<{ data: unknown }>;
   priority?: number;
   /**
-   * Required on `partner_tab`, where a contribution without it is not drawn;
-   * ignored on other slots.
+   * Names the contribution where a page draws each one behind a tab. Required on
+   * `partner_tab`, where a contribution without it is not drawn. On
+   * `dashboard_activity_aside` it gives the module a tile on a home's start page
+   * on a phone; without it the contribution stands under the open list there.
+   * Ignored on other slots.
    */
-  tab?: PartnerTab;
+  tab?: SlotTab | PartnerTab;
 }
 
-/** A module's tab on the partner page; its content is the contribution's component. */
-export interface PartnerTab {
+/** A contribution's tab: its content is the contribution's component. */
+export interface SlotTab {
   /**
-   * The tab's address, `/partners/<id>?tab=<key>`: unique on the page, and
-   * stable, since links carry it.
+   * The tab's address, `?tab=<key>` on the page (`/partners/<id>`,
+   * `/inventory`): unique there, and stable, since links carry it.
    */
   key: string;
   /** i18n key (with namespace) naming the tab. */
   label: string;
   icon?: LucideIcon;
   /**
+   * The read the tab's content asks for (`"warehouse:read"`): only a role
+   * holding it is offered the tab. Omitted, every role sees it.
+   */
+  permission?: string;
+}
+
+/** A module's tab on the partner page. */
+export interface PartnerTab extends SlotTab {
+  /**
    * How many of the module's records name the partner, shown beside the tab's
    * name on the page and in the partner's sheet; `null` or `undefined` shows
    * nothing.
    */
   count?: (partner: Partner) => number | null | undefined;
-  /**
-   * The read the tab's content asks for (`"warehouse:read"`): only a role
-   * holding it is offered the tab. Omitted, every role sees it.
-   */
-  permission?: string;
 }
 
 /**

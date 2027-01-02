@@ -74,8 +74,10 @@ export function MobileModuleNav({
                     aria-current={active ? "page" : undefined}
                   >
                     <Icon size={20} />
-                    <span className="text-xs mt-1 leading-tight flex items-center gap-1 max-w-full">
-                      <span className="line-clamp-2 min-w-0 text-center">
+                    <span className="text-xs mt-1 flex items-center gap-1 max-w-full">
+                      {/* The side padding of a clipped label holds the edge of a
+                          last "y" or "w", which reaches past its word. */}
+                      <span className="line-clamp-2 min-w-0 px-0.5 text-center">
                         {tDyn(labelKey)}
                       </span>
                       {Badge && (
@@ -105,7 +107,7 @@ export function MobileModuleNav({
                       className="flex flex-col items-center py-2.5 rounded-xl text-on-secondary hover:text-on hover:bg-surface-raised/50 transition-colors"
                     >
                       <Icon size={20} />
-                      <span className="text-xs mt-1 leading-tight line-clamp-2 max-w-full text-center">
+                      <span className="text-xs mt-1 line-clamp-2 max-w-full px-0.5 text-center">
                         {mod.displayName}
                       </span>
                     </Link>
@@ -146,7 +148,7 @@ export function MobileModuleNav({
                   </span>
                 )}
               </span>
-              <span className="text-xs mt-0.5 leading-tight truncate max-w-full">
+              <span className="text-xs mt-0.5 truncate max-w-full px-0.5">
                 {tDyn(labelKey)}
               </span>
             </Link>
@@ -169,7 +171,7 @@ export function MobileModuleNav({
             aria-expanded={moreOpen}
           >
             <MoreHorizontal size={20} />
-            <span className="text-xs mt-0.5 leading-tight">
+            <span className="text-xs mt-0.5">
               {t("navigation.more", { defaultValue: "More" })}
             </span>
           </Button>

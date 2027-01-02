@@ -487,7 +487,9 @@ async def _requests(seed: _Seed, product: ProductTemplate) -> None:
     one-row organization sends its single draft order.
     """
 
-    if await seed.count(ApprovalRequest):
+    if await seed.count(
+        ApprovalRequest, ApprovalRequest.target_type == 'purchase_order'
+    ):
         return
     manager = await seed.one(User, User.role == 'manager')
     if not seed.several:

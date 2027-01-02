@@ -135,6 +135,51 @@ describe("RecipeShortageNotice", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Add what you have");
   });
 
+  it("shows what is already in stock and asks how much to add", () => {
+    renderNotice({
+      availability: {
+        ...availability,
+        ingredients: [
+          {
+            ...availability.ingredients[0],
+            available: "0.4",
+            recorded: "0.4",
+            shortage: "1.1",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const sheet = screen.getByRole("dialog");
+    expect(
+      within(sheet).getByTestId("maker-add-stock-recorded"),
+    ).toHaveTextContent(/^in stock: 400 g$/);
+    expect(sheet).toHaveTextContent("only what is not in stock yet");
+    expect(within(sheet).getByLabelText("To add")).toHaveValue(null);
+  });
+
+  it("counts reserved and held goods as in stock, and names them", () => {
+    renderNotice({
+      availability: {
+        ...availability,
+        ingredients: [
+          {
+            ...availability.ingredients[0],
+            available: "1.1",
+            recorded: "1.3",
+            shortage: "0.4",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    expect(screen.getByTestId("maker-add-stock-recorded")).toHaveTextContent(
+      /^in stock: 1\.3 kg · of which not usable: 200 g$/,
+    );
+  });
+
   it("names a small missing amount in grams, as the line writes it", () => {
     renderNotice({
       availability: {
@@ -257,7 +302,7 @@ describe("RecipeShortageNotice", () => {
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        "Lye — Quantity: Too large a number",
+        "Lye — To add: Too large a number",
       ),
     );
   });

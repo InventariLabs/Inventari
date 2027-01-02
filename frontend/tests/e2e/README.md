@@ -100,7 +100,9 @@ build, which has no Vite client.
   fails when the branch removed or changed an English value (a Polish one for
   `polish-ui.spec.ts`) that a spec's string or regex still spells. It reads
   text, not selectors, so a literal that happens to spell the removed text,
-  such as the name of a record the spec creates, has to be reworded too.
+  such as the name of a record the spec creates, has to be reworded too. A
+  one-word label met in lowercase inside a sentence counts only where a locator
+  or a text assertion asks for it.
 - **Route drift is checked against the app, not memory.** When a helper gets
   `Failed to list …: {"detail":"Not Found"}`, verify the path against the
   backend routers (`app.main:api_v1_router`, module `router.py`) before

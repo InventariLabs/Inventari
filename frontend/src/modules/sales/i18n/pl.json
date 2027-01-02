@@ -390,7 +390,8 @@
     "margin": "Zarobek (% ceny)",
     "noCost": "nieznany",
     "priceOf": "Cena: {{name}}",
-    "saved": "Zapisano cenę: {{name}}",
+    "saved": "Zapisano cenę: {{name}} – {{price}}",
+    "changed": "Zapisano cenę: {{name}} – {{price}} (było {{old}})",
     "removed": "Usunięto cenę: {{name}}",
     "unreadable": "Nie zapisano ceny: {{name}}. Nie udało się odczytać „{{typed}}”. Wpisz ją tak: {{example}}.",
     "lists": {

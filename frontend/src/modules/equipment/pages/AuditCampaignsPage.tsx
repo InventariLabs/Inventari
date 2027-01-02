@@ -99,6 +99,13 @@ export default function AuditCampaignsPage() {
     CAMPAIGNS_PAGE_SIZE,
     search,
   );
+  const paging = {
+    skip: pagination.skip,
+    limit: pagination.limit,
+    total: filteredCampaigns.length,
+    onPrev: pagination.onPrev,
+    onNext: pagination.onNext,
+  };
   const visibleCampaigns = filteredCampaigns.slice(
     pagination.skip,
     pagination.skip + pagination.limit,
@@ -174,6 +181,7 @@ export default function AuditCampaignsPage() {
               ? filteredCampaigns.length
               : undefined
           }
+          paging={paging}
         />
       )}
 
@@ -330,13 +338,7 @@ export default function AuditCampaignsPage() {
       )}
 
       {filteredCampaigns.length > CAMPAIGNS_PAGE_SIZE && (
-        <Pagination
-          skip={pagination.skip}
-          limit={pagination.limit}
-          total={filteredCampaigns.length}
-          onPrev={pagination.onPrev}
-          onNext={pagination.onNext}
-        />
+        <Pagination {...paging} />
       )}
 
       <ConfirmDialog {...confirmDialogProps} />

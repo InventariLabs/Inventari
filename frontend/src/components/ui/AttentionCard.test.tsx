@@ -556,3 +556,58 @@ describe("AttentionCard in its compact strip", () => {
     expect(screen.getByRole("link", { name: "2 expired" })).toBeInTheDocument();
   });
 });
+
+describe("AttentionCard in its compact form", () => {
+  const renderCompact = (
+    props: Partial<React.ComponentProps<typeof AttentionCard>> = {},
+  ) =>
+    render(
+      <MemoryRouter>
+        <AttentionCard
+          variant="compact"
+          heading="Needs attention"
+          linkLabel="All (1203)"
+          linkHref="/items?filter=needs-attention"
+          chips={[
+            { key: "expired", count: 999, href: "/items?filter=expired" },
+            { key: "expiring", count: 0, href: "/items?filter=expiring" },
+            { key: "low", count: 1, href: "/items?filter=low-stock" },
+          ]}
+          quiet={{ okText: "All under control" }}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
+
+  it("leads to the whole list and to each count above zero, and to no zero", () => {
+    renderCompact();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["All (1203)", "999 expired", "1 low"],
+    );
+  });
+
+  it("is one line with no link when every count is zero", () => {
+    renderCompact({ chips: [{ key: "low", count: 0, href: "/items" }] });
+    expect(
+      screen.getByRole("heading", { name: "All under control" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("calls nothing quiet while loading or after a failure", async () => {
+    const onRetry = vi.fn();
+    const { unmount } = renderCompact({ chips: [], loading: true });
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText("All under control")).toBeNull();
+    unmount();
+
+    renderCompact({
+      chips: [],
+      unavailable: { message: "Not loaded.", retryLabel: "Try again", onRetry },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Not loaded.");
+    expect(screen.queryByText("All under control")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+});

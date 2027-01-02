@@ -279,7 +279,13 @@
     "kitUnitsMissing": "Zu wenige freie Stücke, um das Set {{name}} auszugeben.",
     "kitPart": "Set {{name}}",
     "documentNumber": "Ausweisnummer (optional)",
-    "documentHint": "Wird nach Rückgabe und Abrechnung gelöscht; auf dem unterschriebenen Vertrag bleibt sie."
+    "documentHint": "Wird nach Rückgabe und Abrechnung gelöscht; auf dem unterschriebenen Vertrag bleibt sie.",
+    "sharedCode": "Mehrere Geräte tragen diesen Code. Scannen Sie die Seriennummer oder Kennzeichnung oder wählen Sie das Gerät aus der Liste.",
+    "specificUnitHeld": "Nicht frei: {{reason}}",
+    "specificUnitGone": "Ausgemustert oder ohne Bestand, daher keine Ausgabe möglich.",
+    "noneFree": "Kein Gerät ist mehr bis zur Rückgabe frei.",
+    "heldOption": "{{name}} (nicht frei: {{reason}})",
+    "early": "Vorzeitige Ausgabe: Die Buchung beginnt am {{date}}."
   },
   "blocks": {
     "title": "Servicesperren",
@@ -769,7 +775,7 @@
     "allCategories": "Alle ({{total}})",
     "nothingFound": "Keine Treffer.",
     "showMore": "Mehr anzeigen",
-    "from": "ab {{amount}} pro Tag",
+    "from": "ab {{amount}} für 1 Tag",
     "free_one": "heute frei",
     "free_other": "{{free}} von {{count}} heute frei",
     "lentBack": "verliehen, zurück am {{day}}",

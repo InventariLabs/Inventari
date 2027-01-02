@@ -228,6 +228,10 @@ class LineSchema(BaseModel):
     id: UUID
     item_id: UUID | None = None
     item_name: str | None = None
+    #: The marks a person finds the unit by, where the line books one unit.
+    item_serial_number: str | None = None
+    item_asset_tag: str | None = None
+    item_label_code: str | None = None
     model: str | None = None
     quantity: int
     resolved_count: int

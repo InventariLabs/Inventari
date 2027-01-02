@@ -84,11 +84,9 @@ export function ConversionAddForm({
           label={t("recipes:unit_conversions.field_metric_qty")}
           aria-required
           value={form.metric_quantity ?? ""}
+          // Kept as typed: an emptied field is a missing amount, not a zero.
           onChange={(e) =>
-            onFormChange((f) => ({
-              ...f,
-              metric_quantity: Number(e.target.value),
-            }))
+            onFormChange((f) => ({ ...f, metric_quantity: e.target.value }))
           }
         />
         <NativeSelect

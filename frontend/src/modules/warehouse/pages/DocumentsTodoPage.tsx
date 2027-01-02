@@ -70,6 +70,7 @@ import {
 } from "@/modules/warehouse/hooks/useWorkItems";
 import { useTaskPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import { cn } from "@/lib/utils";
+import { rememberTaken } from "@/modules/warehouse/lib/takenTask";
 import type { TranslateFn } from "@/types/i18n";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { isPickable } from "@/modules/warehouse/utils/pickable";
@@ -645,7 +646,18 @@ function useTakeOnPhone(
       },
       {
         onSuccess: () => {
-          announceTaken(t, task, assign);
+          const taken = announceTaken(t, task, assign);
+          // Only these two open on a session start that can fail.
+          if (task.next_action === "receive" || task.next_action === "pick") {
+            rememberTaken(task.source_id, () => {
+              toast.dismiss(taken);
+              assign({
+                sourceKind: task.source_kind,
+                sourceId: task.source_id,
+                assigneeId: null,
+              });
+            });
+          }
           open();
         },
       },
@@ -692,7 +704,7 @@ function announceTaken(
     assigneeId: null;
   }) => void,
 ) {
-  toast.success(t("todo.taken"), {
+  return toast.success(t("todo.taken"), {
     action: {
       label: t("todo.giveBack"),
       onClick: () =>

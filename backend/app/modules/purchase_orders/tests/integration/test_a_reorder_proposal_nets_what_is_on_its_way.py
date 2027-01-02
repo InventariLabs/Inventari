@@ -4,7 +4,8 @@ A product below its minimum stays alerted — the shelf is short — but what
 open purchase orders still expect of a bought product, and what unfinished
 runs will still make of a made one, is no longer part of what to buy or to
 make. The draft-order button orders only the rest, so the same proposal
-acted on twice does not order twice.
+acted on twice does not order twice. The alert tells apart what stands on
+orders nobody has confirmed: it may never arrive.
 """
 
 from __future__ import annotations
@@ -58,6 +59,39 @@ def _alert(client: TestClient, headers: dict[str, str]) -> dict[str, Any]:
     return cast(dict[str, Any], alert)
 
 
+def _order(
+    client: TestClient,
+    headers: dict[str, str],
+    template: Any,
+    partner: Any,
+    quantity: str,
+) -> str:
+    placed = client.post(
+        '/api/v1/purchase-orders',
+        headers=headers,
+        json={
+            'partner_id': str(partner.id),
+            'lines': [
+                {
+                    'product_template_id': str(template.id),
+                    'name': template.name,
+                    'quantity_ordered': quantity,
+                }
+            ],
+        },
+    )
+    assert placed.status_code == status.HTTP_201_CREATED, placed.text
+    return cast(str, placed.json()['id'])
+
+
+def _confirm(client: TestClient, headers: dict[str, str], order_id: str) -> None:
+    confirmed = client.post(
+        f'/api/v1/purchase-orders/{order_id}/confirm', headers=headers
+    )
+    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    assert confirmed.json()['status'] == 'CONFIRMED'
+
+
 def _drafts(
     client: TestClient, headers: dict[str, str], rule: ReorderRule
 ) -> dict[str, Any]:
@@ -91,6 +125,7 @@ class TestABoughtProduct:
         # Still short on the shelf, and all of it on order.
         assert alert['available_quantity'] == 3
         assert alert['on_its_way_quantity'] == 17
+        assert alert['unconfirmed_quantity'] == 17
         assert alert['remaining_to_buy'] == 0
         assert second['created'] == []
         assert [s['reason'] for s in second['skipped']] == ['already_on_order']
@@ -107,28 +142,69 @@ class TestABoughtProduct:
     ) -> None:
         rule = _rule(db_session, po_org, po_template, po_location, po_partner.id)
         post_on_shelf(client, po_auth_headers, po_template, po_location.id, '3')
-        placed = client.post(
-            '/api/v1/purchase-orders',
-            headers=po_auth_headers,
-            json={
-                'partner_id': str(po_partner.id),
-                'lines': [
-                    {
-                        'product_template_id': str(po_template.id),
-                        'name': po_template.name,
-                        'quantity_ordered': '5',
-                    }
-                ],
-            },
-        )
-        assert placed.status_code == status.HTTP_201_CREATED, placed.text
+        _order(client, po_auth_headers, po_template, po_partner, '5')
 
         alert = _alert(client, po_auth_headers)
         drafts = _drafts(client, po_auth_headers, rule)
 
         assert alert['on_its_way_quantity'] == 5
+        assert alert['unconfirmed_quantity'] == 5
         assert alert['remaining_to_buy'] == 12
         assert Decimal(drafts['created'][0]['lines'][0]['quantity_ordered']) == 12
+
+    def test_only_a_confirmed_order_counts_as_ordered(
+        self,
+        client: TestClient,
+        db_session: Session,
+        po_auth_headers: dict[str, str],
+        po_org: Any,
+        po_location: Any,
+        po_partner: Any,
+        po_template: Any,
+    ) -> None:
+        _rule(db_session, po_org, po_template, po_location, po_partner.id)
+        post_on_shelf(client, po_auth_headers, po_template, po_location.id, '3')
+        sent = _order(client, po_auth_headers, po_template, po_partner, '5')
+        _order(client, po_auth_headers, po_template, po_partner, '4')
+        _confirm(client, po_auth_headers, sent)
+
+        alert = _alert(client, po_auth_headers)
+
+        assert alert['on_its_way_quantity'] == 9
+        assert alert['unconfirmed_quantity'] == 4
+        assert alert['remaining_to_buy'] == 8
+
+    def test_confirmed_goods_are_shared_out_before_unconfirmed_ones(
+        self,
+        client: TestClient,
+        db_session: Session,
+        h: ModuleTestHelper,
+        po_auth_headers: dict[str, str],
+        po_org: Any,
+        po_user: Any,
+        po_location: Any,
+        po_partner: Any,
+        po_template: Any,
+    ) -> None:
+        second_shelf = h.create_storage_location(
+            po_org, h.create_storage_type('Shelf', 'SHELF'), po_user, name='Back'
+        )
+        _rule(db_session, po_org, po_template, po_location, po_partner.id)
+        _rule(db_session, po_org, po_template, second_shelf, po_partner.id)
+        sent = _order(client, po_auth_headers, po_template, po_partner, '25')
+        _order(client, po_auth_headers, po_template, po_partner, '10')
+        _confirm(client, po_auth_headers, sent)
+
+        response = client.get(ALERTS, headers=po_auth_headers)
+        assert response.status_code == status.HTTP_200_OK, response.text
+        shares = sorted(
+            (a['on_its_way_quantity'], a['unconfirmed_quantity'])
+            for a in response.json()['items']
+        )
+
+        # Each rule wants 20: one is covered by the confirmed order alone, the
+        # other gets its last 5 confirmed and 10 unconfirmed.
+        assert shares == [(15, 10), (20, 0)]
 
 
 def _bakery(h: ModuleTestHelper, db: Session) -> tuple[Any, Any, Any, dict[str, str]]:
@@ -210,6 +286,7 @@ class TestAMadeProduct:
         # Nothing on the shelf, maximum 20, five already planned: fifteen.
         assert alert['make_instead'] is True
         assert alert['on_its_way_quantity'] == 5
+        assert alert['unconfirmed_quantity'] == 0
         assert alert['remaining_to_buy'] == 15
         assert _to_make(client, headers) == [Decimal('15')]
 

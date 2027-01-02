@@ -152,7 +152,6 @@ function givenList(over: Record<string, unknown> = {}) {
     clearFilters: vi.fn(),
     onPrev: vi.fn(),
     onNext: vi.fn(),
-    onPageChange: vi.fn(),
     onLimitChange: vi.fn(),
     isError: false,
     refetch: vi.fn(),

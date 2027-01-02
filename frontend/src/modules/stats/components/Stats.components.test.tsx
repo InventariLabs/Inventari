@@ -1676,10 +1676,21 @@ describe("PurchasePatternsGrid — what a seasonal peak counts", () => {
     expect(screen.queryByText("Peak quantity")).toBeNull();
   });
 
+  it("says what the strength of the season compares", async () => {
+    await withLanguage("pl", () => {
+      render(withSeason({ seasonality_score: 2 }));
+      const label = screen.getByText(
+        "Wobec średniej z pozostałych miesięcy z zakupami",
+      );
+      expect(label.parentElement).toHaveTextContent("o 200% więcej zakupów");
+    });
+  });
+
   it("names no peak where there is too little to call a season", () => {
     render(withSeason({ seasonality_score: null, unit: "kg" }));
     expect(screen.getByText(seasonal.name)).toBeInTheDocument();
     expect(screen.queryByText("Peak month")).toBeNull();
     expect(screen.queryByText("5 kg")).toBeNull();
+    expect(screen.queryByText(/more purchases/)).toBeNull();
   });
 });

@@ -234,7 +234,7 @@
     },
     "src/modules/inventory/pages/CategoriesPage.tsx": {
       "CategoriesPage": [
-        25
+        24
       ]
     },
     "src/modules/inventory/pages/ItemsPage.tsx": {
@@ -375,11 +375,6 @@
         23
       ]
     },
-    "src/modules/purchase_orders/pages/PurchaseOrdersPage.tsx": {
-      "PurchaseOrdersPage": [
-        21
-      ]
-    },
     "src/modules/recipes/components/RecipeCard.tsx": {
       "RecipeCard": [
         24
@@ -412,7 +407,7 @@
     },
     "src/modules/recipes/pages/RecipesPage.tsx": {
       "RecipesPage": [
-        23
+        22
       ]
     },
     "src/modules/rentals/pages/KitsPage.tsx": {
@@ -685,7 +680,7 @@
     },
     "src/modules/warehouse/components/packing/DocumentPackingStep.tsx": {
       "PackingStepBody": [
-        24
+        23
       ]
     },
     "src/modules/warehouse/components/picking/WmsPickStep.tsx": {
@@ -720,7 +715,7 @@
     },
     "src/modules/warehouse/components/receiving/WmsReceivingView.tsx": {
       "WmsReceivingView": [
-        25
+        23
       ]
     },
     "src/modules/warehouse/components/receiving/WmsShortReceiveDialog.tsx": {

@@ -161,7 +161,7 @@ export default function BookingsPage() {
 
       <QueryResult query={bookings}>
         {(page) => (
-          <>
+          <div>
             {page.items.length === 0 && !filtered ? (
               <EmptyState
                 icon={CalendarPlus}
@@ -250,9 +250,8 @@ export default function BookingsPage() {
               total={page.total}
               onPrev={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               onNext={() => setOffset(offset + PAGE_SIZE)}
-              onPageChange={setOffset}
             />
-          </>
+          </div>
         )}
       </QueryResult>
     </div>

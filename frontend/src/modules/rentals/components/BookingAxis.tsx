@@ -13,6 +13,7 @@ import {
 import type { Booking, Charges } from "../api/rentals";
 import { useBookingDates } from "../hooks/useBookingDates";
 import { useUnitNames } from "../hooks/useUnitNames";
+import { bookedUnit } from "../lib/unit";
 import {
   DAY_MS,
   bookingAxis,
@@ -98,13 +99,7 @@ function useLineWords(booking: Booking) {
   function units(line: BookedLine): string {
     const { quantity } = line;
     if (line.item_id) {
-      const known = line.units?.[0];
-      return (
-        names.identifier(line.item_id, {
-          ...known,
-          name: line.item_name ?? "",
-        }) ?? ""
-      );
+      return names.identifier(line.item_id, bookedUnit(line)) ?? "";
     }
     const given = (line.units ?? []).map((unit) =>
       names.label(unit.item_id, { ...unit, name: unit.item_name }),

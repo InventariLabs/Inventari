@@ -178,7 +178,11 @@ describe("useDocumentScanSession", () => {
       kind: "picking",
       doneLines: 0,
       totalLines: 1,
-      otherDocuments: 1,
+      // A discard undoes the scans on both, each named with its own.
+      deliveries: [
+        { documentId: "doc-2", scanned: [{ name: "Salt", quantity: 1 }] },
+        { documentId: "doc-1", scanned: [] },
+      ],
       skippedLines: 0,
       shortLines: [{ name: "Flour", missing: 2, unit: "pcs" }],
     });

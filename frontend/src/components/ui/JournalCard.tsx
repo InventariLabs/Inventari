@@ -27,7 +27,8 @@ export interface JournalEntry {
 }
 
 interface JournalCardProps {
-  title: string;
+  /** Left out where the heading and the link stand above the card (`ListHead`). */
+  title?: string;
   entries: readonly JournalEntry[];
   /** Both or neither: where the full journal is not offered, no link. */
   linkLabel?: string;
@@ -48,15 +49,17 @@ export function JournalCard({
   loading = false,
 }: JournalCardProps) {
   return (
-    <Card className="min-w-0 p-4 sm:p-5">
-      <CardHeader className="flex-row items-baseline justify-between space-y-0 pb-2">
-        <CardTitle>{title}</CardTitle>
-        {linkHref && linkLabel && (
-          <CardLink to={linkHref} arrow className="text-xs">
-            {linkLabel}
-          </CardLink>
-        )}
-      </CardHeader>
+    <Card className={cn("min-w-0", title ? "p-4 sm:p-5" : "px-3 py-1")}>
+      {title && (
+        <CardHeader className="flex-row items-baseline justify-between space-y-0 pb-2">
+          <CardTitle>{title}</CardTitle>
+          {linkHref && linkLabel && (
+            <CardLink to={linkHref} arrow className="text-xs">
+              {linkLabel}
+            </CardLink>
+          )}
+        </CardHeader>
+      )}
       {loading ? (
         <ul aria-busy="true" className="divide-y divide-border">
           {[0, 1, 2].map((i) => (

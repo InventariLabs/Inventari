@@ -44,6 +44,10 @@ export default function WmsShortPickDialog({
   const [note, setNote] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const unitSymbol = line.uom_symbol;
+  // Two dispatches can ask for the same product: which one, and from where.
+  const where = [line.document_number, line.location_name ?? line.bin_location]
+    .filter(Boolean)
+    .join(" · ");
 
   const parsedQty = parseFloat(qty);
   // A total under the scans is allowed only when it says it replaces them: the
@@ -105,6 +109,11 @@ export default function WmsShortPickDialog({
         <p className="mt-1 text-sm text-on-secondary">
           {line.product_name ?? t("picking.unknown_product")}
         </p>
+        {where && (
+          <p className="text-sm font-medium text-on [overflow-wrap:anywhere]">
+            {where}
+          </p>
+        )}
         <p className="mt-1 text-xs text-on-muted">
           {t("picking.short_pick_description", {
             expected: formatQuantityLocalized(t, expected, unitSymbol),

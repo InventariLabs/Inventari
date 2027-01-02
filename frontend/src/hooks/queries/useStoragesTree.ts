@@ -13,6 +13,8 @@ interface TreeOptions {
   /** False skips the record counts (they read zero): the aggregate behind
    *  them runs over everything below the places answered. */
   counts?: boolean;
+  /** Also counts each place's distinct products, in `subtree_products_count`. */
+  products?: boolean;
   enabled?: boolean;
 }
 
@@ -30,6 +32,7 @@ export function useStoragesTree(usage?: string, options?: TreeOptions) {
       ...(options?.parentId ? ["parent", options.parentId] : []),
       ...(options?.depth ? ["depth", options.depth] : []),
       ...(options?.counts === false ? ["no-counts"] : []),
+      ...(options?.products ? ["products"] : []),
     ],
     queryFn: () => storagesApi.getTree(usage, options),
     enabled: options?.enabled ?? true,

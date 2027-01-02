@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LayoutGrid, List, Search, X, SlidersHorizontal } from "lucide-react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
+import { PaginationArrows, type PagingProps } from "@/components/ui/Pagination";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 
@@ -12,6 +14,8 @@ export interface ListControlBarSearchProps {
   placeholder?: string;
   /** The longest search the list's server accepts. */
   maxLength?: number;
+  /** The field takes the focus when the list opens: the reader came to search. */
+  autoFocus?: boolean;
 }
 
 export interface ListControlBarTabOption {
@@ -67,6 +71,8 @@ export interface ListControlBarProps {
   resultCountLabel?: string;
   /** The list stopped counting at `resultCount`: it says "more than". */
   resultCountCapped?: boolean;
+  /** The list's paging: arrows beside the count, where the row has room. */
+  paging?: PagingProps;
   /**
    * Actions at the end of the first row; a node, so a caller can pass e.g. a
    * `<label>` wrapping a file input. Use a fragment for several.
@@ -98,8 +104,14 @@ export function SearchField({
   className?: string;
 }) {
   const { t } = useTranslation("common");
+  const input = useRef<HTMLInputElement>(null);
+  const { autoFocus = false } = search;
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
   return (
     <Input
+      ref={input}
       // A floor width: `flex-1` alone (0% basis) collapsed the field to its icon
       // in a full row. Below `sm:` the row stacks.
       wrapperClassName="min-w-0 flex-1 sm:min-w-56 sm:basis-56"
@@ -219,22 +231,24 @@ function ResultCount({
   count,
   label,
   capped = false,
+  paging,
   className,
 }: {
   count: number;
   label?: string;
   capped?: boolean;
+  paging?: PagingProps;
   className?: string;
 }) {
   const { t } = useTranslation("common");
   const number = capped
     ? t("common:pagination.moreThan", { count })
     : String(count);
-  return (
+  const text = (
     <span
       className={cn(
         "shrink-0 text-xs font-medium text-on-secondary",
-        className,
+        !paging && className,
       )}
     >
       {label
@@ -244,6 +258,46 @@ function ResultCount({
           : t("common:results", { count })}
     </span>
   );
+  if (!paging) return text;
+  return (
+    <span className={cn("flex shrink-0 items-center gap-3", className)}>
+      {text}
+      <PaginationArrows {...paging} />
+    </span>
+  );
+}
+
+/** The paging for the bar: none on a window narrower than `xl`. */
+function usePagingOnTop(paging: PagingProps | undefined) {
+  const wide = useMediaQuery("(min-width: 1280px)");
+  return wide ? paging : undefined;
+}
+
+/**
+ * Leaves the arrows out of a row whose filters they would cut, as a long count
+ * or a longer language does. Measured with the arrows drawn and the range at its
+ * widest, so the answer depends neither on the last one nor on the page.
+ */
+function useArrowsRoom(paged: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  // No dependency list: a new count, range or filter is measured again.
+  useLayoutEffect(() => {
+    const row = ref.current;
+    const track = row?.querySelector("[data-filter-track]");
+    if (!paged || !row || !track) return;
+    const measure = () => {
+      row.dataset.arrows = "measured";
+      const cut = track.scrollWidth > track.clientWidth + 1;
+      row.dataset.arrows = cut ? "hidden" : "shown";
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    for (const chip of track.children) observer.observe(chip);
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 /**
@@ -256,20 +310,31 @@ function SecondaryRow({
   count,
   countLabel,
   countCapped,
+  paging,
 }: {
   filters?: ListControlBarSecondaryFilter[];
   filtersLabel?: string;
   count?: number;
   countLabel?: string;
   countCapped?: boolean;
+  paging?: PagingProps;
 }) {
+  const rowRef = useArrowsRoom(paging !== undefined);
   return (
     // `gap-3` gives the fade room to read as "more to scroll". Below `sm:` the
     // count sits above the chips, which still scroll: wrapped, they pushed the
     // list below the fold.
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <div
+      ref={rowRef}
+      className={cn(
+        "group/filters flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3",
+        // The arrows' height, so the list stays put when they come or go.
+        paging && filters?.length && "min-h-8",
+      )}
+    >
       {filters?.length ? (
         <ScrollRow
+          data-filter-track
           containerClassName="flex-1"
           className="flex items-center gap-2"
           role={filtersLabel ? "group" : undefined}
@@ -288,6 +353,7 @@ function SecondaryRow({
           count={count}
           label={countLabel}
           capped={countCapped}
+          paging={paging}
           className="order-first sm:order-none sm:ml-auto"
         />
       )}
@@ -381,9 +447,11 @@ export function ListControlBar({
   resultCount,
   resultCountLabel,
   resultCountCapped,
+  paging: pages,
   primaryAction,
   className,
 }: ListControlBarProps) {
+  const paging = usePagingOnTop(pages);
   const hasRow1 = !!(
     search ||
     primaryTabs ||
@@ -452,6 +520,7 @@ export function ListControlBar({
               count={resultCount}
               label={resultCountLabel}
               capped={resultCountCapped}
+              paging={paging}
               className="sm:ml-auto sm:self-center"
             />
           )}
@@ -465,6 +534,7 @@ export function ListControlBar({
           count={countInRow1 ? undefined : resultCount}
           countLabel={resultCountLabel}
           countCapped={resultCountCapped}
+          paging={paging}
         />
       )}
     </div>

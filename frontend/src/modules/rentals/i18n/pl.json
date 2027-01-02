@@ -315,7 +315,13 @@
     "kitUnitsMissing": "Za mało wolnych sztuk, aby wydać zestaw {{name}}.",
     "kitPart": "zestaw {{name}}",
     "documentNumber": "Numer dokumentu (opcjonalnie)",
-    "documentHint": "Usuwamy go po zwrocie i rozliczeniu; zostaje na podpisanej umowie."
+    "documentHint": "Usuwamy go po zwrocie i rozliczeniu; zostaje na podpisanej umowie.",
+    "sharedCode": "Ten kod ma kilka sztuk. Zeskanuj numer seryjny albo oznaczenie lub wybierz sztukę z listy.",
+    "specificUnitHeld": "Zajęta: {{reason}}",
+    "specificUnitGone": "Wycofana albo bez stanu, więc nie można jej wydać.",
+    "noneFree": "Nie ma już sztuki wolnej aż do zwrotu.",
+    "heldOption": "{{name}} (zajęta: {{reason}})",
+    "early": "Wydanie przed czasem: rezerwacja zaczyna się {{date}}."
   },
   "blocks": {
     "title": "Blokady serwisowe",
@@ -829,7 +835,7 @@
     "allCategories": "Wszystkie ({{total}})",
     "nothingFound": "Nic nie pasuje.",
     "showMore": "Pokaż więcej",
-    "from": "od {{amount}} za dobę",
+    "from": "od {{amount}} za 1 dobę",
     "free_one": "wolne dziś",
     "free_few": "{{free}} z {{count}} wolne dziś",
     "free_many": "{{free}} z {{count}} wolnych dziś",

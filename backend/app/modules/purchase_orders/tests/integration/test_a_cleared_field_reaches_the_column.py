@@ -15,6 +15,7 @@ already speaks.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -94,7 +95,7 @@ class TestAClearedFieldReachesTheColumn:
 
         fetched = client.get(f'{PRICELIST_URL}/{entry_id}', headers=po_auth_headers)
         assert fetched.status_code == 200
-        assert fetched.json()['unit_price'] == '12.0000'
+        assert Decimal(fetched.json()['unit_price']) == Decimal('12')
         assert fetched.json()['valid_to'] == '2026-12-31'
         assert fetched.json()['notes'] == 'contract 2026'
 

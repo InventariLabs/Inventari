@@ -346,7 +346,7 @@ describe("useItemsPageActions — a swipe books the exit, a bulk delete asks onc
       notes: undefined,
     });
     // A bulk delete names the count, not one product's word for a whole selection.
-    expect(toastSuccess).toHaveBeenCalledWith("2 products deleted");
+    expect(toastSuccess).toHaveBeenCalledWith("2 positions deleted");
     expect(onDeleted).toHaveBeenCalledWith(["item-1", "item-2"]);
     expect(result.current.bulkDelete.ids).toBeNull();
   });
@@ -395,7 +395,7 @@ describe("useItemsPageActions — a swipe books the exit, a bulk delete asks onc
     // The count says what went; the refused row is named with the server's
     // own reason, and only the rows that went leave the selection.
     expect(toastWarning).toHaveBeenCalledWith(
-      "2 products deleted, 1 product refused",
+      "2 positions deleted, 1 position refused",
       { description: "Sugar — Product is locked" },
     );
     expect(onDeleted).toHaveBeenCalledWith(["item-1", "item-3"]);

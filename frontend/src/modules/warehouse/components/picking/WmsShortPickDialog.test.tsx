@@ -64,6 +64,19 @@ describe("WmsShortPickDialog", () => {
     expect(screen.getByRole("dialog", { name: "Short pick" })).toBeVisible();
   });
 
+  it("names the delivery and the place the short line is on", () => {
+    renderDialog({
+      line: {
+        ...line,
+        document_number: "OUT/2027/002",
+        bin_location: "A-01",
+        location_name: "Shelf A",
+      },
+    });
+
+    expect(screen.getByText("OUT/2027/002 · Shelf A")).toBeVisible();
+  });
+
   it("names its quantity field as the final total", () => {
     renderDialog();
 

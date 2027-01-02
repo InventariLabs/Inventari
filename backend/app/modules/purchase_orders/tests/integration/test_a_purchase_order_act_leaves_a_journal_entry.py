@@ -7,6 +7,7 @@ later order says or costs and left nothing to read afterwards.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock
 from uuid import UUID
@@ -387,11 +388,11 @@ class TestPricelistIsJournalled:
         )
         assert created_entry['partner_name'] == po_partner.name
         assert created_entry['product_template_name'] == po_template.name
-        assert created_entry['after']['unit_price'] == '10.0000'
-        assert edited_entry['before']['unit_price'] == '10.0000'
-        assert edited_entry['after']['unit_price'] == '12.5000'
+        assert Decimal(created_entry['after']['unit_price']) == Decimal('10')
+        assert Decimal(edited_entry['before']['unit_price']) == Decimal('10')
+        assert Decimal(edited_entry['after']['unit_price']) == Decimal('12.5')
         assert list(edited_entry['after']) == ['unit_price']
-        assert deleted_entry['before']['unit_price'] == '12.5000'
+        assert Decimal(deleted_entry['before']['unit_price']) == Decimal('12.5')
         assert not any(deleted_entry['after'].values())
 
 

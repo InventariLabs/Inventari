@@ -1617,9 +1617,28 @@
       "cardShown_one": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_few": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_many": "{{shown}} z {{count}} pozycji na karcie",
-      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie"
+      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie",
+      "short": {
+        "expired_one": "{{count}} po terminie",
+        "expired_few": "{{count}} po terminie",
+        "expired_many": "{{count}} po terminie",
+        "expired_other": "{{count}} po terminie",
+        "expiring_one": "{{count}} wygasa",
+        "expiring_few": "{{count}} wygasają",
+        "expiring_many": "{{count}} wygasa",
+        "expiring_other": "{{count}} wygasa",
+        "low_one": "{{count}} mało",
+        "low_few": "{{count}} mało",
+        "low_many": "{{count}} mało",
+        "low_other": "{{count}} mało"
+      }
     },
-    "replenishAlreadyListed": "Już na liście zakupów:"
+    "replenishAlreadyListed": "Już na liście zakupów:",
+    "allCount": "Wszystkie ({{number}})",
+    "tiles": {
+      "label": "Listy na stronie startowej",
+      "shopping": "Zakupy"
+    }
   },
   "search": "Szukaj",
   "noResults": "Brak wyników",
@@ -1852,19 +1871,18 @@
     "dropped": "Element {{id}} został upuszczony."
   },
   "pagination": {
-    "showing": "Wyświetlanie",
     "of": "z",
-    "moreThan_one": "ponad {{count}}",
-    "moreThan_few": "ponad {{count}}",
-    "moreThan_many": "ponad {{count}}",
-    "moreThan_other": "ponad {{count}}",
-    "page": "Strona",
+    "moreThan_one": "ponad {{count, number}}",
+    "moreThan_few": "ponad {{count, number}}",
+    "moreThan_many": "ponad {{count, number}}",
+    "moreThan_other": "ponad {{count, number}}",
     "rowsPerPage": "Wierszy na stronę",
-    "rows_one": "{{count}} wiersz",
-    "rows_few": "{{count}} wiersze",
-    "rows_many": "{{count}} wierszy",
-    "rows_other": "{{count}} wiersza",
-    "hidden": "(ukryte: {{hidden}})"
+    "hidden": "ukryte: {{hidden}}",
+    "perPage_one": "po {{count}} na stronie",
+    "perPage_few": "po {{count}} na stronie",
+    "perPage_many": "po {{count}} na stronie",
+    "perPage_other": "po {{count}} na stronie",
+    "top": "Strony nad listą"
   },
   "notFound": {
     "title": "Nie znaleziono strony",

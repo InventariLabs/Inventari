@@ -148,6 +148,8 @@
       "potential": "Potencjalne oszczędności",
       "noBulk": "Nie znaleziono możliwości hurtowych",
       "noPatterns": "Za mało historii zakupów",
+      "seasonalityAgainst": "Wobec średniej z pozostałych miesięcy z zakupami",
+      "seasonalityMore": "o {{percent}} więcej zakupów",
       "seasonalityUnknown": "Za mało sezonów",
       "noBulkHint": "Produkt pojawi się tutaj po co najmniej trzech zakupach w małych ilościach i po wysokiej cenie za kilogram, gdy większe opakowanie mogłoby wyjść taniej."
     }

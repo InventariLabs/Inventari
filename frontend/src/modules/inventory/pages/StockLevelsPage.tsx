@@ -148,6 +148,15 @@ export default function StockLevelsPage() {
   const activeFilterCount =
     (locationId ? 1 : 0) + (includeEmpty ? 1 : 0) + (templateId ? 1 : 0);
 
+  const paging = {
+    skip: filters.skip,
+    limit: filters.limit,
+    total,
+    totalCapped,
+    onPrev: filters.onPrev,
+    onNext: filters.onNext,
+  };
+
   // The empty state names only set filters.
   const appliedFilters = appliedStockFilters(t, {
     locations,
@@ -172,6 +181,7 @@ export default function StockLevelsPage() {
         resultCount={isError ? undefined : total}
         resultCountCapped={totalCapped}
         resultCountLabel={t("inventory:stock.rows", { count: total })}
+        paging={paging}
         primaryAction={
           // Batches (the only place to enter a recall) are reached from here; a fourth
           // stock menu entry would bury the three daily ones.
@@ -318,15 +328,7 @@ export default function StockLevelsPage() {
             table={<StockQuantsTable rows={rows} />}
             cards={<StockQuantCards rows={rows} />}
           />
-          <Pagination
-            skip={filters.skip}
-            limit={filters.limit}
-            total={total}
-            totalCapped={totalCapped}
-            onPrev={filters.onPrev}
-            onNext={filters.onNext}
-            onPageChange={(next) => filters.setSkip((next - 1) * filters.limit)}
-          />
+          <Pagination {...paging} />
         </>
       )}
     </div>

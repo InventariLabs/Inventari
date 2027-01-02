@@ -14,6 +14,9 @@ export type Start = components["schemas"]["StartOut"];
 export type StartTodo = components["schemas"]["StartTodo"];
 export type PriceLine = components["schemas"]["PriceLine"];
 export type PricePage = components["schemas"]["PaginatedResponse_PriceLine_"];
+export type SavedBasePrice = components["schemas"]["BasePriceIn-Output"];
+export type SavedCustomerPrice =
+  components["schemas"]["CustomerPriceIn-Output"];
 export type PriceList = components["schemas"]["PriceListOut"];
 export type PriceListIn = components["schemas"]["PriceListIn"];
 export type PriceRowIn = components["schemas"]["PriceRowIn"];
@@ -286,12 +289,22 @@ export const salesApi = {
     productId: string,
     price: string,
     version?: number,
-  ): Promise<void> => {
-    await api.put(`/sales/prices/base/${productId}`, { price, version });
-  },
+  ): Promise<SavedBasePrice> =>
+    (
+      await api.put<SavedBasePrice>(`/sales/prices/base/${productId}`, {
+        price,
+        version,
+      })
+    ).data,
 
-  removeBasePrice: async (productId: string): Promise<void> => {
-    await api.delete(`/sales/prices/base/${productId}`);
+  /** Refused where the price has moved on from the named version. */
+  removeBasePrice: async (
+    productId: string,
+    version?: number,
+  ): Promise<void> => {
+    await api.delete(`/sales/prices/base/${productId}`, {
+      params: { version },
+    });
   },
 
   setCustomerPrice: async (
@@ -299,18 +312,22 @@ export const salesApi = {
     productId: string,
     price: string,
     version?: number,
-  ): Promise<void> => {
-    await api.put(`/sales/prices/customers/${partnerId}/${productId}`, {
-      price,
-      version,
-    });
-  },
+  ): Promise<SavedCustomerPrice> =>
+    (
+      await api.put<SavedCustomerPrice>(
+        `/sales/prices/customers/${partnerId}/${productId}`,
+        { price, version },
+      )
+    ).data,
 
   removeCustomerPrice: async (
     partnerId: string,
     productId: string,
+    version?: number,
   ): Promise<void> => {
-    await api.delete(`/sales/prices/customers/${partnerId}/${productId}`);
+    await api.delete(`/sales/prices/customers/${partnerId}/${productId}`, {
+      params: { version },
+    });
   },
 
   priceLists: async (): Promise<{ items: PriceList[] }> =>

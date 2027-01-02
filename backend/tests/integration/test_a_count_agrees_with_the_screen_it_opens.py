@@ -261,6 +261,94 @@ def test_a_place_counts_the_records_its_products_tab_lists(
 
 
 @pytest.mark.parametrize('hide_module_data', [False, True])
+def test_a_place_counts_the_products_the_list_of_products_shows_in_it(
+    read, headers, client, hide_module_data: bool
+) -> None:
+    """One product in two records on two shelves of a place is one product of it.
+
+    The tree answers the count beside the records, and the list with one row per
+    product, narrowed to the place and everything in it, has as many rows, with
+    or without the laptop another module owns.
+    """
+    scope = {'exclude_module_contexts': hide_module_data}
+    cupboard = next(
+        node
+        for node in _flatten(read('/locations/tree', counts=True, **scope))
+        if node['children_count'] and node['subtree_items_count']
+    )
+    shelf = cupboard['children'][0]
+    held = read(
+        '/items', location_id=cupboard['id'], include_inside=True, limit=200, **scope
+    )['items']
+    record = next(each for each in held if each['template_id'] and each['uom_id'])
+    elsewhere = next(
+        place
+        for place in (shelf['id'], cupboard['id'])
+        if place != record['location_id']
+    )
+    for place in (record['location_id'], elsewhere):
+        added = client.post(
+            '/api/v1/items',
+            headers=headers,
+            json={
+                'name': record['name'],
+                'template_id': record['template_id'],
+                'uom_id': record['uom_id'],
+                'quantity': '1',
+                'location_id': place,
+            },
+        )
+        assert added.status_code == 201, added.text
+    laptops = client.post(
+        '/api/v1/categories',
+        headers=headers,
+        json={'name': 'Laptops here', 'context_tag': 'equipment'},
+    )
+    assert laptops.status_code == 201, laptops.text
+    laptop = client.post(
+        '/api/v1/items',
+        headers=headers,
+        json={
+            'name': 'The family laptop',
+            'category_id': laptops.json()['id'],
+            'uom_id': record['uom_id'],
+            'quantity': '1',
+            'location_id': cupboard['id'],
+        },
+    )
+    assert laptop.status_code == 201, laptop.text
+
+    tree = _flatten(read('/locations/tree', counts=True, products=True, **scope))
+    counted = [row for row in tree if row['subtree_items_count']]
+    row = next(each for each in counted if each['id'] == cupboard['id'])
+    assert row['subtree_products_count'] <= row['subtree_items_count'] - 2
+    for each in counted:
+        listed = read(
+            '/items',
+            location_id=each['id'],
+            include_inside=True,
+            include_empty=True,
+            per_product=True,
+            limit=1,
+            **scope,
+        )
+        assert listed['total'] == each['subtree_products_count'], each['name']
+
+    cut = read('/locations/tree', counts=True, products=True, depth=1, **scope)
+    whole = {each['id']: each['subtree_products_count'] for each in tree}
+    assert {each['id']: each['subtree_products_count'] for each in cut} == {
+        each['id']: whole[each['id']] for each in cut
+    }
+
+
+def test_a_tree_read_without_asking_says_nothing_of_products(read) -> None:
+    """A zero would read as an empty place, so the number is absent."""
+    tree = _flatten(read('/locations/tree', counts=True))
+    assert tree
+    assert all(each['subtree_products_count'] is None for each in tree)
+
+
+@pytest.mark.parametrize('hide_module_data', [False, True])
 def test_a_place_holding_a_module_record_counts_what_its_tab_lists(
     read, sandbox, db_session: Session, hide_module_data: bool
 ) -> None:

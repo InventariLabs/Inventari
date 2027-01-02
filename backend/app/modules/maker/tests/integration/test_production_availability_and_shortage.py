@@ -503,6 +503,49 @@ class TestAvailabilityEndpoint:
         assert resp.status_code == 200
         ing = resp.json()['ingredients'][0]
         assert Decimal(ing['available']) == Decimal('6')
+        # The reserved four still stand on the shelf and in the records.
+        assert Decimal(ing['recorded']) == Decimal('10')
+
+    def test_recorded_leaves_out_a_place_at_a_partner(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        db_session: Session,
+        mk_org: Organization,
+        mk_storage_type: StorageType,
+        mk_user: User,
+    ) -> None:
+        """Stock entered by hand goes to the organization's own places, so
+        what stands at a partner is not counted with them."""
+        from app.core.testing import ModuleTestHelper
+
+        h = ModuleTestHelper(db_session)
+        own = h.create_storage_location(mk_org, mk_storage_type, mk_user, name='Own')
+        away = h.create_storage_location(mk_org, mk_storage_type, mk_user, name='Away')
+        output = _template(db_session, mk_org, name='Made')
+        ingredient = _template(db_session, mk_org, name='Part')
+        recipe = _recipe(db_session, mk_org, output.id)
+        _bom_line(
+            db_session,
+            mk_org,
+            recipe_id=recipe.id,
+            parent_id=output.id,
+            child_id=ingredient.id,
+            qty='20',
+        )
+        _stock(client, mk_auth_headers, ingredient, own, '3')
+        _stock(client, mk_auth_headers, ingredient, away, '10')
+        partner = h.create_partner(mk_org, mk_user, name='Shop', type='CUSTOMER')
+        away.partner_id = partner.id
+        db_session.commit()
+
+        resp = client.get(
+            f'/api/v1/maker/recipes/{recipe.id}/availability?batches=1',
+            headers=mk_auth_headers,
+        )
+        assert resp.status_code == 200
+        ing = resp.json()['ingredients'][0]
+        assert Decimal(ing['recorded']) == Decimal('3')
 
     def test_per_location_scope(
         self,
@@ -1259,6 +1302,7 @@ class TestAvailabilityUomConversion:
         ing = resp.json()['ingredients'][0]
         assert Decimal(ing['available']) == Decimal('4')
         assert Decimal(ing['shortage']) == Decimal('1')
+        assert Decimal(ing['recorded']) == Decimal('4')
         assert ing['convertible'] is True
         assert ing['uom_symbol'] == 'kg'
 

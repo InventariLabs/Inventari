@@ -439,7 +439,7 @@ class PartnerPricelistCreate(_CurrencyValidationMixin):
 
     partner_id: UUID
     product_template_id: UUID
-    unit_price: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
+    unit_price: Decimal = Field(gt=0, le=PRICE_MAX, decimal_places=PRICE_SCALE)
     # No default: a guessed currency puts foreign prices onto order lines.
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     uom_id: UUID | None = None
@@ -457,7 +457,7 @@ class PartnerPricelistUpdate(_CurrencyValidationMixin):
     """Patch an existing supplier price list entry."""
 
     unit_price: Decimal | None = Field(
-        default=None, gt=0, max_digits=12, decimal_places=4
+        default=None, gt=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     uom_id: UUID | None = None

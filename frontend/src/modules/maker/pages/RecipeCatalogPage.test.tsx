@@ -271,6 +271,20 @@ describe("RecipeCatalogPage states", () => {
     expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
   });
 
+  it("moves the month's result under what a search found", async () => {
+    renderPage();
+    const result = screen.getByTestId("maker-result-headline");
+    // On a computer it stands above the recipes until somebody searches.
+    expect(result.closest(".order-last")).toHaveClass("md:order-none");
+
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
+      target: { value: "zzz" },
+    });
+
+    await screen.findByText("No recipe matches");
+    expect(result.closest(".order-last")).not.toHaveClass("md:order-none");
+  });
+
   it("keeps the search when it is the search that emptied the list", async () => {
     renderPage();
     fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
