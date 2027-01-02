@@ -410,6 +410,14 @@ function setLot(
   return set?.over === heldByLot(line) ? set : undefined;
 }
 
+/** What was set on the card, else its starting lot and date. */
+function cardLot(
+  line: WmsReceiveLine,
+  lots: Record<string, CodeLot>,
+): CodeLot | undefined {
+  return setLot(line, lots) ?? startingLot(line);
+}
+
 /**
  * What a count states of its lot and date. Empty fields nobody touched state
  * nothing: a null date there would book the goods as deliberately undated.
@@ -1251,9 +1259,7 @@ export default function WmsReceivingPhone({
   const shelf = line ? cardShelf(t, line, locations) : null;
 
   // Whichever way the count is booked, it goes where the card said.
-  const read = line
-    ? (setLot(line, codeLots.lots) ?? startingLot(line))
-    : undefined;
+  const read = line ? cardLot(line, codeLots.lots) : undefined;
   const book = async (
     send: (
       line: WmsReceiveLine,

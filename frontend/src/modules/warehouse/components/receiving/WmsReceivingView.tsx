@@ -484,6 +484,27 @@ function nothingCounted(lines: WmsReceiveLine[]): boolean {
 }
 
 /**
+ * Whether the phone ends the delivery by itself. A skipped line with no answer
+ * gets the summary, as the server refuses the completion, and once shown it is
+ * the phone's ending too. A session the start handed back already finished is a
+ * summary left without its button, so it is shown again and the document stays
+ * open: only a completion made on this screen ends the delivery by itself.
+ */
+function phoneEndsDelivery(
+  isPhone: boolean,
+  summaryShown: boolean,
+  arrivedCompleted: boolean,
+  lines: WmsReceiveLine[],
+): boolean {
+  return (
+    isPhone &&
+    !summaryShown &&
+    !arrivedCompleted &&
+    !lines.some((line) => line.status === "skipped")
+  );
+}
+
+/**
  * A gate the screen holds shut itself: `opened` resolves at once unless `hold`
  * was called and `release` not yet.
  */
@@ -862,17 +883,12 @@ export default function WmsReceivingView({
     ) : null;
   }
 
-  // The phone posts the completion by itself, and the server refuses it while a
-  // skipped line has no answer: that case gets the summary, below, which once
-  // shown is the phone's ending too. A session the start handed back already
-  // finished is a summary left without its button, so it is shown again and the
-  // document stays open: only a completion made on this screen ends the
-  // delivery by itself.
-  const phoneDone =
-    isPhone &&
-    !summaryShown &&
-    !arrivedCompleted &&
-    !state.lines.some((l) => l.status === "skipped");
+  const phoneDone = phoneEndsDelivery(
+    isPhone,
+    summaryShown,
+    arrivedCompleted,
+    state.lines,
+  );
   if (
     state.phase === "completed" &&
     state.session &&
