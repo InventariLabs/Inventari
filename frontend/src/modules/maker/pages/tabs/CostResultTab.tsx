@@ -78,6 +78,11 @@ function unitCostOf(
   return Number(breakdown.total_cost) / planned;
 }
 
+/** A result as it is written, with the side of zero that colours it. */
+function signedFigure(result: number | null, write: (value: number) => string) {
+  return result === null ? null : { negative: result < 0, text: write(result) };
+}
+
 /**
  * What the recipe's typed price is called. The organization's reference
  * direction decides whether it is what one unit sells for (margin) or costs in
@@ -158,18 +163,11 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
     unitCost !== null && referencePrice !== null
       ? unitResult(referencePrice, unitCost, currency, i18n.language)
       : null;
-  const resultFigure =
-    result === null
-      ? null
-      : {
-          negative: result < 0,
-          // A margin or saving per unit is a rate, like the cost it subtracts:
-          // 0.0093 a gram is not 0.01.
-          text: t("detail.card.unitCost", {
-            amount: unitPrice(result),
-            unit: yieldUnit,
-          }),
-        };
+  // A margin or saving per unit is a rate, like the cost it subtracts:
+  // 0.0093 a gram is not 0.01.
+  const resultFigure = signedFigure(result, (value) =>
+    t("detail.card.unitCost", { amount: unitPrice(value), unit: yieldUnit }),
+  );
 
   async function saveRefPrice() {
     if (refPriceDraft === null) return;
