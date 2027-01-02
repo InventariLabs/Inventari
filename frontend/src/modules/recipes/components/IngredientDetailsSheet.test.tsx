@@ -359,7 +359,7 @@ describe("IngredientDetailsSheet — substitutes", () => {
   it("shows what stands in at home, what does not, and the ways on", () => {
     const details = show({ ...missing, substitutes });
 
-    expect(details).toHaveTextContent("You have at home");
+    expect(details).toHaveTextContent("Substitutes at home");
     expect(card("Vegetable stock").getByText(/you have/)).toHaveTextContent(
       "you have 1 l · Pantry",
     );
@@ -407,7 +407,7 @@ describe("IngredientDetailsSheet — substitutes", () => {
   it("offers a line with none the shopping list and naming one", () => {
     const details = show(missing);
 
-    expect(details).not.toHaveTextContent("You have at home");
+    expect(details).not.toHaveTextContent("Substitutes at home");
     expect(button(/^add dashi stock to shopping$/i)).toBeInTheDocument();
     expect(button(/^name a substitute$/i)).toBeInTheDocument();
   });
@@ -516,5 +516,8 @@ describe("IngredientDetailsSheet — substitutes", () => {
 
     expect(details).toHaveTextContent("Vegetable stock");
     expect(screen.getAllByRole("button")).toHaveLength(1);
+    // With no press to add or buy, the words alone say whose stock this is.
+    expect(details).toHaveTextContent("Missing");
+    expect(details).toHaveTextContent("Substitutes at home");
   });
 });

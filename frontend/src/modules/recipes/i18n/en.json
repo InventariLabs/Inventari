@@ -91,7 +91,7 @@
     "count_one": "{{count}} has a substitute",
     "count_other": "{{count}} have a substitute",
     "instead_of": "instead of: {{name}}",
-    "at_home": "You have at home",
+    "at_home": "Substitutes at home",
     "not_at_home": "Also fits, but you don't have it",
     "you_have": "you have {{amount}}",
     "use": "Use",

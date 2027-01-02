@@ -343,8 +343,10 @@ export function IngredientDetails({
   // offered to a reader, they would end in a 403.
   const canWrite = useCanWrite("recipes");
   const amount = ingredientAmount(i18n, ingredient);
-  // Of goods that were never here, the substitutes say what there is to say.
+  // Of goods that were never here, the substitutes and the presses under them
+  // say what there is to say. A reader has no presses, so is told in words.
   const nothingOnShelf =
+    canWrite &&
     ingredient.status === "missing" &&
     !ingredient.best_item &&
     !!ingredient.substitutes?.length;

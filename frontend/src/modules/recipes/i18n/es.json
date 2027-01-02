@@ -91,7 +91,7 @@
     "count_one": "{{count}} tiene sustituto",
     "count_other": "{{count}} tienen sustituto",
     "instead_of": "en lugar de: {{name}}",
-    "at_home": "Tienes en casa",
+    "at_home": "Sustitutos en casa",
     "not_at_home": "También sirve, pero no lo tienes",
     "you_have": "tienes {{amount}}",
     "use": "Usar",

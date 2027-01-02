@@ -298,13 +298,14 @@ function entryOf(item: AvailabilityItem) {
 }
 
 /**
- * Enter the stock on the shelf for the ingredients a batch lacks. One record
- * per ingredient, posting a movement and a cost layer at the price of one unit.
+ * Add stock the records do not hold yet for the ingredients a batch lacks. Each
+ * row says what is recorded already, or somebody counting the shelf would type
+ * the total and have that part twice. One record per ingredient, posting a movement and a cost layer at the price of one unit.
  *
  * People know what a bag cost, not a gram of it, so the row asks for the
  * quantity and what it cost and works out the rate: a 20 g bag for 2.50 is
  * 0.125 a gram. The quantity starts empty, since only the person knows what
- * they have. The price is optional.
+ * there is to add. The price is optional.
  */
 export function AddIngredientStockSheet({
   onClose,
@@ -486,8 +487,34 @@ interface StockEntryRowProps {
 }
 
 /**
- * One ingredient's entry: the shortfall, the quantity and what it cost, and the
- * price of one unit worked out from them.
+ * What the records hold already. Reserved and held goods stand on the shelf
+ * too, so they are counted in and named apart from what a batch can take.
+ */
+function RecordedStock({ item }: { item: AvailabilityItem }) {
+  const { t } = useTranslation("maker");
+  if (item.recorded === null || item.recorded === undefined) return null;
+  const text = (quantity: string | number) => {
+    const shown = readableQty(quantity, item.uom_symbol);
+    return formatQuantityLocalized(t, shown.qty, shown.symbol);
+  };
+  const unusable = Number(
+    (Number(item.recorded) - Number(item.available)).toFixed(6),
+  );
+  return (
+    <p
+      className="text-xs text-on-muted tabular-nums"
+      data-testid="maker-add-stock-recorded"
+    >
+      {t("shortage.recorded", { quantity: text(item.recorded) })}
+      {unusable > 0 &&
+        ` · ${t("shortage.recordedUnusable", { quantity: text(unusable) })}`}
+    </p>
+  );
+}
+
+/**
+ * One ingredient's entry: what is recorded and what is short, the quantity to
+ * add and what it cost, and the price of one unit worked out from them.
  */
 function StockEntryRow({
   item,
@@ -528,6 +555,7 @@ function StockEntryRow({
           })}
         </span>
       </div>
+      <RecordedStock item={item} />
       <div className="field-row grid grid-cols-2 gap-2">
         <Input
           type="number"
