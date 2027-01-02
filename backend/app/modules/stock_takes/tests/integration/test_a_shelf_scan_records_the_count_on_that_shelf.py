@@ -664,7 +664,7 @@ class TestGoodsKeptOutsideTheCount:
         other_rack: StorageLocation,
         goods: ProductTemplate,
     ) -> None:
-        """Under an ordinary category the register no longer lists it."""
+        """Under an ordinary category the register does not list it."""
         record = _own_identity(db_session, org, 'asset', goods, other_rack)
         record.category_id = _category(db_session, org, None).id
         db_session.commit()
@@ -674,6 +674,27 @@ class TestGoodsKeptOutsideTheCount:
 
         assert added.status_code == status.HTTP_201_CREATED, added.text
         assert added.json()['item_id'] != str(record.id)
+
+    @pytest.mark.parametrize('kind', _ASSETS)
+    def test_it_is_not_added_to_an_asset_of_the_card_standing_here(
+        self,
+        kind: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        asset = _own_identity(db_session, org, kind, goods, rack)
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, kept['id'])
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['item_id'] not in (str(asset.id), kept['id'])
 
     @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_a_record_that_cannot_be_split_has_to_be_moved_here_first(

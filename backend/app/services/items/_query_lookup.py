@@ -10,6 +10,8 @@ from sqlalchemy.orm import lazyload
 
 from app.core.barcode import fold_hyphens
 from app.core.db_utils import in_ids
+from app.core.module_ownership import unclaimed_by_a_module
+from app.core.module_scope import get_claimed_context_tags
 from app.core.read_scope import keep_loaded
 from app.core.txn_memo import records_locked
 from app.models.item import Item
@@ -96,6 +98,7 @@ async def find_stock_row_async(
     owner_id: UUID | None = None,
     emptied_from: UUID | None = None,
     for_update: bool = False,
+    unclaimed_only: bool = False,
 ) -> Item | None:
     """Return the record a delivery to this place tops up, or None.
 
@@ -126,6 +129,9 @@ async def find_stock_row_async(
     active row to carry it, so a narrower question would only lead to a second
     row the index refuses. Without a template there is no quant for a location
     to disagree with.
+
+    *unclaimed_only* also passes over a record a module's register holds by its
+    category or ``meta_data`` alone, which carries no ``module_name``.
     """
     if barcode is None and template_id is None:
         return None
@@ -136,6 +142,8 @@ async def find_stock_row_async(
         Item.serial_number.is_(None),
         Item.module_name.is_(None),
     )
+    if unclaimed_only:
+        query = query.where(unclaimed_by_a_module(get_claimed_context_tags()))
     if template_id is None:
         query = query.where(Item.barcode == barcode)
     else:

@@ -445,6 +445,7 @@ class CoreItemsReadMixin:
         owner_id: UUID | None = None,
         emptied_from: UUID | None = None,
         for_update: bool = False,
+        unclaimed_only: bool = False,
     ) -> ItemDTO | None:
         """Return the record a delivery to this place tops up.
 
@@ -458,6 +459,9 @@ class CoreItemsReadMixin:
 
         ``for_update=True`` returns the record freshly read under its row lock (``FOR NO
         KEY UPDATE``).
+
+        ``unclaimed_only=True`` also passes over a record a module's register
+        holds by its category or ``meta_data`` alone.
         """
         item = await find_stock_row_async(
             db,
@@ -470,6 +474,7 @@ class CoreItemsReadMixin:
             owner_id=owner_id,
             emptied_from=emptied_from,
             for_update=for_update,
+            unclaimed_only=unclaimed_only,
         )
         if item is None:
             return None

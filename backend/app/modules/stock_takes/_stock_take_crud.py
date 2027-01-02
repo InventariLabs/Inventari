@@ -1087,6 +1087,8 @@ async def _the_record_on_the_shelf(
         storage_location_id=shelf_id,
         lot_id=record.lot_id,
         owner_id=record.owner_id,
+        # An asset of the same card standing there takes no goods.
+        unclaimed_only=True,
     )
     if standing is not None:
         return standing, False
