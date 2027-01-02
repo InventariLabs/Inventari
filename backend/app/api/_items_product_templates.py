@@ -57,6 +57,7 @@ from app.services.items._template import (
     find_template_async,
     update_product_template_nutrition,
 )
+from app.services.items._unit_choice import bridged_uom_category_ids_async
 from app.services.items.low_stock import template_stock_total_async
 from app.services.product_merge import merge_products_async
 from app.services.sku_service import SkuService
@@ -115,6 +116,7 @@ def _local_lookup_result(
     uom_id: UUID | None,
     uom_symbol: str | None,
     uom_name: str | None,
+    bridged_uom_category_ids: list[UUID],
     image_url: str | None,
     description: str | None,
     shelf_life_days: int | None,
@@ -130,6 +132,7 @@ def _local_lookup_result(
         uom_id=uom_id,
         uom_symbol=uom_symbol,
         uom_name=uom_name,
+        bridged_uom_category_ids=bridged_uom_category_ids,
         image_url=image_url,
         description=description,
         weight_value=None,
@@ -199,6 +202,9 @@ async def lookup_product_template(
                 uom_id=template_dto.uom_id,
                 uom_symbol=symbol,
                 uom_name=uom_name,
+                bridged_uom_category_ids=(
+                    await bridged_uom_category_ids_async(db, template_dto)
+                ),
                 image_url=template_dto.image_url,
                 description=template_dto.description,
                 shelf_life_days=template_dto.shelf_life_days,
@@ -223,6 +229,9 @@ async def lookup_product_template(
                 uom_id=local.uom_id,
                 uom_symbol=symbol,
                 uom_name=uom_name,
+                bridged_uom_category_ids=(
+                    await bridged_uom_category_ids_async(db, local)
+                ),
                 image_url=local.image_url,
                 description=local.description,
                 shelf_life_days=local.shelf_life_days,
@@ -283,6 +292,7 @@ async def lookup_product_template(
         uom_id=template.uom_id,
         uom_symbol=symbol,
         uom_name=uom_name,
+        bridged_uom_category_ids=(await bridged_uom_category_ids_async(db, template)),
         image_url=template.image_url,
         description=template.description,
         shelf_life_days=template.shelf_life_days,

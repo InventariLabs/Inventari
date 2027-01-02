@@ -73,14 +73,6 @@ describe("useDocumentsList page size", () => {
     expect(result.current.limit).toBe(20);
     expect(result.current.skip).toBe(0);
   });
-
-  it("jumps to a page instead of stepping through every one", () => {
-    setViewportMatches(true);
-    const { result } = renderHook(() => useDocumentsList(), { wrapper });
-
-    act(() => result.current.onPageChange(3));
-    expect(result.current.skip).toBe(100);
-  });
 });
 
 describe("useDocumentsList filters in the URL", () => {

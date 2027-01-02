@@ -1541,9 +1541,22 @@
       "unavailable": "Ce qui demande votre attention n'a pas pu être chargé — ce n'est donc pas un feu vert.",
       "summaryInAll": "Au total : {{summary}}",
       "cardShown_one": "{{shown}} sur {{count}} position sur cette carte",
-      "cardShown_other": "{{shown}} sur {{count}} positions sur cette carte"
+      "cardShown_other": "{{shown}} sur {{count}} positions sur cette carte",
+      "short": {
+        "expired_one": "{{count}} périmé",
+        "expired_other": "{{count}} périmés",
+        "expiring_one": "{{count}} expire",
+        "expiring_other": "{{count}} expirent",
+        "low_one": "{{count}} en stock bas",
+        "low_other": "{{count}} en stock bas"
+      }
     },
-    "replenishAlreadyListed": "Déjà sur votre liste de courses :"
+    "replenishAlreadyListed": "Déjà sur votre liste de courses :",
+    "allCount": "Tous ({{number}})",
+    "tiles": {
+      "label": "Listes de la page d'accueil",
+      "shopping": "Courses"
+    }
   },
   "search": "Rechercher",
   "noResults": "Aucun résultat",
@@ -1769,15 +1782,14 @@
     "dropped": "L'élément {{id}} a été déposé."
   },
   "pagination": {
-    "showing": "Affichage",
     "of": "sur",
-    "moreThan_one": "plus de {{count}}",
-    "moreThan_other": "plus de {{count}}",
-    "page": "Page",
+    "moreThan_one": "plus de {{count, number}}",
+    "moreThan_other": "plus de {{count, number}}",
     "rowsPerPage": "Lignes par page",
-    "rows_one": "{{count}} ligne",
-    "rows_other": "{{count}} lignes",
-    "hidden": "(masqués : {{hidden}})"
+    "hidden": "masqués : {{hidden}}",
+    "perPage_one": "{{count}} par page",
+    "perPage_other": "{{count}} par page",
+    "top": "Pages au-dessus de la liste"
   },
   "notFound": {
     "title": "Page introuvable",

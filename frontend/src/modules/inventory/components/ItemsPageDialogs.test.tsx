@@ -33,7 +33,9 @@ describe("ItemsPageDialogs — the bulk delete", () => {
   it("asks the question about the whole selection and waits for a reason", () => {
     renderDialogs(() => Promise.resolve());
 
-    expect(screen.getByText("Delete 2 selected products?")).toBeInTheDocument();
+    expect(
+      screen.getByText("Delete 2 selected positions?"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 
@@ -51,7 +53,9 @@ describe("ItemsPageDialogs — the bulk delete", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Product is locked",
     );
-    expect(screen.getByText("Delete 2 selected products?")).toBeInTheDocument();
+    expect(
+      screen.getByText("Delete 2 selected positions?"),
+    ).toBeInTheDocument();
   });
 
   it("hands the chosen reason to the action once", async () => {

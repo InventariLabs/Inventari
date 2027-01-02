@@ -20,6 +20,8 @@
  *  - a literal spelling a longer text the catalogs do hold,
  *  - a word inside an address or selector, or a lone lowercase quoted word the
  *    catalog capitalised (`kind: "items"`),
+ *  - that lowercase word in a quoted sentence no locator or text assertion asks
+ *    for (`"no page errors"`),
  *  - test or step titles and `Error` messages.
  *
  * Runs on the host (needs git). Range: the merge base of `--base` (default
@@ -105,6 +107,10 @@ function textPattern(fragment) {
 /** A literal handed to one of these names a test or a failure, not the screen. */
 const NOT_A_SELECTOR = /(?<![\w.])(?:test(?:\.\w+)*|new\s+Error)\s*\(\s*$/;
 
+/** What asks the screen for the literal after it. */
+const ASKS_THE_SCREEN =
+  /(?:\b(?:getBy\w+|locator|to(?:Have|Contain)\w+)\s*\(|\b(?:name|hasText|hasNotText)\s*:)\s*$/;
+
 /** A template's `${...}` is code; a literal inside it is read on its own. */
 const HOLE = /\$\{(?:[^{}]|\{[^{}]*\})*\}/g;
 
@@ -126,6 +132,9 @@ export function literals(source) {
       return {
         line: source.slice(0, start).split("\n").length,
         quoted: source[start] !== "/",
+        asked: ASKS_THE_SCREEN.test(
+          code.slice(Math.max(0, start - 100), start),
+        ),
         text,
       };
     });
@@ -190,7 +199,8 @@ export function findStaleText({ before, after, specs }) {
       const lowered = text.toLowerCase();
       // A regex's anchors are not part of the text it asks for.
       const said = lowered.replace(/^\^|\$$/g, "").trim();
-      const alone = literal.quoted && !/\s/.test(text);
+      // Here the word of a one-word label in lowercase is a word like any other.
+      const prose = literal.quoted && (!/\s/.test(text) || !literal.asked);
       for (const gap of wanted) {
         const { language, fragment, lower, pattern } = gap;
         // The cheap test first: a rewording sweep removes hundreds of texts.
@@ -198,7 +208,13 @@ export function findStaleText({ before, after, specs }) {
         const match = pattern.exec(text);
         if (!match) continue;
         const [found] = match;
-        if (alone && found !== fragment && found === lower) continue;
+        if (
+          prose &&
+          !/\s/.test(fragment) &&
+          found !== fragment &&
+          found === lower
+        )
+          continue;
         if (gap.counted && !AFTER_A_NUMBER.test(text.slice(0, match.index)))
           continue;
         const stillShown = held[language].some(

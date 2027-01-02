@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { X, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ScannedByDelivery } from "@/modules/warehouse/components/DiscardScansDialog";
+import { scannedOf } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { Input } from "@/components/ui/Input";
 import { useScannerInput } from "@/hooks/useScannerInput";
@@ -287,7 +289,18 @@ export default function WmsPickingActive({
           onCancel();
         }}
         onCancel={() => setDiscardAsk(false)}
-      />
+      >
+        <ScannedByDelivery
+          deliveries={session.documents.map((doc) => ({
+            documentId: doc.document_id,
+            number: doc.document_number,
+            scanned: scannedOf(
+              lines.filter((ln) => ln.document_id === doc.document_id),
+              (ln) => ln.picked_quantity,
+            ),
+          }))}
+        />
+      </ConfirmDialog>
     </Sheet>
   );
 }

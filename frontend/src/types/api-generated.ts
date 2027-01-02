@@ -21826,6 +21826,8 @@ export interface components {
             to_buy?: string | null;
             /** To Buy Uom Symbol */
             to_buy_uom_symbol?: string | null;
+            /** Recorded */
+            recorded?: string | null;
         };
         /**
          * IngredientBatchDraw
@@ -24312,6 +24314,12 @@ export interface components {
             item_id?: string | null;
             /** Item Name */
             item_name?: string | null;
+            /** Item Serial Number */
+            item_serial_number?: string | null;
+            /** Item Asset Tag */
+            item_asset_tag?: string | null;
+            /** Item Label Code */
+            item_label_code?: string | null;
             /** Model */
             model?: string | null;
             /** Quantity */
@@ -30628,6 +30636,8 @@ export interface components {
             uom_symbol: string | null;
             /** Uom Name */
             uom_name?: string | null;
+            /** Bridged Uom Category Ids */
+            bridged_uom_category_ids?: string[];
             /** Image Url */
             image_url: string | null;
             /** Description */
@@ -34519,6 +34529,11 @@ export interface components {
              * @default 0
              */
             on_its_way_quantity: number;
+            /**
+             * Unconfirmed Quantity
+             * @default 0
+             */
+            unconfirmed_quantity: number;
             /** Remaining To Buy */
             remaining_to_buy?: number | null;
             /** Preferred Partner Id */
@@ -37684,6 +37699,8 @@ export interface components {
              * @default 0
              */
             subtree_items_count: number;
+            /** Subtree Products Count */
+            subtree_products_count?: number | null;
             /**
              * Children Count
              * @default 0
@@ -39711,6 +39728,8 @@ export interface components {
             document_id: string;
             /** Assigned To */
             assigned_to?: string | null;
+            /** Assigned To Name */
+            assigned_to_name?: string | null;
             /** Status */
             status: string;
             /** Started At */
@@ -39985,6 +40004,8 @@ export interface components {
             document_id: string;
             /** Assigned To */
             assigned_to?: string | null;
+            /** Assigned To Name */
+            assigned_to_name?: string | null;
             /** Status */
             status: string;
             /** Started At */
@@ -48342,6 +48363,8 @@ export interface operations {
                 depth?: number | null;
                 /** @description Count the records in each node. A screen that draws no number passes false: the counts are an aggregate over every record below the nodes answered. */
                 counts?: boolean;
+                /** @description Count the distinct products below each node too, in subtree_products_count: one product held as several records, or in several places below the node, counts once. */
+                products?: boolean;
             };
             header?: never;
             path?: never;
@@ -60649,7 +60672,9 @@ export interface operations {
     };
     delete_base_price_api_v1_sales_prices_base__product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -60714,7 +60739,9 @@ export interface operations {
     };
     delete_customer_price_api_v1_sales_prices_customers__partner_id___product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 partner_id: string;

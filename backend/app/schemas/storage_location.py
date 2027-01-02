@@ -190,6 +190,9 @@ class StorageLocationNode(BaseModel):
     partner_name: str | None = None
     items_count: int = 0
     subtree_items_count: int = 0  # items here + in all descendants
+    #: The products behind those items, each once however many records or places
+    #: hold it; None unless asked for.
+    subtree_products_count: int | None = None
     # How many locations stand directly below. With ``depth`` the ``children`` may be
     # left out, and this says whether there is anything to open.
     children_count: int = 0

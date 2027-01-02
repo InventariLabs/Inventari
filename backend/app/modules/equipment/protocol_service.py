@@ -44,17 +44,24 @@ def _on_org_clock(value: datetime | None, org_timezone: tzinfo) -> datetime | No
     return value.astimezone(org_timezone)
 
 
-def _issued_by(issuer: UserDTO | None, lang: str) -> tuple[str, str]:
-    """The name and address of whoever handed the asset over.
+async def _operator_async(
+    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID | None, lang: str
+) -> tuple[str, str]:
+    """The name and address of whoever handed the asset over or took it back.
 
     An assistant's address is a placeholder, so the document never prints it.
     """
-    if issuer is None:
+    operator: UserDTO | None = (
+        await core_api.users.get_by_id_in_org_async(db, user_id, org_id)
+        if user_id
+        else None
+    )
+    if operator is None:
         return '—', ''
-    if issuer.is_assistant:
+    if operator.is_assistant:
         labels = _LABELS.get(lang, _LABELS['en'])
-        return issuer.full_name or labels['assistant'], ''
-    return issuer.full_name or issuer.email, issuer.email
+        return operator.full_name or labels['assistant'], ''
+    return operator.full_name or operator.email, operator.email
 
 
 async def _build_context_async(
@@ -75,15 +82,12 @@ async def _build_context_async(
     org_timezone = await core_api.organizations.timezone_async(
         db, assignment.organization_id
     )
-    issuer = (
-        await core_api.users.get_by_id_in_org_async(
-            db, assignment.checked_out_by, assignment.organization_id
-        )
-        if assignment.checked_out_by
-        else None
+    issued_by_name, issued_by_email = await _operator_async(
+        db, assignment.organization_id, assignment.checked_out_by, lang
     )
-
-    issued_by_name, issued_by_email = _issued_by(issuer, lang)
+    received_by_name, received_by_email = await _operator_async(
+        db, assignment.organization_id, assignment.checked_in_by, lang
+    )
 
     meta: dict[str, Any] = {}
     if item and item.meta_data and isinstance(item.meta_data, dict):
@@ -142,6 +146,8 @@ async def _build_context_async(
         'checkin_condition': assignment.checkin_condition or '',
         'issued_by_name': issued_by_name,
         'issued_by_email': issued_by_email,
+        'received_by_name': received_by_name,
+        'received_by_email': received_by_email,
         'organization_name': org_name or '—',
         'document_date': format_date_for(
             lang, datetime.now(org_timezone), country=country

@@ -640,6 +640,8 @@
       "checkin_condition": "Stan przy zwrocie (GOOD/DAMAGED/NEEDS_REPAIR)",
       "issued_by_name": "Imię i nazwisko osoby wydającej zasób",
       "issued_by_email": "E-mail osoby wydającej zasób",
+      "received_by_name": "Imię i nazwisko osoby przyjmującej zwrot",
+      "received_by_email": "E-mail osoby przyjmującej zwrot",
       "organization_name": "Nazwa organizacji",
       "document_date": "Data wygenerowania dokumentu",
       "document_number": "Automatycznie nadany numer dokumentu"

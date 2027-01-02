@@ -38,7 +38,7 @@ export function BulkEditDialogs({
   isPending,
 }: BulkEditDialogsProps) {
   const { t } = useTranslation("equipment");
-  const [status, setStatus] = useState("AVAILABLE");
+  const [status, setStatus] = useState("");
   const [locationId, setLocationId] = useState("");
   const [selectedPerson, setSelectedPerson] = useState<CheckoutPerson | null>(
     null,
@@ -206,6 +206,7 @@ export function BulkEditDialogs({
             onClick={handleSubmit}
             disabled={
               isPending ||
+              (action === "change_status" && !status) ||
               (action === "change_location" && !locationId) ||
               (action === "assign_to" && (!name.trim() || returnDatePast))
             }

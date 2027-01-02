@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import { JournalCard, type JournalEntry } from "@/components/ui/JournalCard";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { ListHead } from "@/module-sdk";
 import { formatRecentMoment } from "@/utils/formatters";
 import { moveQuantityText } from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
@@ -120,8 +121,16 @@ function moveJournalEntry(
   };
 }
 
-/** The last few moves of the ledger, on the inventory overview. */
-export function DashboardRecentMoves() {
+/**
+ * The last few moves of the ledger, on the inventory overview. With `headOutside` the
+ * heading and the journal's link stand over the card, as over the other lists of a
+ * phone's start page.
+ */
+export function DashboardRecentMoves({
+  headOutside = false,
+}: {
+  headOutside?: boolean;
+}) {
   const { t } = useTranslation(["common", "inventory"]);
   // Same scope as the products list: a laptop received into the equipment module is not
   // a move here.
@@ -143,22 +152,23 @@ export function DashboardRecentMoves() {
   );
   const relocation = useRelocationReading();
 
-  if (isError) {
-    return (
-      <Card className="p-4 sm:p-5">
-        <QueryFailure error={error} onRetry={() => void refetch()} />
-      </Card>
-    );
-  }
-
-  return (
+  const title = t("common:dashboard.journal.title");
+  const link = hasJournal
+    ? {
+        linkLabel: t("common:dashboard.journal.link"),
+        linkHref: "/inventory/moves",
+      }
+    : {};
+  const card = isError ? (
+    <Card className="p-4 sm:p-5">
+      <QueryFailure error={error} onRetry={() => void refetch()} />
+    </Card>
+  ) : (
     <JournalCard
-      title={t("common:dashboard.journal.title")}
+      {...(headOutside ? {} : { title, ...link })}
       entries={(data?.items ?? []).map((move) =>
         moveJournalEntry(move, t, placeName, relocation),
       )}
-      linkLabel={hasJournal ? t("common:dashboard.journal.link") : undefined}
-      linkHref={hasJournal ? "/inventory/moves" : undefined}
       loading={isLoading}
       empty={{
         text: t("common:dashboard.journal.empty"),
@@ -166,5 +176,12 @@ export function DashboardRecentMoves() {
         linkHref: "/inventory/items",
       }}
     />
+  );
+  if (!headOutside) return card;
+  return (
+    <section className="space-y-2">
+      <ListHead title={title} {...link} />
+      {card}
+    </section>
   );
 }

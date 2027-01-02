@@ -36,22 +36,32 @@ export default function DashboardShoppingList({
         </CardLink>
       </CardHeader>
 
-      {activeShoppingList ? (
-        <ListProgress list={activeShoppingList} t={t} />
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-          <p className="text-sm text-on-secondary">
-            {t("common:dashboard.noActiveLists")}
-          </p>
-          {canWrite && (
-            <CardLink to="/shopping-lists" className="text-sm">
-              <Plus size={16} aria-hidden="true" />
-              {t("common:dashboard.createList")}
-            </CardLink>
-          )}
-        </div>
-      )}
+      <ActiveListProgress activeShoppingList={activeShoppingList} t={t} />
     </Card>
+  );
+}
+
+/** What the card holds: the active list's progress, or the way to a first list. */
+export function ActiveListProgress({
+  activeShoppingList,
+  t,
+}: DashboardShoppingListProps) {
+  const canWrite = useCanWrite("shopping_lists");
+  if (activeShoppingList) {
+    return <ListProgress list={activeShoppingList} t={t} />;
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <p className="text-sm text-on-secondary">
+        {t("common:dashboard.noActiveLists")}
+      </p>
+      {canWrite && (
+        <CardLink to="/shopping-lists" className="text-sm">
+          <Plus size={16} aria-hidden="true" />
+          {t("common:dashboard.createList")}
+        </CardLink>
+      )}
+    </div>
   );
 }
 

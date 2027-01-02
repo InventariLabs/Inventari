@@ -35,53 +35,55 @@ def analyze_seasonality(
                 month_key = purchase_date.strftime('%m')
                 monthly_counts[month_key] = monthly_counts.get(month_key, 0) + 1
 
-            if max(monthly_counts.values()) >= 3:
-                peak_months = [m for m, c in monthly_counts.items() if c >= 2]
-                peak_purchases = [
-                    p for p in data['purchases'] if p.strftime('%m') in peak_months
-                ]
-                off_purchases = [
-                    p for p in data['purchases'] if p.strftime('%m') not in peak_months
-                ]
-                avg_peak = (
-                    data['total_price'] / len(peak_purchases)
-                    if peak_months and peak_purchases
-                    else ZERO
-                )
-                avg_off = (
-                    data['total_price'] / len(off_purchases)
-                    if peak_months and off_purchases
-                    else ZERO
-                )
+            # The dates are sorted, so the earliest of equally busy months wins.
+            peak_month = max(monthly_counts, key=monthly_counts.__getitem__)
+            peak_count = monthly_counts[peak_month]
+            if peak_count >= 3:
+                bought = len(data['purchases'])
+                off_count = bought - peak_count
+                off_months = len(monthly_counts) - 1
+
+                # Every month equally busy: none of them is a season.
+                if off_months and peak_count * off_months == off_count:
+                    continue
 
                 total_qty: Decimal = data.get('total_quantity', ZERO)
-                num_months = len(monthly_counts) or 1
-                peak_month_str = peak_months[0] if peak_months else None
-                avg_quantity = rounded(total_qty / num_months) if total_qty else 0.0
+                avg_quantity = (
+                    rounded(total_qty / len(monthly_counts)) if total_qty else 0.0
+                )
                 peak_qty = (
-                    rounded(total_qty * len(peak_purchases) / len(data['purchases']))
-                    if data['purchases'] and total_qty
-                    else 0.0
+                    rounded(total_qty * peak_count / bought) if total_qty else 0.0
                 )
                 # Records whose quantity sums to zero have purchase dates but no peak,
                 # so there is no season to list.
                 if not peak_qty:
                     continue
-                # With every purchase inside the peak months, as with one month of
-                # history, there is no off-season to measure against: the score is None,
-                # not 100%.
+
+                # Only the product's total spend is known, so each month gets the share
+                # its purchases are of all of them.
+                avg_peak = data['total_price'] * peak_count / bought
+                avg_off = (
+                    data['total_price'] * off_count / bought / off_months
+                    if off_months
+                    else ZERO
+                )
+                # How many more purchases the peak month has than the average of the
+                # other months with purchases. With one month of history there is
+                # nothing to measure against: the score is None, not 100%.
                 seasonality_score = (
-                    rounded((avg_peak - avg_off) / avg_off) if avg_off > 0 else None
+                    rounded(Decimal(peak_count * off_months) / off_count - 1)
+                    if off_months
+                    else None
                 )
 
                 mixed = data.get('mixed_units', False)
                 seasonal.append(
                     {
                         'name': product_name,
-                        'peak_months': peak_months,
+                        'peak_months': [peak_month],
                         'avg_monthly_spend_peak': rounded(avg_peak),
                         'avg_monthly_spend_off_season': rounded(avg_off),
-                        'peak_month': peak_month_str,
+                        'peak_month': peak_month,
                         'peak_quantity': None if mixed else peak_qty,
                         'average_quantity': None if mixed else avg_quantity,
                         'unit': data.get('unit'),

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Archive,
   Check,
+  Clock,
   Copy,
   MapPin,
   Package,
@@ -10,6 +11,7 @@ import {
   Search,
   Star,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
@@ -42,6 +44,7 @@ import {
 import { StatStrip } from "@/components/ui/StatStrip";
 import { Switch } from "@/components/ui/Switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+import { TabTiles } from "@/components/ui/TabTiles";
 import { Textarea } from "@/components/ui/Textarea";
 import texts from "./pl.json";
 
@@ -461,6 +464,18 @@ function Layout() {
             </TabsList>
           </Tabs>
         </S>
+        <S id="tabTiles">
+          <Tabs defaultValue="all" value={tab} onValueChange={setTab}>
+            <TabTiles
+              aria-label={headings.tabs}
+              tiles={[
+                { value: "all", label: sample.all, icon: Package },
+                { value: "issued", label: sample.allIssued, icon: Truck },
+                { value: "late", label: sample.overdue, icon: Clock },
+              ]}
+            />
+          </Tabs>
+        </S>
       </Group>
       <Group title={headings.cards} cols={TWO}>
         <S id="card">
@@ -533,7 +548,6 @@ function Layout() {
               total={128}
               onPrev={() => setSkip(Math.max(0, skip - 20))}
               onNext={() => setSkip(skip + 20)}
-              onPageChange={(page) => setSkip((page - 1) * 20)}
             />
           </div>
         </S>

@@ -71,6 +71,11 @@ class TestReading:
         booking = made.json()
 
         assert booking['borrower_phone'] == '600 100 200'
+        # The unit a line books is named by its marks; a model line has none.
+        assert [line['item_serial_number'] for line in booking['lines']] == [
+            None,
+            'PRJ-1',
+        ]
         # A model has no photo of its own: one of its units lends one.
         assert [line['image_url'] for line in booking['lines']] == [
             '/uploads/second.webp',

@@ -83,8 +83,9 @@ const CHIP_SEVERITY: Partial<Record<string, AttentionSeverity>> = {
 
 interface AttentionQuiet {
   okText: string;
-  linkLabel: string;
-  linkHref: string;
+  /** Where the line leads; the compact card draws no link, its list follows. */
+  linkLabel?: string;
+  linkHref?: string;
   /** Nothing is held yet: no green check, and `okText` says what is missing. */
   neutral?: boolean;
 }
@@ -92,9 +93,11 @@ interface AttentionQuiet {
 interface AttentionCardProps {
   /**
    * "rows" lists each record with its place; "strip" is a heading and count chips
-   * that open the filtered list.
+   * that open the filtered list; "compact" is the strip for a phone page whose own
+   * list follows: the link at the end of the heading, then the counts above zero in
+   * short words.
    */
-  variant?: "rows" | "strip";
+  variant?: "rows" | "strip" | "compact";
   items?: readonly AttentionItem[];
   /** The busy heading, already counted: "3 items need attention". */
   attentionLabel?: string;
@@ -139,6 +142,7 @@ interface AttentionCardProps {
 /** The top of an overview: what needs doing, most urgent first, or one quiet line. */
 export function AttentionCard(props: AttentionCardProps) {
   const { variant = "rows", loading = false, unavailable, quiet } = props;
+  if (variant === "compact") return <AttentionCompact {...props} />;
   if (loading && !unavailable) return <AttentionSkeleton />;
   if (variant === "strip") {
     return (
@@ -282,10 +286,7 @@ function AttentionStrip({
   actions?: ReactNode;
 }) {
   const { t } = useTranslation("common");
-  const known = chips.filter(
-    (chip): chip is AttentionStripChip & { count: number } =>
-      typeof chip.count === "number" && Number.isFinite(chip.count),
-  );
+  const known = knownChips(chips);
   const busy = known.some((chip) => chip.count > 0);
 
   if (!busy && !unavailable) {
@@ -308,9 +309,11 @@ function AttentionStrip({
               )}
             </div>
           </div>
-          <CardLink to={quiet.linkHref} arrow className="text-xs">
-            {quiet.linkLabel}
-          </CardLink>
+          {quiet.linkLabel && quiet.linkHref && (
+            <CardLink to={quiet.linkHref} arrow className="text-xs">
+              {quiet.linkLabel}
+            </CardLink>
+          )}
           {actions && <StripActions>{actions}</StripActions>}
         </div>
       </Card>
@@ -330,28 +333,11 @@ function AttentionStrip({
               />
               {unavailable?.partialLabel ?? heading}
             </h2>
-            {known.map((chip) => {
-              const severity = chip.severity ?? CHIP_SEVERITY[chip.key];
-              return (
-                <Link
-                  key={chip.key}
-                  to={chip.href}
-                  className="inline-flex min-h-control-sm md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {severity && (
-                    <span
-                      aria-hidden="true"
-                      data-severity={severity}
-                      className={cn(
-                        "h-2 w-2 shrink-0 rounded-sm",
-                        SEVERITY_DOT[severity],
-                      )}
-                    />
-                  )}
-                  <StripChipLabel t={t} chip={chip} />
-                </Link>
-              );
-            })}
+            {known.map((chip) => (
+              <StripChip key={chip.key} chip={chip}>
+                <StripChipLabel t={t} chip={chip} />
+              </StripChip>
+            ))}
           </div>
           {actions && <StripActions>{actions}</StripActions>}
         </div>
@@ -364,6 +350,124 @@ function AttentionStrip({
       )}
     </Card>
   );
+}
+
+type KnownChip = AttentionStripChip & { count: number };
+
+function knownChips(chips: readonly AttentionStripChip[]): KnownChip[] {
+  return chips.filter(
+    (chip): chip is KnownChip =>
+      typeof chip.count === "number" && Number.isFinite(chip.count),
+  );
+}
+
+function StripChip({
+  chip,
+  children,
+}: {
+  chip: AttentionStripChip;
+  children: ReactNode;
+}) {
+  const severity = chip.severity ?? CHIP_SEVERITY[chip.key];
+  return (
+    <Link
+      to={chip.href}
+      className="inline-flex min-h-control-sm md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {severity && (
+        <span
+          aria-hidden="true"
+          data-severity={severity}
+          className={cn("h-2 w-2 shrink-0 rounded-sm", SEVERITY_DOT[severity])}
+        />
+      )}
+      {children}
+    </Link>
+  );
+}
+
+function AttentionCompact({
+  heading,
+  chips = [],
+  linkLabel,
+  linkHref,
+  quiet,
+  unavailable,
+  loading,
+}: AttentionCardProps) {
+  const { t } = useTranslation("common");
+  const counted = knownChips(chips).filter((chip) => chip.count > 0);
+  if (unavailable) {
+    return (
+      <Card className="p-3">
+        <UnavailableNotice unavailable={unavailable} />
+      </Card>
+    );
+  }
+  if (loading) {
+    // As high as the card with counts, which the list under it then starts at.
+    return (
+      <Card className="space-y-2 p-3" aria-busy="true">
+        <div className="h-5 w-40 animate-pulse rounded bg-surface-inset" />
+        <div className="h-control-sm w-56 max-w-full animate-pulse rounded-full bg-surface-inset" />
+      </Card>
+    );
+  }
+  if (counted.length === 0) {
+    return (
+      <Card className="flex items-center gap-2 p-3">
+        <QuietIcon neutral={quiet.neutral} />
+        <h2 className="min-w-0 text-sm text-on-secondary">{quiet.okText}</h2>
+      </Card>
+    );
+  }
+  return (
+    <Card className="p-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-on">
+          <AlertTriangle
+            size={18}
+            className="shrink-0 text-on-warning"
+            aria-hidden="true"
+          />
+          {heading}
+        </h2>
+        {linkHref && linkLabel && (
+          // A finger's target, in a line as high as its words.
+          <CardLink to={linkHref} arrow className="-my-3 text-xs">
+            {linkLabel}
+          </CardLink>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {counted.map((chip) => (
+          <StripChip key={chip.key} chip={chip}>
+            {chip.label ?? <CompactChipLabel t={t} chip={chip} />}
+          </StripChip>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** The counts in the fewest words, as the card's heading says what they are. */
+function CompactChipLabel({
+  t,
+  chip,
+}: {
+  t: (key: string, options?: Record<string, unknown>) => string;
+  chip: KnownChip;
+}) {
+  const { count } = chip;
+  switch (chip.key) {
+    case "expired":
+      return <>{t("dashboard.attention.short.expired", { count })}</>;
+    case "expiring":
+      return <>{t("dashboard.attention.short.expiring", { count })}</>;
+    case "low":
+      return <>{t("dashboard.attention.short.low", { count })}</>;
+  }
+  return null;
 }
 
 /**
@@ -424,7 +528,12 @@ function UnavailableNotice({
       ) : (
         <>
           <p className="text-sm text-on-warning">{unavailable.message}</p>
-          <Button variant="outline" size="sm" onClick={unavailable.onRetry}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={unavailable.onRetry}
+          >
             {unavailable.retryLabel}
           </Button>
         </>
@@ -445,7 +554,8 @@ function StatusLine({
   heading: string;
   headingClassName: string;
   summary?: string;
-  link: { label: string; href: string };
+  /** Drawn only whole: words and an address. */
+  link: { label?: string; href?: string };
   actions?: ReactNode;
 }) {
   // Wraps rather than squeezing the heading on a phone; with actions the heading
@@ -471,9 +581,11 @@ function StatusLine({
         </div>
       </div>
       {actions}
-      <CardLink to={link.href} arrow className="text-xs">
-        {link.label}
-      </CardLink>
+      {link.label && link.href && (
+        <CardLink to={link.href} arrow className="text-xs">
+          {link.label}
+        </CardLink>
+      )}
     </div>
   );
 }

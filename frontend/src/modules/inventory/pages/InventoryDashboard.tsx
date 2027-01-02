@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import type { StorageLocationNode } from "@/types";
 import { TypedSlot } from "@/components/Slot";
-import { AttentionCard, PageActions } from "@/module-sdk";
+import {
+  AttentionCard,
+  lazyPart,
+  PageActions,
+  useActiveProfilePending,
+  useIsHomeProfile,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanAddProduct } from "@/hooks/useCanWrite";
@@ -17,33 +24,58 @@ import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import DashboardStorages from "@/modules/inventory/components/DashboardStorages";
 import { DashboardRecentMoves } from "@/modules/inventory/components/dashboard/DashboardRecentMoves";
 import { useDashboardAttention } from "@/modules/inventory/hooks/useDashboardAttention";
+import { computeZones } from "@/modules/inventory/lib/storageZones";
+
+const HomePhoneStart = lazyPart(
+  () => import("@/modules/inventory/components/home/HomePhoneStart"),
+);
 
 /**
- * The dashboard's cards: the children of each top-level location, plus the top level
- * itself when it holds items a card would otherwise hide.
+ * /inventory: the overview, or on a phone in a home the page that opens with its
+ * products.
  */
-function computeZones(storageTree: StorageLocationNode[]) {
-  return storageTree.flatMap((site) =>
-    site.children.length === 0 || site.items_count > 0
-      ? [site, ...site.children]
-      : site.children,
+export default function InventoryDashboard() {
+  useAddProductHeader();
+  const onPhone = useRecordOnPhone();
+  const isHome = useIsHomeProfile();
+  const isProfilePending = useActiveProfilePending();
+  if (!onPhone) return <Overview />;
+  // The two pages share nothing, so neither is drawn before the profile says which.
+  if (isProfilePending) return <StartSkeleton />;
+  if (!isHome) return <Overview />;
+  return (
+    <Suspense fallback={<StartSkeleton />}>
+      <HomePhoneStart />
+    </Suspense>
+  );
+}
+
+function StartSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-3">
+      {["h-20", "h-16", "h-64"].map((height) => (
+        <div
+          key={height}
+          className={cn("animate-pulse rounded-xl bg-surface-inset", height)}
+        />
+      ))}
+    </div>
   );
 }
 
 /**
- * The overview at /inventory: what needs attention, what each storage place is made of,
+ * The overview: what needs attention, what each storage place is made of,
  * then recent moves beside what other modules offer. Every number comes from lists the
  * module's screens already ask for (no dashboard endpoint); other modules enter through
  * slots.
  */
-export default function InventoryDashboard() {
+function Overview() {
   const { t } = useTranslation(["common", "items"]);
   const { enabledModules } = useModules();
   // Recent moves share their row only when the aside slot is filled.
   const hasAside =
     moduleRegistry.getSlotComponents("dashboard_activity_aside", enabledModules)
       .length > 0;
-  useAddProductHeader();
 
   // Counts what the products list shows, so it hides module-owned rows the same way.
   const excludeModuleContexts = !useShowModuleData();

@@ -411,7 +411,7 @@ describe("ArchivedItemsPage", () => {
     });
     renderPage();
 
-    expect(screen.getByText("more than 10000")).toBeInTheDocument();
+    expect(screen.getByText("more than 10,000")).toBeInTheDocument();
   });
 
   it("says no matches only after the server answered empty", async () => {

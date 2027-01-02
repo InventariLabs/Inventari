@@ -54,7 +54,7 @@ def _no_reserve_shelves() -> Any:
         ),
         patch(
             'app.modules.purchase_orders.replenishment_service._on_its_way_async',
-            AsyncMock(return_value={}),
+            AsyncMock(return_value=({}, {})),
         ),
         # Nor a price list: a rule with no preferred supplier asks it for the
         # cheapest offer, and here nobody quotes anything.

@@ -8,6 +8,7 @@ import {
   extractApiErrorField,
 } from "@/lib/errors";
 import { useLeftOpenNotice } from "./useLeftOpenNotice";
+import { settleTaken } from "../lib/takenTask";
 
 /**
  * The part of a WMS session that picking and receiving share. Each hook keeps
@@ -166,6 +167,7 @@ export function useWmsSession<
     setStartError(null);
     try {
       const session = await transport.start(documentId);
+      settleTaken(documentId, true);
       // A finished session comes back when its summary was left without
       // completing: open on the summary, whose close completes the document.
       const open = OPEN_SESSION_STATUSES.has(session.status);
@@ -177,6 +179,7 @@ export function useWmsSession<
         shortLine: null,
       });
     } catch (e: unknown) {
+      settleTaken(documentId, false);
       setStartError(e);
       setErrorCode(extractApiErrorCode(e));
       setErrorStatus(apiErrorStatus(e));

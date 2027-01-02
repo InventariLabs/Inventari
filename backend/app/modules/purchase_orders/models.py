@@ -306,7 +306,7 @@ class PartnerPricelist(Base):
         index=True,
     )
 
-    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(PRICE_MAX_DIGITS, PRICE_SCALE))
     currency: Mapped[str] = mapped_column(String(3), default='USD')
 
     uom_id: Mapped[uuid.UUID | None] = mapped_column(

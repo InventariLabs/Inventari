@@ -64,6 +64,14 @@ AVAILABLE_PLACEHOLDERS: list[dict[str, str]] = [
         'key': '{{issued_by_email}}',
         'description': 'Email of the person who issued the asset',
     },
+    {
+        'key': '{{received_by_name}}',
+        'description': 'Name of the person who took the asset back',
+    },
+    {
+        'key': '{{received_by_email}}',
+        'description': 'Email of the person who took the asset back',
+    },
     {'key': '{{organization_name}}', 'description': 'Organization name'},
     {'key': '{{document_date}}', 'description': 'Date the document was generated'},
     {
@@ -415,7 +423,7 @@ DEFAULT_CHECKIN_TEMPLATE = """\
     </div>
     {% endif %}
     <div class="sig-block">
-      <div class="sig-line">{{L.sig_receiving}} ({{issued_by_name}})</div>
+      <div class="sig-line">{{L.sig_receiving}} ({{received_by_name}})</div>
     </div>
   </div>
 

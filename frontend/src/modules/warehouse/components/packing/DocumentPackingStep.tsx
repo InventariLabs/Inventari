@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import { PackageCheck, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PHONE_QUERY } from "@/module-sdk";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -70,6 +71,9 @@ function grownLine(
   return grown?.product_name ?? null;
 }
 
+const linesLeft = (view: PackingView) =>
+  view.lines.filter((line) => Number(line.remaining_quantity) > 0);
+
 interface Props {
   document: WarehouseDocument;
   onComplete: (shipment?: ShipmentCreate) => void;
@@ -92,7 +96,9 @@ export function DocumentPackingStep(props: Props) {
   // not announced as the step that is due.
   const answersLeft = session ? session.skippedLines > 0 : isError;
   if (!working && !isShippedDispatch(props.document)) return null;
-  return <PackingStepBody {...props} answersLeft={answersLeft} />;
+  return (
+    <PackingStepBody {...props} working={working} answersLeft={answersLeft} />
+  );
 }
 
 /**
@@ -176,29 +182,26 @@ function PackActions({
   );
 }
 
-function PackingStepBody({
-  document,
-  onComplete,
-  isCompletePending,
-  answersLeft,
-}: Props & { answersLeft: boolean }) {
+/** The packing as it was read: what is left to pack, and the packages. */
+function PackingContents({
+  documentId,
+  view,
+  editable,
+  write,
+  chosenId,
+  onChoose,
+}: {
+  documentId: string;
+  view: PackingView;
+  editable: boolean;
+  write: ReturnType<typeof usePackingWrite>;
+  chosenId: string | null;
+  onChoose: (packageId: string | null) => void;
+}) {
   const { t } = useTranslation("warehouse");
-  const canWrite = useCanWrite("warehouse");
-  const reveal = useLocation().hash === PACKING_HASH;
-  const isPhone = useMediaQuery(PHONE_QUERY);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const show = () =>
-    cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-  const { data: view, error, refetch } = usePacking(document.id);
-  const write = usePackingWrite(document.id);
-  const [chosenId, setChosenId] = useState<string | null>(null);
   const [tapped, setTapped] = useState<PackingLineOut | null>(null);
-
-  const packages = view?.packages ?? [];
-  const remaining = (view?.lines ?? []).filter(
-    (line) => Number(line.remaining_quantity) > 0,
-  );
-  const editable = Boolean(view?.editable) && canWrite;
+  const { packages } = view;
+  const remaining = linesLeft(view);
   // The chosen package while it stands, else the newest, which the next scan is
   // for.
   const selected =
@@ -207,7 +210,7 @@ function PackingStepBody({
   useScannerInput(
     (code) => {
       write.mutate(
-        () => packingApi.scan(document.id, selected?.id ?? null, code),
+        () => packingApi.scan(documentId, selected?.id ?? null, code),
         {
           onSuccess: (after) => {
             const pkg = selected ?? after.packages.at(-1);
@@ -226,31 +229,6 @@ function PackingStepBody({
     { enabled: editable && remaining.length > 0 && !tapped },
   );
 
-  // A failed read stands the card up too, so the link to the step still lands.
-  const loaded = view !== undefined || Boolean(error);
-  useEffect(() => {
-    if (!reveal || !loaded) return;
-    show();
-  }, [reveal, loaded]);
-
-  if (error) {
-    // Under the same name, as the page's banner points at it.
-    return (
-      <Card ref={cardRef} className="p-4 sm:p-6 space-y-3">
-        <h2 className="text-sm md:text-lg font-semibold text-on">
-          {t("packing.title")}
-        </h2>
-        <InlineQueryError
-          error={error}
-          message={t("packing.errors.loadFailed")}
-          onRetry={() => void refetch()}
-        />
-      </Card>
-    );
-  }
-  if (!view) return null;
-  if (!view.editable && packages.length === 0) return null;
-
   const packTapped = (quantity: number) => {
     if (!tapped) return;
     const line = tapped;
@@ -263,12 +241,12 @@ function PackingStepBody({
       () =>
         selected
           ? packingApi.setLine(
-              document.id,
+              documentId,
               selected.id,
               line.document_line_id,
               String(held + quantity),
             )
-          : packingApi.create(document.id, {
+          : packingApi.create(documentId, {
               document_line_id: line.document_line_id,
               quantity: String(quantity),
             }),
@@ -277,22 +255,13 @@ function PackingStepBody({
   };
 
   return (
-    <Card ref={cardRef} className="p-4 sm:p-6 space-y-4">
-      <div>
-        <h2 className="text-sm md:text-lg font-semibold text-on">
-          {t("packing.title")}
-        </h2>
-        <p className="text-sm text-on-secondary mt-1">
-          {subtitleText(t, view.editable, canWrite, isPhone)}
-        </p>
-      </div>
-
+    <>
       {editable && remaining.length > 0 && (
         <PackActions
-          documentId={document.id}
+          documentId={documentId}
           started={packages.length > 0}
           write={write}
-          onPacked={(after) => setChosenId(after.packages.at(-1)?.id ?? null)}
+          onPacked={(after) => onChoose(after.packages.at(-1)?.id ?? null)}
         />
       )}
 
@@ -309,42 +278,30 @@ function PackingStepBody({
           {packages.map((pkg) => (
             <PackageCard
               key={`${pkg.id}-${pkg.weight_kg ?? ""}`}
-              documentId={document.id}
+              documentId={documentId}
               pkg={pkg}
               selected={pkg.id === selected?.id}
               editable={editable}
               filling={editable && remaining.length > 0}
               selectable={packages.length > 1}
-              onSelect={() => setChosenId(pkg.id)}
+              onSelect={() => onChoose(pkg.id)}
               onRemoveLine={(lineId) =>
                 write.mutate(() =>
-                  packingApi.setLine(document.id, pkg.id, lineId, "0"),
+                  packingApi.setLine(documentId, pkg.id, lineId, "0"),
                 )
               }
               onWeight={(weightKg) =>
                 write.mutate(() =>
-                  packingApi.setWeight(document.id, pkg.id, weightKg),
+                  packingApi.setWeight(documentId, pkg.id, weightKg),
                 )
               }
               onRemove={() =>
-                write.mutate(() => packingApi.remove(document.id, pkg.id))
+                write.mutate(() => packingApi.remove(documentId, pkg.id))
               }
             />
           ))}
         </ul>
       )}
-
-      <PackingFooter
-        document={document}
-        packageCount={packages.length}
-        canComplete={editable}
-        packingLeft={remaining.length > 0}
-        onPack={show}
-        answersLeft={answersLeft}
-        isCompletePending={isCompletePending}
-        isWritePending={write.isPending}
-        onComplete={onComplete}
-      />
 
       {tapped && (
         <PackLineSheet
@@ -355,6 +312,89 @@ function PackingStepBody({
           onCancel={() => setTapped(null)}
         />
       )}
+    </>
+  );
+}
+
+function PackingStepBody({
+  document,
+  onComplete,
+  isCompletePending,
+  working,
+  answersLeft,
+}: Props & { working: boolean; answersLeft: boolean }) {
+  const { t } = useTranslation("warehouse");
+  const canWrite = useCanWrite("warehouse");
+  const reveal = useLocation().hash === PACKING_HASH;
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const show = () =>
+    cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  const { data: view, error, refetch } = usePacking(document.id);
+  const write = usePackingWrite(document.id);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+
+  const packages = view?.packages ?? [];
+  const editable = Boolean(view?.editable) && canWrite;
+  // Packing is optional, so completing waits for no read of it.
+  const canComplete = working && canWrite && (view?.editable ?? true);
+  // A failed read stands the card up too, so the link to the step still lands.
+  const loaded = view !== undefined || Boolean(error);
+  useEffect(() => {
+    if (!reveal || !loaded) return;
+    show();
+  }, [reveal, loaded]);
+
+  if (!view && !error && !canComplete) return null;
+  if (view && !view.editable && packages.length === 0) return null;
+
+  const shown = error ? undefined : view;
+
+  return (
+    <Card ref={cardRef} className="p-4 sm:p-6 space-y-4">
+      <div>
+        <h2 className="text-sm md:text-lg font-semibold text-on">
+          {t("packing.title")}
+        </h2>
+        {shown && (
+          <p className="text-sm text-on-secondary mt-1">
+            {subtitleText(t, shown.editable, canWrite, isPhone)}
+          </p>
+        )}
+      </div>
+
+      {error && (
+        <InlineQueryError
+          error={error}
+          message={t("packing.errors.loadFailed")}
+          onRetry={() => void refetch()}
+        />
+      )}
+
+      {!shown && !error && <LoadingSpinner />}
+
+      {shown && (
+        <PackingContents
+          documentId={document.id}
+          view={shown}
+          editable={editable}
+          write={write}
+          chosenId={chosenId}
+          onChoose={setChosenId}
+        />
+      )}
+
+      <PackingFooter
+        document={document}
+        packageCount={packages.length}
+        canComplete={canComplete}
+        packingLeft={shown ? linesLeft(shown).length > 0 : !error}
+        onPack={show}
+        answersLeft={answersLeft}
+        isCompletePending={isCompletePending}
+        isWritePending={write.isPending}
+        onComplete={onComplete}
+      />
     </Card>
   );
 }

@@ -19,7 +19,7 @@ from app.core.exceptions import ConflictException
 from app.core.logging import get_logger
 from app.core.module_sdk import hit_constraint
 from app.core.uom_resolver import canonical_unit_symbol
-from app.i18n.service import get_current_lang, get_error_message
+from app.i18n.service import get_current_lang, get_error_message, get_unit_label
 
 from ._name_matching import normalize_name
 from .models import UnitConversion
@@ -115,33 +115,53 @@ def conversion_for_line(
     return None
 
 
-async def _conversion_exists(
+async def _conversion_holder(
     db: AsyncSession,
     organization_id: UUID,
     ingredient_key: str,
+    ingredient_name: str,
     source_unit: str,
-    lang: str,
-) -> ConflictException:
-    """The refusal, naming the conversion that already holds the unique key.
+    except_id: UUID | None = None,
+) -> str | None:
+    """The name of the organization's conversion that already states this pair.
 
-    Call it after the refused write's savepoint is rolled back, so the session can
-    still be read. A holder deleted before the response is named by its key.
+    In any language, since the list shows one row for all of them and a second
+    would stand in the first one's place. The ingredient is the same by key or by
+    name, and the unit by its catalogue symbol.
     """
-    holder_name = await db.scalar(
-        select(UnitConversion.ingredient_name).where(
-            UnitConversion.organization_id == organization_id,
-            UnitConversion.ingredient_key == ingredient_key,
-            UnitConversion.source_unit == source_unit,
-            UnitConversion.lang == lang,
-        )
+    rows = await db.execute(
+        select(
+            UnitConversion.id,
+            UnitConversion.ingredient_key,
+            UnitConversion.ingredient_name,
+            UnitConversion.source_unit,
+        ).where(UnitConversion.organization_id == organization_id)
     )
+    unit = canonical_unit_symbol(source_unit)
+    name = _conversion_name(ingredient_name)
+    for row in rows:
+        if (
+            row.id != except_id
+            and canonical_unit_symbol(row.source_unit) == unit
+            and (
+                row.ingredient_key == ingredient_key
+                or _conversion_name(row.ingredient_name) == name
+            )
+        ):
+            return str(row.ingredient_name)
+    return None
+
+
+def _conversion_exists(ingredient: str, source_unit: str) -> ConflictException:
+    """The refusal, naming the conversion that already holds the pair."""
+    lang = get_current_lang()
     return ConflictException(
         'UNIT_CONVERSION_ALREADY_EXISTS',
         get_error_message(
             'unit_conversion_already_exists',
-            get_current_lang(),
-            ingredient=holder_name or ingredient_key,
-            unit=source_unit,
+            lang,
+            ingredient=ingredient,
+            unit=get_unit_label(canonical_unit_symbol(source_unit), lang),
         ),
     )
 
@@ -695,9 +715,10 @@ async def create_conversion(
     ``ingredient_key`` is for a caller that has one (the AI import, an override of a
     system row) and is derived from the display name otherwise.
 
-    A second conversion for the same (ingredient, unit, language) in the organization
-    is refused with 409; edit the existing row instead. The savepoint keeps that
-    refusal from poisoning the request's transaction.
+    A second conversion for the same (ingredient, unit) in the organization is
+    refused with 409; edit the existing row instead. The savepoint keeps a refusal by
+    the unique index, when two writes race, from poisoning the request's
+    transaction.
     """
     text = _normalized(
         {
@@ -708,6 +729,15 @@ async def create_conversion(
             'category': category,
         }
     )
+    holder = await _conversion_holder(
+        db,
+        organization_id,
+        text['ingredient_key'],
+        text['ingredient_name'],
+        text['source_unit'],
+    )
+    if holder is not None:
+        raise _conversion_exists(holder, text['source_unit'])
     conv = UnitConversion(
         organization_id=organization_id,
         lang=lang,
@@ -721,12 +751,9 @@ async def create_conversion(
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, _CONVERSION_UNIQUE):
-            raise await _conversion_exists(
-                db,
-                organization_id,
-                text['ingredient_key'],
-                text['source_unit'],
-                lang,
+            # The write that won the race is not visible to a read by name alone.
+            raise _conversion_exists(
+                text['ingredient_name'], text['source_unit']
             ) from exc
         raise
     await db.flush()
@@ -765,8 +792,25 @@ async def update_conversion(
     }
     # Read before the savepoint: rolling it back expires the instance.
     ingredient_key = str(changes.get('ingredient_key', conv.ingredient_key))
+    ingredient_name = str(changes.get('ingredient_name', conv.ingredient_name))
     source_unit = str(changes.get('source_unit', conv.source_unit))
-    lang = conv.lang
+    # Asked only when the edit moves the row: a pair already held twice stays
+    # editable.
+    if (ingredient_key, _conversion_name(ingredient_name), source_unit) != (
+        conv.ingredient_key,
+        _conversion_name(conv.ingredient_name),
+        conv.source_unit,
+    ):
+        holder = await _conversion_holder(
+            db,
+            organization_id,
+            ingredient_key,
+            ingredient_name,
+            source_unit,
+            except_id=conv.id,
+        )
+        if holder is not None:
+            raise _conversion_exists(holder, source_unit)
     try:
         # Opening a savepoint flushes what is already pending, so the changes are
         # applied inside it.
@@ -776,9 +820,7 @@ async def update_conversion(
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, _CONVERSION_UNIQUE):
-            raise await _conversion_exists(
-                db, organization_id, ingredient_key, source_unit, lang
-            ) from exc
+            raise _conversion_exists(ingredient_name, source_unit) from exc
         raise
     await db.flush()
     await db.refresh(conv)

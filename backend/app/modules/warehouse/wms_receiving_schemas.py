@@ -171,6 +171,8 @@ class WmsReceiveSessionOut(BaseModel):
     id: UUID
     document_id: UUID
     assigned_to: UUID | None = None
+    #: The holder's name, for a reader who has to be told who is scanning.
+    assigned_to_name: str | None = None
     status: str
     started_at: datetime | None = None
     completed_at: datetime | None = None

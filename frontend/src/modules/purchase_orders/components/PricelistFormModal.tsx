@@ -13,7 +13,7 @@ import { todayIso } from "@/utils/formatters";
 import { QUANTITY_STEP } from "@/module-sdk";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
-import { defaultPriceUnit } from "@/modules/shared/lib/priceRate";
+import { defaultPriceUnit, ratePer } from "@/modules/shared/lib/priceRate";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
 import type { UomCategory } from "@/types";
 
@@ -102,13 +102,9 @@ export function PricelistFormModal({
   const productError =
     !form.id && !form.product ? t("pricelist.productRequired") : undefined;
 
-  // The column keeps four places; a kilogram price restated per gram can have
-  // more, so round to the column's precision.
-  const storedUnitPrice = (typed: string) => {
-    if (typed.trim() === "") return typed;
-    const value = Number(typed);
-    return Number.isFinite(value) ? String(Number(value.toFixed(4))) : typed;
-  };
+  // The API refuses more places than a stored price keeps; a price typed in the
+  // product's own unit arrives here unrounded.
+  const storedUnitPrice = (typed: string) => ratePer(typed, "1") ?? typed;
 
   const unitPrice = Number(form.unitPrice);
   const unitPriceError =

@@ -150,6 +150,8 @@ export interface ActionScan {
    * completed or discarded.
    */
   scanSessionOpen?: boolean;
+  /** The session's notice offers the step that is due. */
+  noticeLeads?: boolean;
 }
 
 /** The requests in flight. */
@@ -317,15 +319,24 @@ interface ConfirmedActionsProps {
 function confirmedActions({
   docType,
   gate: { blocked, executionHint },
-  scan: { scanSessionOpen, canStartReceiving, canStartPicking, pickingDone },
+  scan: {
+    scanSessionOpen,
+    noticeLeads,
+    canStartReceiving,
+    canStartPicking,
+    pickingDone,
+  },
   handlers: { onStartReceiving, onStartPicking, onExecute },
   t,
 }: ConfirmedActionsProps): PageAction[] {
   if (pickingDone) return [];
   // The page says how an open session goes on; on a phone a second door to the
   // same walk would only repeat it.
+  // Where the session's notice holds the step that is due, its button is the
+  // page's main one and these stand beside it.
   const walk = {
     role: blocked ? undefined : ("next" as const),
+    variant: noticeLeads ? ("outline" as const) : undefined,
     only: scanSessionOpen ? ("wide" as const) : undefined,
     disabled: blocked,
     description: executionHint,

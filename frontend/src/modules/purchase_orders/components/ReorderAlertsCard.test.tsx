@@ -33,6 +33,7 @@ const ALERT_WITH_SUPPLIER: ReplenishmentAlert = {
   reserve_available_quantity: 40,
   proposed_move_quantity: 18,
   on_its_way_quantity: 0,
+  unconfirmed_quantity: 0,
   remaining_to_buy: 0,
   preferred_partner_id: "p-1",
   preferred_partner_name: "ACME",
@@ -351,6 +352,42 @@ describe("ReorderAlertsCard figures", () => {
     renderAlert({ reserve_available_quantity: 0, remaining_to_buy: 18 });
 
     expect(screen.queryByText(/reserve/i)).not.toBeInTheDocument();
+  });
+
+  it("shows what nobody has confirmed apart from what is ordered", () => {
+    renderAlert({
+      on_its_way_quantity: 9,
+      unconfirmed_quantity: 4,
+      remaining_to_buy: 8,
+    });
+
+    expect(screen.getByText("Already on order: 5 kg")).toBeInTheDocument();
+    expect(screen.getByText("On unconfirmed orders: 4 kg")).toBeInTheDocument();
+  });
+
+  it("calls nothing ordered while every order is still a draft", () => {
+    renderAlert({
+      reserve_available_quantity: 0,
+      on_its_way_quantity: 18,
+      unconfirmed_quantity: 18,
+      remaining_to_buy: 0,
+    });
+
+    expect(screen.queryByText(/Already on order/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("On unconfirmed orders: 18 kg"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/covered by reserve/i)).not.toBeInTheDocument();
+  });
+
+  it("heads the list with what is below the level, not at it", () => {
+    renderAlert({});
+
+    expect(
+      screen.getByRole("heading", {
+        name: "1 product below its reorder level",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("proposes no supplier for a shortage already ordered in full", () => {

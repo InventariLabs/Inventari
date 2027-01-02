@@ -1,18 +1,14 @@
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
 import type { StorageLocationNode } from "@/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { CardLink } from "@/components/ui/CardLink";
-import {
-  COMPOSITION_TONE_CLASS,
-  CompositionLegend,
-  type CompositionTone,
-} from "@/components/ui/CompositionBar";
+import { CompositionLegend } from "@/components/ui/CompositionBar";
 import { QueryError } from "@/components/ui/QueryResult";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
-import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
-import { cn } from "@/lib/utils";
+import { PlaceMarkers } from "@/modules/inventory/components/PlaceMarkers";
+import { useZoneNames } from "@/modules/inventory/hooks/useZoneNames";
+import { hasMarkers, MARKERS } from "@/modules/inventory/lib/placeMarkers";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
 import { StatFigure } from "@/module-sdk";
 
@@ -30,31 +26,9 @@ interface DashboardStoragesProps {
   onRetry?: () => void;
 }
 
-type Segments = StorageComposition["segments"];
-
-const MARKERS: ReadonlyArray<{
-  key: "bad" | "warn" | "low";
-  tone: CompositionTone;
-}> = [
-  { key: "bad", tone: "danger" },
-  { key: "warn", tone: "warning" },
-  { key: "low", tone: "info" },
-];
-
 /** The counts behind the legend: only the causes, never the neutral mass. */
-function markerSegments(s: Segments) {
+function markerSegments(s: StorageComposition["segments"]) {
   return MARKERS.map(({ key }) => ({ key, count: s[key] }));
-}
-
-/** The markers in words: "1 expiring, 2 low stock". */
-function markersLabel(t: TFunction, s: Segments) {
-  return [
-    s.bad > 0 && t("common:dashboard.composition.expired", { count: s.bad }),
-    s.warn > 0 && t("common:dashboard.composition.expiring", { count: s.warn }),
-    s.low > 0 && t("common:dashboard.composition.low", { count: s.low }),
-  ]
-    .filter(Boolean)
-    .join(", ");
 }
 
 export default function DashboardStorages({
@@ -74,22 +48,12 @@ export default function DashboardStorages({
     return {
       zone,
       count: c?.count ?? zone.subtree_items_count,
-      segments: c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 },
+      segments: c?.segments ?? { bad: 0, warn: 0, low: 0 },
       // A zone whose reads are pending or failed draws no "In order" claim.
       ready: c !== undefined,
     };
   });
-  // Two warehouses can each have a "Rack R-1": a repeated name is told apart by its
-  // path.
-  const names = storageZones.map((zone) => zone.name);
-  const placeName = useStorageLocationLabels(
-    rows
-      .map((r) => r.zone)
-      .filter(
-        (zone) => names.indexOf(zone.name) !== names.lastIndexOf(zone.name),
-      )
-      .map((zone) => zone.id),
-  );
+  const nameOf = useZoneNames(zones, storageZones);
 
   return (
     <section>
@@ -142,8 +106,6 @@ export default function DashboardStorages({
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {rows.map(({ zone, count, segments, ready }) => {
-            const label = placeName(zone.id, zone.name) ?? zone.name;
-            const marks = MARKERS.filter(({ key }) => segments[key] > 0);
             return (
               <li key={zone.id} className="min-w-0">
                 <Link
@@ -153,7 +115,7 @@ export default function DashboardStorages({
                   <Card hoverable className="flex h-full flex-col gap-1 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0 break-words text-sm font-semibold text-on">
-                        {label}
+                        {nameOf(zone)}
                       </span>
                       {/* The markers below are parts of this count, so say what it
                           counts. */}
@@ -168,29 +130,8 @@ export default function DashboardStorages({
                           count: zone.children_count ?? 0,
                         })}
                       </span>
-                      {marks.length > 0 ? (
-                        <span
-                          role="img"
-                          aria-label={markersLabel(t, segments)}
-                          className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-on-secondary"
-                        >
-                          {marks.map(({ key, tone }) => (
-                            <span
-                              key={key}
-                              data-segment={key}
-                              className="inline-flex items-center gap-1"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  "h-2 w-2 shrink-0 rounded-sm",
-                                  COMPOSITION_TONE_CLASS[tone],
-                                )}
-                              />
-                              {segments[key]}
-                            </span>
-                          ))}
-                        </span>
+                      {hasMarkers(segments) ? (
+                        <PlaceMarkers segments={segments} className="gap-3" />
                       ) : ready && count > 0 ? (
                         <span className="shrink-0 text-xs text-on-muted">
                           {t("common:dashboard.legend.ok")}

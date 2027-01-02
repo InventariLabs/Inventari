@@ -60,6 +60,7 @@ const mockAlert = {
   reserve_available_quantity: 0,
   proposed_move_quantity: 0,
   on_its_way_quantity: 0,
+  unconfirmed_quantity: 0,
   remaining_to_buy: 17,
 };
 

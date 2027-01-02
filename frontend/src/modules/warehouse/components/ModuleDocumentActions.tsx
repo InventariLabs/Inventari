@@ -183,6 +183,7 @@ export function DocumentHeaderActions({
           canStartPicking,
           pickingDone: picked,
           scanSessionOpen,
+          noticeLeads: session?.actions.some((a) => a.role === "next"),
           canStartReceiving:
             isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type),
         }}

@@ -106,11 +106,11 @@ export default function PurchasePatternsGrid({
               >
                 <div className="flex items-start justify-between mb-2">
                   <p className="font-semibold text-on">{product.name}</p>
-                  <Badge variant="secondary">
-                    {product.seasonality_score == null
-                      ? t("stats:analytics.patterns.seasonalityUnknown")
-                      : formatPercentLocale(product.seasonality_score * 100, 0)}
-                  </Badge>
+                  {product.seasonality_score == null && (
+                    <Badge variant="secondary">
+                      {t("stats:analytics.patterns.seasonalityUnknown")}
+                    </Badge>
+                  )}
                 </div>
                 {/* Without a score there is no season to name a peak of. */}
                 {product.seasonality_score != null && (
@@ -138,6 +138,19 @@ export default function PurchasePatternsGrid({
                         </p>
                       </div>
                     )}
+                    <div className="col-span-2">
+                      <p className="text-xs text-on-secondary mb-1">
+                        {t("stats:analytics.patterns.seasonalityAgainst")}
+                      </p>
+                      <p className="font-semibold text-on">
+                        {t("stats:analytics.patterns.seasonalityMore", {
+                          percent: formatPercentLocale(
+                            product.seasonality_score * 100,
+                            0,
+                          ),
+                        })}
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>

@@ -101,6 +101,14 @@ export default function StockLotsPage() {
   const lots = data?.items ?? [];
   const total = data?.total ?? 0;
 
+  const paging = {
+    skip: list.skip,
+    limit: list.limit,
+    total,
+    onPrev: list.onPrev,
+    onNext: list.onNext,
+  };
+
   /** A batch's state in the reader's language, or the name the API sent. */
   const statusLabel = (status: string) => {
     const key = STATUS_LABEL_KEY[status];
@@ -178,6 +186,7 @@ export default function StockLotsPage() {
           primaryTabs={statusTabs}
           resultCount={isError ? undefined : total}
           resultCountLabel={countLabel}
+          paging={paging}
         />
       )}
 
@@ -345,14 +354,7 @@ export default function StockLotsPage() {
             onConfirm={change}
             onCancel={() => setPending(null)}
           />
-          <Pagination
-            skip={list.skip}
-            limit={list.limit}
-            total={total}
-            onPrev={list.onPrev}
-            onNext={list.onNext}
-            onPageChange={(next) => list.setSkip((next - 1) * list.limit)}
-          />
+          <Pagination {...paging} />
         </>
       )}
     </div>

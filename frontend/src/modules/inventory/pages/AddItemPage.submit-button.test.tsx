@@ -198,6 +198,7 @@ describe("AddItemPage — submit button", () => {
       chosenUomId: "pcs-1",
       chosenSymbol: "pcs",
       chosenName: "Piece",
+      conversion: "byPiece",
     };
     quickAddStub.resolveUnitChoice = resolveUnitChoice;
 

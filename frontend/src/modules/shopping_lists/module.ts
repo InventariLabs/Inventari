@@ -70,6 +70,12 @@ moduleRegistry.register({
     {
       slot: "dashboard_activity_aside",
       component: slotComponent(DashboardShoppingListSlot),
+      tab: {
+        key: "shopping",
+        label: "common:dashboard.tiles.shopping",
+        icon: ShoppingCart,
+        permission: "shopping_lists:read",
+      },
     },
     {
       slot: "shopping_list_add_item",

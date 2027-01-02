@@ -144,7 +144,7 @@ describe("ItemsPage — the controls change what the list asks for", () => {
     });
   });
 
-  it("moves the offset with the page arrows, the typed page and the page size", async () => {
+  it("moves the offset with the page arrows and the page size", async () => {
     const asks = serveLongList();
     const user = userEvent.setup();
     renderWithHeader();
@@ -158,9 +158,7 @@ describe("ItemsPage — the controls change what the list asks for", () => {
     await user.click(screen.getByRole("button", { name: /previous/i }));
     await waitFor(() => expect(last(asks).get("offset")).toBe("0"));
 
-    const page = screen.getByRole("spinbutton", { name: /page/i });
-    await user.clear(page);
-    await user.type(page, "2{Enter}");
+    await user.click(screen.getByRole("button", { name: /next/i }));
     await waitFor(() => expect(last(asks).get("offset")).toBe(String(limit)));
 
     const other = Array.from((sizes as HTMLSelectElement).options)

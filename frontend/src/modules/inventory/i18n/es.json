@@ -329,5 +329,10 @@
     "openStatsSettings": "Abrir los ajustes de Estadísticas",
     "askAdministrator": "La administración de tu organización puede activarlo."
   },
-  "clearFilters": "Borrar filtros"
+  "clearFilters": "Borrar filtros",
+  "home": {
+    "recentlyAdded": "Añadidos recientemente",
+    "allPlaces": "Todas las ubicaciones",
+    "emptyPlace": "vacía"
+  }
 }

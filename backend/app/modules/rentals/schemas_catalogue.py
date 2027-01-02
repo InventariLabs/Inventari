@@ -101,7 +101,7 @@ class CatalogueRow(BaseModel):
     category_code: str | None = None
     category_name: str | None = None
     units: int
-    #: The lowest price for a day the price list writes for it.
+    #: What renting one of it for one day comes to.
     price_from: Decimal | None = None
     image_url: str | None = None
     shown: bool = False

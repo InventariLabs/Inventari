@@ -55,6 +55,9 @@ class IngredientAvailability:
     # measures have no bridge.
     to_buy: Decimal | None = None
     to_buy_uom_symbol: str | None = None
+    # Everything on record, reserved and held goods included, in the unit of
+    # ``needed``. None when the measures have no bridge.
+    recorded: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -134,6 +137,38 @@ async def _get_available_stock_batch(
         if q.available_quantity > 0:
             totals[q.product_template_id] = (
                 totals.get(q.product_template_id, Decimal('0')) + q.available_quantity
+            )
+    return totals
+
+
+async def _get_recorded_stock_batch(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_ids: list[UUID],
+    *,
+    location_id: UUID | None = None,
+) -> dict[UUID, Decimal]:
+    """All that is on record per template: what somebody counting the shelf finds.
+
+    Reserved and held goods are among it. Without *location_id*, the
+    organization's own places, which is where stock is entered by hand.
+    """
+    quants = await core_api.stock.list_quants_async(
+        db,
+        organization_id,
+        storage_location_id=location_id,
+        product_template_ids=template_ids,
+    )
+    away = (
+        {}
+        if location_id
+        else await core_api.locations.partner_by_place_async(db, organization_id)
+    )
+    totals: dict[UUID, Decimal] = {}
+    for q in quants:
+        if q.location_id not in away:
+            totals[q.product_template_id] = (
+                totals.get(q.product_template_id, Decimal('0')) + q.quantity
             )
     return totals
 
@@ -560,6 +595,17 @@ async def compute_availability(
         get_uom=_get_uom,
         raw_stocks=raw_stocks,
     )
+    recorded = await _measure_stock_against_recipe(
+        db,
+        per_batch_needs=measured_needs,
+        line_uom_ids=line_uom_ids,
+        legacy_units=legacy_units,
+        template_cache=template_cache,
+        get_uom=_get_uom,
+        raw_stocks=await _get_recorded_stock_batch(
+            db, organization_id, list(measured_needs), location_id=location_id
+        ),
+    )
     converted_stocks = stock.converted
     convertibles = stock.convertibles
     stock_uom_symbols = stock.stock_uom_symbols
@@ -627,6 +673,9 @@ async def compute_availability(
                 else None,
                 to_buy=to_buy,
                 to_buy_uom_symbol=stock_uom.symbol if stock_uom else None,
+                recorded=recorded.converted.get(child_id, Decimal('0'))
+                if convertible
+                else None,
             )
         )
 

@@ -280,7 +280,13 @@
     "kitUnitsMissing": "Não há unidades livres suficientes para entregar o conjunto {{name}}.",
     "kitPart": "conjunto {{name}}",
     "documentNumber": "Número do documento (opcional)",
-    "documentHint": "É apagado após a devolução e o acerto; fica no contrato assinado."
+    "documentHint": "É apagado após a devolução e o acerto; fica no contrato assinado.",
+    "sharedCode": "Várias unidades têm este código. Leia o número de série ou a etiqueta, ou escolha a unidade na lista.",
+    "specificUnitHeld": "Não está livre: {{reason}}",
+    "specificUnitGone": "Retirada ou sem stock, por isso não pode ser entregue.",
+    "noneFree": "Já não há nenhuma unidade livre até à devolução.",
+    "heldOption": "{{name}} (não está livre: {{reason}})",
+    "early": "Entrega antecipada: a reserva começa em {{date}}."
   },
   "blocks": {
     "title": "Bloqueios de serviço",
@@ -770,7 +776,7 @@
     "allCategories": "Tudo ({{total}})",
     "nothingFound": "Sem resultados.",
     "showMore": "Mostrar mais",
-    "from": "desde {{amount}} por dia",
+    "from": "desde {{amount}} por 1 dia",
     "free_one": "livre hoje",
     "free_other": "{{free}} de {{count}} livres hoje",
     "lentBack": "alugado, regressa a {{day}}",
