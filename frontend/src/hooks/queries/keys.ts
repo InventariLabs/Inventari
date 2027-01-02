@@ -529,6 +529,9 @@ export const queryKeys = {
     search: (term: string) => ["product-templates", "search", term] as const,
     /** The plain list of matches, as a picker shows it. */
     matches: (term: string) => ["product-templates", "matches", term] as const,
+    /** Products that may already carry a name about to be proposed as new. */
+    namesakes: (name: string) =>
+      ["product-templates", "namesakes", name] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,
   },

@@ -1022,6 +1022,7 @@
     "product": "Entra en existencias como",
     "product_placeholder": "Buscar o añadir el plato",
     "create_product": "Añadir «{{name}}» como producto nuevo",
+    "new_product_hint": "Se añadirá un producto nuevo con este nombre.",
     "portions": "Raciones que han sobrado",
     "too_many_one": "Solo queda {{count}} ración por guardar",
     "too_many_many": "Solo quedan {{count}} raciones por guardar",

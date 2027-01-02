@@ -568,6 +568,10 @@ under each release's tag:
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
   recipe lines saved with no allergen; a line that already names one is not
   changed. The list is still a suggestion from names: check the labels.
+- **Leftovers could not be put away, with no reason given.** The form showed the
+  recipe's name as if it were a chosen product. The name is now taken as the
+  product, added if you have none called that, and the form names any field it
+  still waits for.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

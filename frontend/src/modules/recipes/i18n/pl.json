@@ -1130,6 +1130,7 @@
     "product": "Trafi na stan jako",
     "product_placeholder": "Znajdź lub dodaj danie",
     "create_product": "Dodaj „{{name}}” jako nowy produkt",
+    "new_product_hint": "Zostanie dodany nowy produkt o tej nazwie.",
     "portions": "Liczba porcji, które zostały",
     "too_many_one": "Do odłożenia została tylko {{count}} porcja",
     "too_many_few": "Do odłożenia zostały tylko {{count}} porcje",

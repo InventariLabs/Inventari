@@ -237,3 +237,120 @@ describe("the leftovers sheet guards the way out", () => {
     );
   });
 });
+
+describe("a dish no product is remembered for", () => {
+  /** The same recipe, before its first leftovers, and the products found. */
+  function serveNewDish(found: () => Response) {
+    const saved = serveDish("uom-pcs");
+    server.use(
+      http.get("*/recipes/r1", () =>
+        HttpResponse.json({
+          id: "r1",
+          name: "Stew",
+          servings: 4,
+          ingredients: [],
+          dish_template_id: null,
+        }),
+      ),
+      http.get("*/items/product-templates", found),
+    );
+    return saved;
+  }
+  const box = () => screen.findByTestId("leftovers-product-input");
+  const putAway = () => screen.getByRole("button", { name: "Put away" });
+
+  it("takes the recipe's name as a new product, so a place is all it waits for", async () => {
+    const saved = serveNewDish(() =>
+      HttpResponse.json([
+        { id: "tpl-beef", name: "Beef stew", uom_id: "uom-pcs" },
+      ]),
+    );
+    const user = userEvent.setup();
+    renderSheet();
+
+    expect(await box()).toHaveValue("Stew");
+    expect(await box()).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByText("A new product with this name will be added."),
+    ).toBeInTheDocument();
+    expect(putAway()).toBeDisabled();
+    expect(putAway()).toHaveAccessibleDescription("Fill in: Where.");
+    expect(screen.getByRole("combobox", { name: /where/i })).toBeRequired();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    await chooseTheFridge();
+    expect(putAway()).not.toHaveAccessibleDescription();
+    await user.click(putAway());
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      product_template_id: null,
+      new_product_name: "Stew",
+    });
+  });
+
+  it("takes the product already kept under that name, with its unit", async () => {
+    const saved = serveNewDish(() =>
+      HttpResponse.json([{ id: "tpl-own", name: "stew", uom_id: "uom-g" }]),
+    );
+    const user = userEvent.setup();
+    renderSheet();
+
+    const amount = await screen.findByRole("spinbutton", {
+      name: /how much it is/i,
+    });
+    expect(
+      screen.queryByText("A new product with this name will be added."),
+    ).not.toBeInTheDocument();
+    await chooseTheFridge();
+    expect(putAway()).toHaveAccessibleDescription(
+      "Fill in: How much it is (g).",
+    );
+    await user.type(amount, "600");
+    await user.click(putAway());
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      product_template_id: "tpl-own",
+      new_product_name: null,
+    });
+  });
+
+  it.each([
+    [
+      "two products carry the name",
+      () =>
+        HttpResponse.json([
+          { id: "tpl-a", name: "Stew", brand: "A", uom_id: "uom-pcs" },
+          { id: "tpl-b", name: "Stew", brand: "B", uom_id: "uom-pcs" },
+        ]),
+    ],
+    [
+      "the products could not be searched",
+      () => new HttpResponse(null, { status: 500 }),
+    ],
+  ])("asks for the product when %s", async (_why, found) => {
+    serveNewDish(found);
+    renderSheet();
+
+    await box();
+    await chooseTheFridge();
+    expect(putAway()).toBeDisabled();
+    expect(putAway()).toHaveAccessibleDescription(
+      "Fill in: Goes into stock as.",
+    );
+  });
+
+  it("names the product as missing once the cook clears it", async () => {
+    serveNewDish(() => HttpResponse.json([]));
+    const user = userEvent.setup();
+    renderSheet();
+    await box();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(await box()).toHaveValue("");
+    expect(putAway()).toHaveAccessibleDescription(
+      "Fill in: Goes into stock as, Where.",
+    );
+  });
+});
