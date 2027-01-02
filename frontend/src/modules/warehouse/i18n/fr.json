@@ -2687,7 +2687,7 @@
     "reason": "Motif : {{reason}}",
     "issuedOnly": "(sorti : {{quantity}})",
     "issuedInPart": "Demandé : {{asked}} · sorti : {{issued}} · non sorti : {{missing}}",
-    "addedByWarehouse": "{{quantity}} (ajouté par l'entrepôt)",
+    "notAskedFor": "{{quantity}} (non demandé)",
     "askedOnDay": "Demandé le {{date}}",
     "neededByDay": "Nécessaire le {{date}}",
     "state": {

@@ -80,17 +80,17 @@ function AskedProduct({ line }: { line: GoodsRequestLine }) {
       </span>
     );
   }
-  const added = Number(line.quantity) === 0;
+  const notAsked = Number(line.quantity) === 0;
   const more =
-    !added &&
+    !notAsked &&
     line.issued_quantity != null &&
     Number(line.issued_quantity) !== Number(line.quantity);
   return (
     <span className="block break-words">
       {line.name}
       {" · "}
-      {added ? (
-        t("requests.addedByWarehouse", {
+      {notAsked ? (
+        t("requests.notAskedFor", {
           quantity: amount(line.issued_quantity),
         })
       ) : (

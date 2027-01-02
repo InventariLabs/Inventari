@@ -137,7 +137,7 @@ describe("RequestsPage", () => {
     expect(issued).toHaveTextContent(
       "TonerAsked for 8 pcs. · issued 5 pcs. · not issued 3 pcs.",
     );
-    expect(issued).toHaveTextContent("Ink · 2 pcs. (added by the warehouse)");
+    expect(issued).toHaveTextContent("Ink · 2 pcs. (not asked for)");
   });
 
   it("shows what is on hand before asking, and sends more than that", async () => {

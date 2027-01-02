@@ -2687,7 +2687,7 @@
     "reason": "Motivo: {{reason}}",
     "issuedOnly": "(saiu: {{quantity}})",
     "issuedInPart": "Pedido: {{asked}} · entregue: {{issued}} · não entregue: {{missing}}",
-    "addedByWarehouse": "{{quantity}} (adicionado pelo armazém)",
+    "notAskedFor": "{{quantity}} (não pedido)",
     "askedOnDay": "Pedido em {{date}}",
     "neededByDay": "Necessário em {{date}}",
     "state": {
