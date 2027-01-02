@@ -21769,6 +21769,8 @@ export interface components {
             to_buy?: string | null;
             /** To Buy Uom Symbol */
             to_buy_uom_symbol?: string | null;
+            /** Recorded */
+            recorded?: string | null;
         };
         /**
          * IngredientBatchDraw

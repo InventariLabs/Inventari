@@ -76043,6 +76043,17 @@
               }
             ],
             "title": "To Buy Uom Symbol"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded"
           }
         },
         "type": "object",
