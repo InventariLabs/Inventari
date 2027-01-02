@@ -315,7 +315,7 @@ ERRORS_PT: ErrorMessages = {
     'documents_pdf_require_confirmed': 'O PDF combinado é gerado somente a partir de documentos confirmados ou concluídos. Não imprimíveis: {numbers}.',
     'stock_take_item_not_found': 'Item da contagem de estoque não encontrado',
     'stock_take_item_already_exists': 'O item já foi adicionado a esta contagem de estoque',
-    'stock_take_item_outside_location': 'Este item está guardado fora do local que está sendo contado; contá-lo aqui sobrescreveria a quantidade que ele tem lá',
+    'stock_take_item_outside_location': 'Este item está guardado fora do local que está sendo contado e não pode ser adicionado aqui como sobra. Mova-o primeiro para cá e depois adicione-o ao inventário',
     'stock_take_shelf_outside_location': 'Este local não faz parte da contagem de {location}',
     'stock_take_uncounted_items': 'Restam {count} itens não contados',
     'stock_none_at_location': 'Não há {product} em {location}.',

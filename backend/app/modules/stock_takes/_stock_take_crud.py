@@ -32,6 +32,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from ._away import (
     Answer,
+    is_an_asset,
     is_new_count,
     out_record_ids_async,
     out_uncounted_async,
@@ -319,7 +320,8 @@ async def update_stock_take_status_service(
     db: AsyncSession,
     stock_take: StockTake,
     status_update: StockTakeStatusUpdate,
-    user_id: UUID | None = None,
+    *,
+    user_id: UUID,
 ) -> StockTake:
     """Start or abandon a count, refusing any other transition.
 
@@ -345,6 +347,7 @@ async def update_stock_take_status_service(
     stock_take.status = status_update.status
     if status_update.status == StockTakeStatus.CANCELLED:
         stock_take.completed_at = datetime.now(UTC)
+        await archive_empty_opened_records(db, stock_take, user_id)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=stock_take.organization_id,
@@ -363,12 +366,54 @@ async def update_stock_take_status_service(
     return stock_take
 
 
+async def archive_empty_opened_records(
+    db: AsyncSession, stock_take: StockTake, user_id: UUID
+) -> None:
+    """Archive each record this count opened for a find and put nothing on.
+
+    Every way a count ends calls this, so that one which posts no stock leaves
+    the counted places as it found them. A record holding stock by then stays,
+    whoever put it there.
+    """
+    org_id = stock_take.organization_id
+    marked = await db.scalars(
+        select(StockTakeItem.item_id).where(
+            StockTakeItem.stock_take_id == stock_take.id,
+            StockTakeItem.opened_record.is_(True),
+        )
+    )
+    # A purged record leaves its row without an id.
+    opened = [item_id for item_id in marked if item_id is not None]
+    if not opened:
+        return
+    records = await core_api.items.get_many_async(db, org_id, opened)
+    # The stock groups first, then the records: the order every writer of more
+    # than one group takes.
+    await core_api.stock.lock_async(
+        db,
+        org_id,
+        keys=sorted(
+            (record.template_id, record.location_id)
+            for record in records.values()
+            if record.template_id is not None and record.location_id is not None
+        ),
+    )
+    await core_api.items.lock_records_async(db, org_id, list(records))
+    user = UserContextDTO(id=user_id, organization_id=org_id)
+    for record in (await core_api.items.get_many_async(db, org_id, opened)).values():
+        if not record.quantity:
+            await core_api.items.soft_delete_async(
+                db, org_id, record.id, user, reason='ARCHIVED'
+            )
+
+
 async def delete_stock_take_entity(
-    db: AsyncSession, stock_take: StockTake, user_id: UUID | None = None
+    db: AsyncSession, stock_take: StockTake, user_id: UUID
 ) -> None:
     """Soft-delete stock take — preserves audit trail."""
     stock_take.status = StockTakeStatus.CANCELLED
     stock_take.deleted_at = datetime.now(UTC)
+    await archive_empty_opened_records(db, stock_take, user_id)
     # Hidden from the list from here on; the log still says who removed it.
     await core_api.audit_log.log_action_async(
         db,
@@ -773,7 +818,8 @@ async def add_surplus_item(
     item_id: UUID,
     counted_quantity: Decimal | None,
     notes: str | None = None,
-    user_id: UUID | None = None,
+    *,
+    user_id: UUID,
     storage_location_id: UUID | None = None,
 ) -> StockTakeItem:
     """Add a row for a record the snapshot did not expect here.
@@ -783,11 +829,12 @@ async def add_surplus_item(
     cap skips rows whose system quantity is falsy. Without *counted_quantity*
     the row waits for the counter.
 
-    The record must stand inside the tree this count covers: counting one from
-    elsewhere would overwrite the quantity it has there. *storage_location_id*
-    is the shelf the counter found the goods on; when the record stands on
-    another shelf of the tree, the find is recorded where it was made (see
-    ``_the_record_on_the_shelf``).
+    *storage_location_id* is the shelf the counter found the goods on; when the
+    record stands elsewhere, the find is recorded where it was made (see
+    ``_the_record_on_the_shelf``). A record outside the tree this count covers
+    is never counted itself, which would overwrite the quantity it has there:
+    its goods are found on the shelf named, else on the counted location. One
+    that cannot have a second record is refused until it is moved into the tree.
     """
     if counted_quantity is not None:
         refuse_a_count_the_column_cannot_hold(counted_quantity)
@@ -814,7 +861,11 @@ async def add_surplus_item(
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, org_id, stock_take.storage_location_id
     )
-    if item.location_id not in set(tree_ids):
+    owns_its_identity = (
+        item.template_id is None or bool(item.serial_number) or is_an_asset(item)
+    )
+    kept_outside = item.location_id not in set(tree_ids)
+    if kept_outside and owns_its_identity:
         raise ConflictException(
             code='STOCK_TAKE_ITEM_OUTSIDE_LOCATION',
             message=get_error_message('stock_take_item_outside_location', lang),
@@ -828,17 +879,19 @@ async def add_surplus_item(
                 location=paths[stock_take.storage_location_id],
             ),
         )
+    if kept_outside and storage_location_id is None:
+        storage_location_id = stock_take.storage_location_id
     # The find is counted on the record's own shelf unless the counter stands at
     # another. Then goods with a card are counted onto a record of them there; a
     # unit that owns its identity has no second record, so its row is counted
     # where the counter stands.
     counted_on = item.location_id
-    owns_its_identity = item.template_id is None or bool(item.serial_number)
-    if storage_location_id is not None and user_id is not None:
+    opened_record = False
+    if storage_location_id is not None:
         if owns_its_identity:
             counted_on = storage_location_id
         else:
-            item = await _the_record_on_the_shelf(
+            item, opened_record = await _the_record_on_the_shelf(
                 db, stock_take, item, storage_location_id, user_id, paths
             )
             counted_on = item.location_id
@@ -882,6 +935,7 @@ async def add_surplus_item(
         lot_id=item.lot_id,
         system_quantity=item.quantity or Decimal('0'),
         notes=notes,
+        opened_record=opened_record,
     )
     _count_on(surplus, item, counted_on, counted_quantity, paths)
     db.add(surplus)
@@ -961,10 +1015,11 @@ async def _the_row_counted_where_found(
 ) -> StockTakeItem:
     """Move the row of a unit that owns its identity to the shelf it was found on.
 
-    A serial number is unique, and goods with no card have none to open a
-    second record from, so the unit cannot be a surplus on one shelf beside a
-    shortage on another. Its one row moves and keeps the record's shelf;
-    closing the count moves the record, and the report shows both sides.
+    A serial number is unique, an asset is one thing its register keeps, and
+    goods with no card have none to open a second record from, so the unit
+    cannot be a surplus on one shelf beside a shortage on another. Its one row
+    moves and keeps the record's shelf; closing the count moves the record, and
+    the report shows both sides.
     """
     _count_on(row, record, shelf_id, counted_quantity, paths)
     await db.flush()
@@ -1005,8 +1060,10 @@ async def _the_record_on_the_shelf(
     shelf_id: UUID,
     user_id: UUID,
     paths: dict[UUID, str],
-) -> ItemDTO:
+) -> tuple[ItemDTO, bool]:
     """The record of *record*'s goods on the shelf they were found on.
+
+    The flag says that it was opened here, for this find.
 
     A count is a statement about one shelf. Counted onto the record on the
     expected shelf, the find would move the goods on paper while that shelf
@@ -1018,7 +1075,7 @@ async def _the_record_on_the_shelf(
     ``_the_row_counted_where_found``.
     """
     if record.location_id == shelf_id:
-        return record
+        return record, False
     await acquire_advisory_lock(
         db, f'stock_take:shelf:{stock_take.id}:{shelf_id}:{record.template_id}'
     )
@@ -1030,11 +1087,13 @@ async def _the_record_on_the_shelf(
         storage_location_id=shelf_id,
         lot_id=record.lot_id,
         owner_id=record.owner_id,
+        # An asset of the same card standing there takes no goods.
+        unclaimed_only=True,
     )
     if standing is not None:
-        return standing
+        return standing, False
     history = {'reason': 'stock_take_adjustment', 'stock_take_id': str(stock_take.id)}
-    return await core_api.items.create_async(
+    opened = await core_api.items.create_async(
         db,
         stock_take.organization_id,
         ItemCreateDTO(
@@ -1061,3 +1120,4 @@ async def _the_record_on_the_shelf(
         # The price and its currency are copied from that record.
         currency_carried_from_record=True,
     )
+    return opened, True

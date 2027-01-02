@@ -425,7 +425,7 @@ ERRORS_DE: ErrorMessages = {
     'documents_pdf_require_confirmed': 'Ein gemeinsames PDF entsteht nur aus bestätigten oder abgeschlossenen Belegen. Nicht druckbar: {numbers}.',
     'stock_take_item_not_found': 'Inventurposition nicht gefunden',
     'stock_take_item_already_exists': 'Artikel wurde dieser Inventur bereits hinzugefügt',
-    'stock_take_item_outside_location': 'Dieser Artikel liegt außerhalb des inventierten Lagerorts; ihn hier zu zählen würde den dortigen Bestand überschreiben',
+    'stock_take_item_outside_location': 'Dieser Artikel liegt außerhalb des inventierten Lagerorts und kann hier nicht als Überschuss erfasst werden. Verschieben Sie ihn zuerst hierher und nehmen Sie ihn dann in die Inventur auf',
     'stock_take_shelf_outside_location': 'Dieser Lagerort gehört nicht zur Inventur von {location}',
     'stock_take_uncounted_items': '{count} ungezählte Positionen verbleiben',
     'stock_none_at_location': 'Am Ort {location} gibt es kein {product}.',

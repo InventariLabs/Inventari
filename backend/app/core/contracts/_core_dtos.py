@@ -194,6 +194,11 @@ class ItemDTO(BaseModel):
         None,
         description='Namespaced dict — modules use their own key, e.g. meta_data["equipment"]',
     )
+    module_name: str | None = Field(
+        None,
+        description='The vertical module that stamped this record, if any; for a '
+        'record under a category, the category says whose it is',
+    )
     serial_number: str | None = Field(
         None, description='GS1/WMS serial number (tracked items only)'
     )

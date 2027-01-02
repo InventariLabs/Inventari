@@ -5,7 +5,15 @@ default Inventory view.
 No session and no organization, so sync and async callers share it.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from app.core.module_registry import module_registry
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
+    from app.models.item import Item
 
 
 def get_claimed_context_tags() -> set[str]:
@@ -50,3 +58,21 @@ def get_context_tags_of(module_name: str) -> set[str]:
         declarations = mod.metadata.categories
         return {cat.context_tag for cat in declarations if cat.context_tag}
     return set()
+
+
+def record_is_claimed(
+    record: Item | ItemDTO, module_names: set[str], context_tags: set[str]
+) -> bool:
+    """Whether one loaded record belongs to the modules named, whose category
+    tags are *context_tags*.
+
+    The category decides for a record filed under one. Only a record filed
+    under none is read by its ``module_name`` or ``meta_data`` namespace.
+    """
+    if record.category_id is not None:
+        return (
+            record.category is not None and record.category.context_tag in context_tags
+        )
+    return record.module_name in module_names or any(
+        (record.meta_data or {}).get(name) is not None for name in module_names
+    )

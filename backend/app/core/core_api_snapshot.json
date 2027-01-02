@@ -1625,6 +1625,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "for_update",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "unclaimed_only",
+              "required": false
             }
           ]
         },

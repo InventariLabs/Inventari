@@ -41988,7 +41988,7 @@
           "Stock Takes"
         ],
         "summary": "Add Surplus Stock Take Item",
-        "description": "Add an item found during counting that the stock take does not list.\n\nThe item must stand in the counted location or below it. Without a counted\nquantity its row joins the list and waits to be counted.",
+        "description": "Add an item found during counting that the stock take does not list.\n\nGoods kept outside the counted location join the count under a record of\ntheir own there, so the answer may name another item than the one sent; a\nserial number, an asset or goods with no product card have to be moved there\nfirst. Without a counted quantity the row joins the list and waits to be\ncounted.",
         "operationId": "add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post",
         "security": [
           {

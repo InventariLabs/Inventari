@@ -12,11 +12,11 @@ backed by a record of the same goods standing there, while the row where
 they were expected keeps waiting for its own count. Closing the count posts
 both: a shortage where the goods were expected, a surplus where they stood.
 
-A record that is its own identity — a serial number, or no product card to
-open a second record of — cannot be split that way. Its one row moves to the
-shelf it was found on and remembers the shelf its record stands on; closing
-the count moves the record, and the report shows the shortage on the one
-shelf beside the surplus on the other.
+A record that is its own identity — a serial number, an asset, or no product
+card to open a second record of — cannot be split that way. Its one row moves
+to the shelf it was found on and remembers the shelf its record stands on;
+closing the count moves the record, and the report shows the shortage on the
+one shelf beside the surplus on the other.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -372,6 +373,24 @@ class TestGoodsFoundOnAnotherShelf:
         assert Decimal(row['system_quantity']) == Decimal('2')
 
 
+#: An asset as its register knows one: by its ``meta_data`` namespace, by the
+#: category it is filed under, or by the module's stamp alone.
+_ASSETS = ['asset', 'asset_by_category', 'asset_by_stamp']
+
+
+def _category(db_session: Session, org: Organization, tag: str | None) -> Category:
+    category = Category(
+        name=f'Filed {tag}',
+        code=f'FILED_{tag}'.upper(),
+        context_tag=tag,
+        organization_id=org.id,
+        field_definitions=[],
+    )
+    db_session.add(category)
+    db_session.commit()
+    return category
+
+
 def _own_identity(
     db_session: Session,
     org: Organization,
@@ -379,11 +398,15 @@ def _own_identity(
     goods: ProductTemplate,
     shelf: StorageLocation,
 ) -> Item:
+    filed = kind == 'asset_by_category'
     record = Item(
         organization_id=org.id,
         name='Own Identity',
-        template_id=goods.id if kind == 'serial' else None,
+        category_id=_category(db_session, org, 'equipment').id if filed else None,
+        template_id=goods.id if kind != 'no_card' else None,
         serial_number='SN-SHELF-1' if kind == 'serial' else None,
+        meta_data={'equipment': {}} if kind == 'asset' else None,
+        module_name='equipment' if kind in ('asset', 'asset_by_stamp') else None,
         storage_location_id=shelf.id,
         quantity=Decimal('1'),
     )
@@ -394,15 +417,16 @@ def _own_identity(
 
 
 class TestARecordThatIsItsOwnIdentity:
-    """A unit with a serial number, or goods with no card, found elsewhere.
+    """A serial unit, an asset or goods with no card, found elsewhere.
 
-    Neither can have a second record on the shelf it was found on: the serial
-    number is unique, and there is no card to open one from. Its one row
+    None can have a second record on the shelf it was found on: the serial
+    number is unique, an asset is one thing its register keeps, and goods with
+    no card give nothing to open one from. Its one row
     counts the shelf it was found on and keeps the shelf its record stands
     on, so the find is not lost and the count can say both things.
     """
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_its_row_is_counted_on_the_shelf_it_was_found_on(
         self,
         kind: str,
@@ -438,7 +462,7 @@ class TestARecordThatIsItsOwnIdentity:
         assert standing is not None
         assert standing.storage_location_id == shelf_one.id
 
-    @pytest.mark.parametrize('kind', ['serial', 'no_card'])
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
     def test_closing_moves_it_and_reports_a_shortage_and_a_surplus(
         self,
         kind: str,
@@ -520,3 +544,352 @@ class TestARecordThatIsItsOwnIdentity:
         standing = db_session.get(Item, record.id)
         assert standing is not None
         assert standing.storage_location_id == shelf_one.id
+
+
+class TestGoodsKeptOutsideTheCount:
+    """A find whose record stands outside the counted places.
+
+    It is a surplus here: goods with a card get a record of their own in the
+    counted place, and what is recorded elsewhere stays as it is.
+    """
+
+    @pytest.fixture
+    def other_rack(
+        self, db_session: Session, org: Organization, user: User
+    ) -> StorageLocation:
+        return _location(db_session, org, user, 'Other Rack')
+
+    def _add(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        count: dict[str, Any],
+        record_id: str,
+    ) -> Any:
+        return client.post(
+            f'/api/v1/stock-takes/{count["id"]}/items',
+            headers=headers,
+            json={'item_id': record_id},
+        )
+
+    def test_it_joins_the_counted_place_and_closing_posts_it_there_only(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, kept['id'])
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        row = added.json()
+        assert row['item_id'] != kept['id']
+        assert row['location_id'] == str(rack.id)
+        assert Decimal(row['system_quantity']) == Decimal('0')
+        assert row['counted_quantity'] is None
+        counted = client.patch(
+            f'/api/v1/stock-takes/{count["id"]}/items/{row["id"]}/count',
+            headers=headers,
+            json={'counted_quantity': '3'},
+        )
+        assert counted.status_code == status.HTTP_200_OK, counted.text
+        done = client.post(
+            f'/api/v1/stock-takes/{count["id"]}/complete',
+            headers=headers,
+            json={'apply_adjustments': True},
+        )
+        assert done.status_code == status.HTTP_200_OK, done.text
+        assert done.json()['overstock'] == 1
+        assert done.json()['understock'] == 0
+        db_session.expire_all()
+        elsewhere = db_session.get(Item, UUID(kept['id']))
+        assert elsewhere is not None
+        assert elsewhere.quantity == Decimal('7')
+        assert elsewhere.storage_location_id == other_rack.id
+        here = db_session.get(Item, UUID(row['item_id']))
+        assert here is not None
+        assert here.quantity == Decimal('3')
+        assert here.storage_location_id == rack.id
+
+    def test_on_a_scanned_shelf_it_is_counted_on_that_shelf(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = _found_on(client, headers, count['id'], kept['id'], shelf_one, '2')
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['location_id'] == str(shelf_one.id)
+        assert Decimal(added.json()['counted_quantity']) == Decimal('2')
+
+    def test_picking_it_again_names_the_row_it_already_has(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        first = self._add(client, headers, count, kept['id'])
+        assert first.status_code == status.HTTP_201_CREATED, first.text
+
+        again = self._add(client, headers, count, kept['id'])
+
+        assert again.status_code == status.HTTP_409_CONFLICT, again.text
+        details = again.json()['detail']
+        assert details['stock_take_item_id'] == first.json()['id']
+        assert details['item_id'] == first.json()['item_id']
+
+    def test_a_former_asset_filed_elsewhere_is_goods_of_its_card(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        """Under an ordinary category the register does not list it."""
+        record = _own_identity(db_session, org, 'asset', goods, other_rack)
+        record.category_id = _category(db_session, org, None).id
+        db_session.commit()
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, str(record.id))
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['item_id'] != str(record.id)
+
+    @pytest.mark.parametrize('kind', _ASSETS)
+    def test_it_is_not_added_to_an_asset_of_the_card_standing_here(
+        self,
+        kind: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        asset = _own_identity(db_session, org, kind, goods, rack)
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+
+        added = self._add(client, headers, count, kept['id'])
+
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        assert added.json()['item_id'] not in (str(asset.id), kept['id'])
+
+    @pytest.mark.parametrize('kind', ['serial', 'no_card', *_ASSETS])
+    def test_a_record_that_cannot_be_split_has_to_be_moved_here_first(
+        self,
+        kind: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        record = _own_identity(db_session, org, kind, goods, other_rack)
+        count = _open_count(client, headers, rack)
+
+        refused = self._add(client, headers, count, str(record.id))
+
+        assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'STOCK_TAKE_ITEM_OUTSIDE_LOCATION'
+        assert 'Move it here first' in detail['message']
+        db_session.expire_all()
+        assert (
+            db_session.scalars(
+                select(Item).where(Item.storage_location_id == rack.id)
+            ).first()
+            is None
+        )
+        moved = client.patch(
+            f'/api/v1/items/{record.id}/move',
+            headers=headers,
+            json={'to_location_id': str(rack.id)},
+        )
+        assert moved.status_code == status.HTTP_200_OK, moved.text
+        added = self._add(client, headers, count, str(record.id))
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+
+
+def _end(
+    client: TestClient, headers: dict[str, str], count_id: str, ending: str
+) -> None:
+    base = f'/api/v1/stock-takes/{count_id}'
+    if ending == 'cancelled':
+        done = client.patch(
+            f'{base}/status', headers=headers, json={'status': 'cancelled'}
+        )
+    elif ending == 'deleted':
+        done = client.delete(base, headers=headers)
+    else:
+        done = client.post(
+            f'{base}/complete',
+            headers=headers,
+            json={'apply_adjustments': ending == 'closed'},
+        )
+    assert done.is_success, done.text
+
+
+def _standing_in(db_session: Session, location: StorageLocation) -> list[Item]:
+    db_session.expire_all()
+    return list(
+        db_session.scalars(
+            select(Item).where(
+                Item.storage_location_id == location.id, Item.is_deleted.is_(False)
+            )
+        )
+    )
+
+
+class TestARecordOpenedForAFind:
+    """The record a count opens to hold a find lasts only as long as the find.
+
+    A count that ends without putting anything on it, whichever way it ends,
+    leaves the counted places as it found them.
+    """
+
+    @pytest.fixture
+    def other_rack(
+        self, db_session: Session, org: Organization, user: User
+    ) -> StorageLocation:
+        return _location(db_session, org, user, 'Other Rack')
+
+    @pytest.mark.parametrize(
+        ('ending', 'quantity'),
+        [
+            ('cancelled', '3'),
+            ('deleted', '3'),
+            ('closed_without_posting', '3'),
+            ('closed', '0'),
+        ],
+    )
+    def test_it_is_archived_when_the_count_puts_nothing_on_it(
+        self,
+        ending: str,
+        quantity: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        added = _found_on(client, headers, count['id'], kept['id'], shelf_one, quantity)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        [opened] = _standing_in(db_session, shelf_one)
+
+        _end(client, headers, count['id'], ending)
+
+        assert _standing_in(db_session, shelf_one) == []
+        archived = db_session.get(Item, opened.id)
+        assert archived is not None
+        assert archived.deletion_reason == 'ARCHIVED'
+        if ending.startswith('closed'):
+            report = client.get(
+                f'/api/v1/stock-takes/{count["id"]}/report', headers=headers
+            )
+            assert report.status_code == status.HTTP_200_OK, report.text
+        elsewhere = db_session.get(Item, UUID(kept['id']))
+        assert elsewhere is not None
+        assert elsewhere.quantity == Decimal('7')
+        assert not elsewhere.is_deleted
+
+    def test_one_opened_on_a_shelf_of_the_counted_tree_goes_the_same_way(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        shelf_two: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        post_on_shelf(client, headers, goods, shelf_one.id, 5)
+        count = _open_count(client, headers, rack)
+        [row] = count['items']
+        added = _found_on(client, headers, count['id'], row['item_id'], shelf_two)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        assert _standing_in(db_session, shelf_two) == []
+        assert len(_standing_in(db_session, shelf_one)) == 1
+        # The next count records the same find afresh.
+        later = _open_count(client, headers, rack)
+        [row] = later['items']
+        again = _found_on(client, headers, later['id'], row['item_id'], shelf_two)
+        assert again.status_code == status.HTTP_201_CREATED, again.text
+
+    def test_one_holding_stock_by_then_stays(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        added = _found_on(client, headers, count['id'], kept['id'], rack)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        received = client.put(
+            f'/api/v1/items/{added.json()["item_id"]}',
+            headers=headers,
+            json={'quantity': '2'},
+        )
+        assert received.status_code == status.HTTP_200_OK, received.text
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        [standing] = _standing_in(db_session, rack)
+        assert standing.quantity == Decimal('2')
+
+    def test_an_empty_record_that_was_there_before_the_count_stays(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        here = post_on_shelf(client, headers, goods, rack.id, 1)
+        emptied = client.put(
+            f'/api/v1/items/{here["id"]}', headers=headers, json={'quantity': '0'}
+        )
+        assert emptied.status_code == status.HTTP_200_OK, emptied.text
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        before = [record.id for record in _standing_in(db_session, rack)]
+        _found_on(client, headers, count['id'], kept['id'], rack)
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        assert [record.id for record in _standing_in(db_session, rack)] == before

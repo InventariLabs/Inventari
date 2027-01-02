@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { useCreateItem } from "@/modules/inventory/moduleApi";
 import type { CountRecord } from "@/modules/stock_takes/hooks/useCountRecord";
 import type { useAddStockTakeItem } from "@/modules/stock_takes/hooks/useStockTakes";
@@ -35,8 +36,18 @@ function useNewItemDraft() {
   };
 }
 
+/** A hit from outside the counted place. */
+export interface FoundElsewhere {
+  /** The shelf the counter stands at. */
+  shelfId?: string;
+  /** The row the count lists it on, which may name another record. */
+  onListed: (itemId: string) => void;
+}
+
 interface Options {
   stockTake: StockTake | undefined;
+  /** Read the count again, so a row the server opened can be shown. */
+  refetch: () => Promise<unknown>;
   surplusMutation: ReturnType<typeof useAddStockTakeItem>;
   getStockTakeItem: CountRecord["getStockTakeItem"];
   addEmptyRow: (itemId: string) => void;
@@ -49,6 +60,7 @@ interface Options {
 /** Putting a product on the count: a found one, or one the catalogue lacks. */
 export function useCountAdding({
   stockTake,
+  refetch,
   surplusMutation,
   getStockTakeItem,
   addEmptyRow,
@@ -61,10 +73,38 @@ export function useCountAdding({
   const newItem = useNewItemDraft();
   const createItemMutation = useCreateItem();
 
-  const handleAddItem = (item: Item) => {
+  // Goods kept elsewhere are listed under a record of the counted place, so
+  // there is no row to draw until the server names it.
+  const addFoundElsewhere = async (
+    itemId: string,
+    { shelfId, onListed }: FoundElsewhere,
+  ) => {
+    let listedId: string | null | undefined;
+    try {
+      const created = await surplusMutation.mutateAsync({ itemId, shelfId });
+      listedId = created.item_id;
+    } catch (error) {
+      // Found before: the refusal names the row it is on.
+      listedId = extractApiErrorField(error, "item_id");
+      if (!listedId) {
+        toast.error(extractApiError(error, t("errors.addItemFailed")));
+        return;
+      }
+    }
+    if (!listedId) return;
+    await refetch();
+    // Drawn now: outside a tap the row would come too late for a phone to put
+    // the cursor in its box.
+    flushSync(() => addEmptyRow(listedId));
+    onListed(listedId);
+  };
+
+  const handleAddItem = (item: Item, elsewhere?: FoundElsewhere) => {
     if (!item.id) return;
     const existingItem = stockTake?.items?.find((i) => i.item_id === item.id);
-    if (existingItem) {
+    if (elsewhere) {
+      void addFoundElsewhere(item.id, elsewhere);
+    } else if (existingItem) {
       addOne(item.id, 1);
     } else {
       // A find joins with an empty box: a prefilled 1 would be a count nobody made.

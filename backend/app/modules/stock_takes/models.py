@@ -211,6 +211,11 @@ class StockTakeItem(Base):
     shelf_location: Mapped[str | None] = synonym('location_in_storage')
     notes: Mapped[str | None] = mapped_column(Text)
 
+    #: The count opened the row's record to hold a find: a count that puts
+    #: nothing on it archives it again.
+    opened_record: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default='false', nullable=False
+    )
     recount_requested: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
     )  # sent back to be counted again; blocks finalize until it is

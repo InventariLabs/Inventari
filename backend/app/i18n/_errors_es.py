@@ -422,7 +422,7 @@ ERRORS_ES: ErrorMessages = {
     'documents_pdf_require_confirmed': 'Un PDF combinado solo se genera a partir de documentos confirmados o completados. No imprimibles: {numbers}.',
     'stock_take_item_not_found': 'Posición de inventario no encontrada',
     'stock_take_item_already_exists': 'El artículo ya ha sido añadido a este inventario',
-    'stock_take_item_outside_location': 'Este artículo se encuentra fuera de la ubicación inventariada; contarlo aquí sobrescribiría la cantidad que tiene allí',
+    'stock_take_item_outside_location': 'Este artículo se encuentra fuera de la ubicación inventariada y no se puede añadir aquí como excedente. Muévelo primero aquí y después añádelo al inventario',
     'stock_take_shelf_outside_location': 'Esta ubicación no forma parte del inventario de {location}',
     'stock_take_uncounted_items': 'Quedan {count} artículos sin contar',
     'stock_none_at_location': 'En la ubicación {location} no hay {product}.',

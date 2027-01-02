@@ -586,6 +586,17 @@ under each release's tag:
   leaves nothing behind, **Receive through** the open receipt is the main
   button, and the refusal links the receipts that hold the quantity. Drafts left
   before stay: open them from that refusal and delete them.
+- **A stock take no longer turns an asset found on another shelf into new
+  stock.** An asset with no serial number was recorded as plain stock of its
+  product, and the asset itself came out as missing. Completing the count now
+  moves the asset to the shelf it was found on.
+- **A stock take can record a product found here but kept elsewhere.** Picking
+  it in the search only said that it is kept outside the counted location. It
+  now joins the count as a surplus of this place, and the stock where it is
+  kept does not change. A unit with a serial number, an asset and goods with no
+  product card still have to be moved here first. A count that is cancelled, or
+  ends with nothing on the empty product it opened for such a find, moves that
+  product to the archive.
 - **Typing into a filled price under Sales → Prices no longer adds digits to
   the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
   to later orders. What you type now replaces the price, and the message names

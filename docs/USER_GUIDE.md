@@ -898,6 +898,12 @@ first and the rest of the organization below. You can also set the counted
 quantity with **+** and **−** and save each card, and add a note when needed.
 **Add new product** and **Add as surplus** take products found on the shelf that
 the system did not expect; scanning such a product adds it as a surplus too.
+A product the system keeps somewhere else can be picked from the lower group of
+the search results: it is counted here, and the stock at its other place stays
+as it is. A unit with a serial number, an asset and goods with no product card
+have to be moved here first. A find on a shelf with no record of those goods
+opens an empty one; if the count is cancelled, deleted or ends with nothing on
+it, that record goes to the archive.
 When a count differs, **Why does this differ?** records the reason — damaged,
 past its date, lost or taken, found in another place, counted in the wrong
 unit, and so on. A reason is required when a difference exceeds the tolerance.
@@ -910,11 +916,11 @@ shelf: a product with a line on the shelf is counted on it without asking which
 line you meant, and goods the count expected on another shelf are recorded as
 found on this one. Completing the count then shows them as a surplus on the
 shelf where you found them and, once the other shelf is counted, a shortage
-where they were expected. A unit with its own serial number, or goods with no
-product card, is counted on the shelf you found it on as well: completing the
-count moves it there, and the report shows it missing on the shelf it was
-expected on and found on yours (*found in another place* is the reason to
-pick when one is asked for).
+where they were expected. A unit with its own serial number, an asset, or
+goods with no product card, is counted on the shelf you found it on as well:
+completing the count moves it there, and the report shows it missing on the
+shelf it was expected on and found on yours (*found in another place* is the
+reason to pick when one is asked for).
 Scanning the next shelf's label moves you on;
 **Whole location** goes back to the full list. A label of a location outside
 the count is refused, naming the location being counted, and the screen goes
@@ -929,7 +935,8 @@ but is not there, so that it is not written off as a shortage:
   how much and for which document. Count what is on the shelf. All of it is
   added even when that puts the line above the books: you found more than was
   expected, and completing the delivery takes the picked goods off. A unit with
-  its own serial number and an opened package are not taken above the books.
+  its own serial number, an asset and an opened package are not taken above the
+  books.
 - **Reserved by a confirmed delivery, not picked in the app.** Only you know
   whether those goods still stand there. A count below the books on such a line
   says what is reserved and for which documents, and asks **Did you count

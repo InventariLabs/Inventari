@@ -13,7 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.core.module_scope import get_claimed_modules, get_context_tags_of
+from app.core.module_scope import (
+    get_claimed_modules,
+    get_context_tags_of,
+    record_is_claimed,
+)
 from app.models.category import Category
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
@@ -115,11 +119,7 @@ def item_belongs_to_module(
 
     :func:`claimed_by_module` in Python, for a row already read.
     """
-    if item.category_id is not None:
-        return item.category is not None and item.category.context_tag in context_tags
-    return item.module_name == module_name or (
-        (item.meta_data or {}).get(module_name) is not None
-    )
+    return record_is_claimed(item, {module_name}, context_tags)
 
 
 async def hidden_module_tags_async(
