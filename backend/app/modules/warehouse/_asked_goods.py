@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._types import AskedLine
 from .models import Document
 
 _ZERO = Decimal('0')
@@ -23,10 +23,10 @@ _ZERO = Decimal('0')
 
 async def asked_lines_async(
     db: AsyncSession, org_id: UUID, asked: Mapping[UUID, Decimal]
-) -> list[dict[str, Any]]:
+) -> list[AskedLine]:
     """What ``Document.asked_lines`` keeps of a request for *asked*."""
     named = await core_api.product_templates.names_and_units_async(db, org_id, asked)
-    lines = []
+    lines: list[AskedLine] = []
     for product, quantity in asked.items():
         name, symbol = named.get(product, ('', None))
         lines.append(
@@ -42,7 +42,7 @@ async def asked_lines_async(
 
 async def with_issued_async(
     db: AsyncSession, org_id: UUID, doc: Document
-) -> list[dict[str, Any]] | None:
+) -> list[AskedLine] | None:
     """``doc.asked_lines`` with what the executed lines hand over of each.
 
     A product nobody asked for is added as asked for zero times. None on a

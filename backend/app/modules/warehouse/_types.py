@@ -111,6 +111,17 @@ class SiblingLine(TypedDict, total=False):
     discrepancy_code: str | None
 
 
+class AskedLine(TypedDict):
+    """One product of a request as its document keeps it, quantities as text."""
+
+    product_template_id: str
+    name: str
+    quantity: str
+    uom_symbol: str | None
+    #: Once the request is issued: what was handed over.
+    issued_quantity: NotRequired[str]
+
+
 class PeriodEventData(TypedDict):
     """One closing or reopening of a month."""
 
