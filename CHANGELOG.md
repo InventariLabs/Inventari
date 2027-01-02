@@ -574,6 +574,11 @@ under each release's tag:
   quantity while the box showed the new one, and adding lines to an order again
   could enter the same line twice. What you typed now stays, the screen says
   what was not saved, and the next press sends only that.
+- **A second receipt of an order no longer blocks booking the first.** On a
+  phone a refused save left a draft holding the ordered quantities. The save now
+  leaves nothing behind, **Receive through** the open receipt is the main
+  button, and the refusal links the receipts that hold the quantity. Drafts left
+  before stay: open them from that refusal and delete them.
 - **Typing into a filled price under Sales → Prices no longer adds digits to
   the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
   to later orders. What you type now replaces the price, and the message names

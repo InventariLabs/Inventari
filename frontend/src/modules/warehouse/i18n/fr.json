@@ -2373,6 +2373,7 @@
       "notice_one": "{{number}} a déjà une réception ouverte qui couvre une partie de ce qui reste dû. Recevez le reste par celle-ci, sinon cette livraison risque d'être refusée comme dépassant la commande.",
       "notice_other": "{{number}} a déjà {{count}} réceptions ouvertes qui couvrent une partie de ce qui reste dû. Recevez le reste par celles-ci, sinon cette livraison risque d'être refusée comme dépassant la commande.",
       "receiveThrough": "Recevoir par {{number}}",
+      "finishDraft": "Terminer le brouillon {{suffix}}",
       "loadFailed": "Impossible de vérifier si cette commande a déjà une réception ouverte."
     },
     "shortLine": "Moins que commandé",
@@ -2421,8 +2422,7 @@
       "openPartner": "Ouvrir le partenaire",
       "saveFailed": "Le brouillon n’a pas pu être enregistré.",
       "countFailed": "La quantité n’a pas été enregistrée et rien n’a été réceptionné. Réessayez.",
-      "previewFailed": "Impossible de déterminer où vont les lignes. Le plan suivra les règles lors de la réception.",
-      "startFailed": "Impossible de démarrer la réception. Elle attend en brouillon."
+      "previewFailed": "Impossible de déterminer où vont les lignes. Le plan suivra les règles lors de la réception."
     },
     "success": {
       "heading": "Marchandises réceptionnées",

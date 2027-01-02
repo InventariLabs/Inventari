@@ -2373,6 +2373,7 @@
       "notice_one": "{{number}} ya tiene una recepción abierta que cubre parte de lo que aún debe. Recibe el resto a través de ella, o esta entrega puede rechazarse por superar el pedido.",
       "notice_other": "{{number}} ya tiene {{count}} recepciones abiertas que cubren parte de lo que aún debe. Recibe el resto a través de ellas, o esta entrega puede rechazarse por superar el pedido.",
       "receiveThrough": "Recibir a través de {{number}}",
+      "finishDraft": "Terminar borrador {{suffix}}",
       "loadFailed": "No se pudo comprobar si este pedido ya tiene una recepción abierta."
     },
     "shortLine": "Menos de lo pedido",
@@ -2421,8 +2422,7 @@
       "openPartner": "Abrir el socio",
       "saveFailed": "No se ha podido guardar el borrador.",
       "countFailed": "No se ha guardado la cantidad ni se ha recibido nada. Inténtelo de nuevo.",
-      "previewFailed": "No se ha podido determinar dónde van las líneas. El plan seguirá las reglas al recibir.",
-      "startFailed": "No se pudo iniciar la recepción. Queda pendiente como borrador."
+      "previewFailed": "No se ha podido determinar dónde van las líneas. El plan seguirá las reglas al recibir."
     },
     "success": {
       "heading": "Mercancías recibidas",

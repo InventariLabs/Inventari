@@ -48,12 +48,9 @@ from ._module_documents import (
     complete_document_async,
     correct_receipt_async,
 )
+from ._order_line_claims import committed_by_others_async, quantity_in_unit_async
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
-from ._po_receipt_guard import (
-    committed_by_others_async,
-    order_line_units_async,
-    quantity_in_unit_async,
-)
+from ._po_receipt_guard import order_line_units_async
 from ._replenishment_move import post_reserve_replenishment_async
 from .approval_service import (
     document_sign_off,
@@ -770,17 +767,19 @@ class WarehouseAPI:
         may_exceed: bool,
         product: str | None,
         order_label: tuple[str, int] | None,
+        order_line_id: UUID,
+        excluding_document_id: UUID | None,
         product_template_id: UUID | None = None,
         uom_id: UUID | None = None,
-    ) -> tuple[str, str] | None:
+    ) -> OverReceiptRefusedError | None:
         """Whether *quantity*, past *remaining* on an order line, may stand.
 
         The over-receipt rule for the module owning the order: the organization's
         tolerance and hard ceiling, and ``warehouse:receive_over_tolerance``
-        (*may_exceed*). ``None`` when it may; otherwise ``(refusal, question)``:
-        the sentence for a reader who may not, and what a holder is asked, to
-        raise as ``OverReceiptRefusedError``. Past the ceiling it raises a
-        rejection for everyone.
+        (*may_exceed*). ``None`` when it may; otherwise the
+        ``OverReceiptRefusedError`` to raise, which carries the sentence, the
+        ``question`` a holder is asked and the ``holders`` of the order line's
+        rest. Past the ceiling it refuses everyone.
         """
         return await order_surplus_async(
             db,
@@ -790,6 +789,8 @@ class WarehouseAPI:
             may_exceed=may_exceed,
             product=product,
             order_label=order_label,
+            order_line_id=order_line_id,
+            excluding_document_id=excluding_document_id,
             product_template_id=product_template_id,
             uom_id=uom_id,
         )

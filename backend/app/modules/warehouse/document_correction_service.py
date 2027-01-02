@@ -28,7 +28,10 @@ from ._line_reversals import (
     stock_the_document_posted_was_used_async,
 )
 from ._over_receipt import assert_over_receipt_allowed_async
-from ._po_receipt_guard import order_line_remaining_async
+from ._po_receipt_guard import (
+    assert_order_surplus_allowed_async,
+    order_line_remaining_async,
+)
 from ._transfer_correction import create_transfer_correction
 from ._types import CorrectionDelta
 from .document_numbering_service import (
@@ -209,12 +212,14 @@ async def create_correction(
                     qty_delta,
                     original_line.uom_id,
                 )
-                await assert_over_receipt_allowed_async(
+                await assert_order_surplus_allowed_async(
                     db,
                     org_id,
+                    original_line,
                     quantity=delta_in_stock,
-                    basis=remaining,
+                    remaining=remaining,
                     may_exceed=may_exceed_over_receipt,
+                    exclude_doc_id=None,
                 )
             else:
                 # What the line received, held part included: the shelf's

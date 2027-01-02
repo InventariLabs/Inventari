@@ -2561,6 +2561,7 @@
       "notice_many": "{{number}} ma już {{count}} otwartych przyjęć, które obejmują część tego, czego zamówienie jeszcze oczekuje. Przyjmij resztę przez nie, inaczej ta dostawa może zostać odrzucona jako większa niż zamówienie.",
       "notice_other": "{{number}} ma już {{count}} otwartego przyjęcia, które obejmują część tego, czego zamówienie jeszcze oczekuje. Przyjmij resztę przez nie, inaczej ta dostawa może zostać odrzucona jako większa niż zamówienie.",
       "receiveThrough": "Przyjmij przez {{number}}",
+      "finishDraft": "Dokończ szkic {{suffix}}",
       "loadFailed": "Nie udało się sprawdzić, czy to zamówienie ma już otwarte przyjęcie."
     },
     "shortLine": "Mniej niż zamówiono",
@@ -2613,8 +2614,7 @@
       "openPartner": "Otwórz partnera",
       "saveFailed": "Nie udało się zapisać szkicu.",
       "countFailed": "Ilość nie została zapisana, a towar nie został przyjęty. Spróbuj ponownie.",
-      "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu.",
-      "startFailed": "Nie udało się rozpocząć przyjęcia. Przyjęcie czeka jako szkic."
+      "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu."
     },
     "success": {
       "heading": "Przyjęto towar",

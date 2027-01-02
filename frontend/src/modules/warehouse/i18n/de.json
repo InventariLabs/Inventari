@@ -2373,6 +2373,7 @@
       "notice_one": "{{number}} hat bereits einen offenen Wareneingang, der einen Teil der offenen Menge abdeckt. Nehmen Sie den Rest darüber an, sonst kann diese Lieferung als mehr als bestellt abgelehnt werden.",
       "notice_other": "{{number}} hat bereits {{count}} offene Wareneingänge, die einen Teil der offenen Menge abdecken. Nehmen Sie den Rest darüber an, sonst kann diese Lieferung als mehr als bestellt abgelehnt werden.",
       "receiveThrough": "Über {{number}} annehmen",
+      "finishDraft": "Entwurf {{suffix}} fertigstellen",
       "loadFailed": "Es konnte nicht geprüft werden, ob diese Bestellung bereits einen offenen Wareneingang hat."
     },
     "shortLine": "Weniger als bestellt",
@@ -2421,8 +2422,7 @@
       "openPartner": "Partner öffnen",
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
       "countFailed": "Die Menge wurde nicht gespeichert und nichts wurde angenommen. Versuchen Sie es erneut.",
-      "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln.",
-      "startFailed": "Die Annahme konnte nicht gestartet werden. Der Wareneingang wartet als Entwurf."
+      "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln."
     },
     "success": {
       "heading": "Wareneingang gebucht",

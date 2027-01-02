@@ -288,6 +288,8 @@ async def value_error_handler(request: Request, exc: ValueError):
             'code': 'VALIDATION_ERROR',
             'message': str(exc) or 'invalid input',
         }
+        # What a refusal names beside its sentence, such as the records in the way.
+        detail.update(getattr(exc, 'answer_extra', {}))
         if isinstance(exc, PeriodClosedError):
             status_code, detail['code'] = 409, 'PERIOD_CLOSED'
     else:

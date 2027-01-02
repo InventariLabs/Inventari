@@ -1,4 +1,5 @@
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
+import { receiptPath } from "@/modules/warehouse/lib/receiptPath";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -9,8 +10,7 @@ import { useOrderOpenReceipts } from "@/hooks/useOpenPurchaseOrders";
  * The order's receipts that already hold part of what it still owes. A receipt
  * not yet posted speaks for its goods, so a delivery received beside it is
  * refused for a reason nothing on this screen shows. Each is named with a way
- * to receive through it: a confirmed one opens on its receiving session, a
- * draft on its own page.
+ * to receive through it.
  */
 export function OrderOpenReceipts({
   order,
@@ -51,13 +51,7 @@ export function OrderOpenReceipts({
             key={receipt.id}
             variant="outline"
             size="sm"
-            onClick={() =>
-              navigate(
-                receipt.status === "CONFIRMED"
-                  ? `/warehouse/documents/${receipt.id}#receive`
-                  : `/warehouse/documents/${receipt.id}`,
-              )
-            }
+            onClick={() => navigate(receiptPath(receipt))}
           >
             {t("receive.openReceipts.receiveThrough", {
               number: documentTitle(t, receipt),

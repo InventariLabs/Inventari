@@ -125,18 +125,31 @@ router.include_router(occupancy_router)
 async def create_document(
     data: DocumentCreate,
     idempotency_key: str | None = Header(None, min_length=8, max_length=64),
+    confirm: bool = Query(False),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
-    """Create a DRAFT document.
+    """Create a DRAFT document, and with ``confirm`` confirm it at once.
+
+    Both happen in one transaction: a refused confirmation leaves no draft.
 
     Sending the same ``Idempotency-Key`` again (a retry after a lost answer)
-    returns the draft the first call wrote.
+    returns the document the first call wrote.
     """
     doc = await services.create_document(
         db, org_id, data, current_user.id, post_key=idempotency_key
     )
+    if confirm and doc.status == DocumentStatus.DRAFT.value:
+        doc = await services.confirm_document(
+            db,
+            org_id,
+            doc.id,
+            current_user.id,
+            may_exceed_over_receipt=current_user.has_permission(
+                'warehouse:receive_over_tolerance'
+            ),
+        )
     return await document_answer_async(db, org_id, doc)
 
 

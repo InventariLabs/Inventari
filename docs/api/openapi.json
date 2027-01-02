@@ -43337,7 +43337,7 @@
           "Warehouse"
         ],
         "summary": "Create Document",
-        "description": "Create a DRAFT document.\n\nSending the same ``Idempotency-Key`` again (a retry after a lost answer)\nreturns the draft the first call wrote.",
+        "description": "Create a DRAFT document, and with ``confirm`` confirm it at once.\n\nBoth happen in one transaction: a refused confirmation leaves no draft.\n\nSending the same ``Idempotency-Key`` again (a retry after a lost answer)\nreturns the document the first call wrote.",
         "operationId": "create_document_api_v1_warehouse_documents_post",
         "security": [
           {
@@ -43348,6 +43348,16 @@
           }
         ],
         "parameters": [
+          {
+            "name": "confirm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Confirm"
+            }
+          },
           {
             "name": "idempotency-key",
             "in": "header",

@@ -11423,10 +11423,12 @@ export interface paths {
         put?: never;
         /**
          * Create Document
-         * @description Create a DRAFT document.
+         * @description Create a DRAFT document, and with ``confirm`` confirm it at once.
+         *
+         *     Both happen in one transaction: a refused confirmation leaves no draft.
          *
          *     Sending the same ``Idempotency-Key`` again (a retry after a lost answer)
-         *     returns the draft the first call wrote.
+         *     returns the document the first call wrote.
          */
         post: operations["create_document_api_v1_warehouse_documents_post"];
         delete?: never;
@@ -63760,7 +63762,9 @@ export interface operations {
     };
     create_document_api_v1_warehouse_documents_post: {
         parameters: {
-            query?: never;
+            query?: {
+                confirm?: boolean;
+            };
             header?: {
                 "idempotency-key"?: string | null;
             };
