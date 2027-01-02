@@ -156,6 +156,10 @@ export function QuarantineBlock({
 }) {
   const { t } = useTranslation("warehouse");
   if (total === 0) return null;
+  // An account with no action on any row is not asked to decide.
+  const canDecide = holds.some((hold) =>
+    hold.lot_id ? canWriteItems : canWriteDocuments,
+  );
   return (
     <section className="space-y-3" aria-label={t("todo.decisionQuarantine")}>
       <div className="flex items-start gap-2">
@@ -173,9 +177,11 @@ export function QuarantineBlock({
               {total}
             </span>
           </div>
-          <p className="text-xs text-on-secondary mt-0.5">
-            {t("todo.decisionsSubtitle")}
-          </p>
+          {canDecide && (
+            <p className="text-xs text-on-secondary mt-0.5">
+              {t("todo.decisionsSubtitle")}
+            </p>
+          )}
         </div>
       </div>
       <div className="space-y-2">

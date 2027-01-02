@@ -22,7 +22,12 @@ import type {
 import { documentRow } from "@/test/factories/documents";
 
 const navigateMock = vi.hoisted(() => vi.fn());
-const rights = vi.hoisted(() => ({ write: true, orders: true }));
+const rights = vi.hoisted(() => ({
+  write: true,
+  orders: true,
+  // Follows `write` until a test tells the two apart.
+  items: undefined as boolean | undefined,
+}));
 const mutations = vi.hoisted(() => ({
   assign: vi.fn(),
   done: vi.fn(),
@@ -33,8 +38,10 @@ const mutations = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useCanWrite", () => ({
-  useCanWrite: (module: string) =>
-    module === "purchase_orders" ? rights.orders : rights.write,
+  useCanWrite: (module: string) => {
+    if (module === "purchase_orders") return rights.orders;
+    return module === "items" ? (rights.items ?? rights.write) : rights.write;
+  },
   useCanManage: () => rights.write,
 }));
 
@@ -301,6 +308,7 @@ describe("DocumentsTodoPage", () => {
     approvalsWaiting.failed = false;
     rights.write = true;
     rights.orders = true;
+    rights.items = undefined;
     formStub.props = null;
     storageTree.data = [];
     storageTree.failed = false;
@@ -2033,7 +2041,30 @@ describe("DocumentsTodoPage", () => {
     expect(
       screen.queryByRole("button", { name: "Write off" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Open one to decide/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    { held: "a batch", lot_id: "lot-1", documents: false, items: true },
+    { held: "a receipt", lot_id: null, documents: true, items: false },
+  ])(
+    "asks to decide on $held only who may act on it",
+    ({ lot_id, documents, items }) => {
+      const hold = { lot_id, document_id: "in-9", name: "X", quantity: "1" };
+      answer(queue([], { quarantine: { items: [hold], total: 1 } }));
+
+      rights.write = documents;
+      rights.items = items;
+      const { unmount } = render(<DocumentsTodoPage />);
+      expect(screen.getByText(/Open one to decide/)).toBeInTheDocument();
+      unmount();
+
+      rights.write = !documents;
+      rights.items = !items;
+      render(<DocumentsTodoPage />);
+      expect(screen.queryByText(/Open one to decide/)).not.toBeInTheDocument();
+    },
+  );
 
   it("shows my unfinished draft with a way to continue and to discard it", async () => {
     const draft = task({
