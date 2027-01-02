@@ -1571,6 +1571,7 @@
       "open": "Vários lotes",
       "title": "Lotes desta entrega",
       "hint": "Informe a validade e a quantidade de cada lote.",
+      "which": "De qual lote é o restante ({{quantity}})? Informe o número e a data.",
       "group": "Lote nº {{number}}",
       "quantity": "Quantidade",
       "add": "Adicionar outro lote",

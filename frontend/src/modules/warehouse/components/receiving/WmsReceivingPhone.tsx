@@ -351,6 +351,8 @@ interface CodeLot {
   codeExpiry?: string | null;
   /** The date is still the product card's suggestion for a new lot. */
   suggested?: boolean;
+  /** What the line held by lot when this was set. */
+  over?: string;
 }
 
 /**
@@ -391,12 +393,43 @@ function startingLot(line: WmsReceiveLine): CodeLot | undefined {
   return { lot, expiry: proposed, suggested: Boolean(proposed) };
 }
 
+/** Changes whenever goods are booked under a lot on the line. */
+function heldByLot(line: WmsReceiveLine): string {
+  return JSON.stringify(line.parts ?? []);
+}
+
+/**
+ * What was set on the card, until goods are booked under a lot: from then on the
+ * line's own lot is what the card shows.
+ */
+function setLot(
+  line: WmsReceiveLine,
+  lots: Record<string, CodeLot>,
+): CodeLot | undefined {
+  const set = lots[line.id];
+  return set?.over === heldByLot(line) ? set : undefined;
+}
+
 /** What was set on the card, else its starting lot and date. */
 function cardLot(
   line: WmsReceiveLine,
   lots: Record<string, CodeLot>,
 ): CodeLot | undefined {
-  return lots[line.id] ?? startingLot(line);
+  return setLot(line, lots) ?? startingLot(line);
+}
+
+/**
+ * What a count states of its lot and date. Empty fields nobody touched state
+ * nothing: a null date there would book the goods as deliberately undated.
+ */
+function statedTracking(
+  line: WmsReceiveLine,
+  lots: Record<string, CodeLot>,
+): WmsReceiveTracking | undefined {
+  const set = setLot(line, lots);
+  if (set) return trackingOf(set);
+  const start = startingLot(line);
+  return start?.lot || start?.expiry ? trackingOf(start) : undefined;
 }
 
 /**
@@ -405,11 +438,10 @@ function cardLot(
  * record, whose own date applies rather than a new lot's suggestion.
  */
 function undatedCodeRead(
-  line: WmsReceiveLine | undefined,
+  line: WmsReceiveLine,
   lot: string | null | undefined,
   lotKnown: boolean,
 ): { expiry: string; suggested: boolean } {
-  if (!line) return { expiry: "", suggested: false };
   const held = startingLot(line);
   if (held && held.lot && lot === held.lot) {
     return { expiry: held.expiry, suggested: Boolean(held.suggested) };
@@ -434,8 +466,11 @@ function useCodeLots(sessionId: string) {
   useEffect(() => {
     writeSessionJson(key, lots);
   }, [key, lots]);
-  const fill = (lineId: string, read: CodeLot) =>
-    setLots((prev) => ({ ...prev, [lineId]: read }));
+  const fill = (line: WmsReceiveLine, read: CodeLot) =>
+    setLots((prev) => ({
+      ...prev,
+      [line.id]: { ...read, over: heldByLot(line) },
+    }));
   const take = (
     result: WmsReceiveScanResult | null | undefined,
     lines: WmsReceiveLine[],
@@ -443,10 +478,11 @@ function useCodeLots(sessionId: string) {
     if (!result?.line_id || result.status !== "identified") return;
     if (!result.lot_name && !result.expiry_date && !result.lot_unclear) return;
     const line = lines.find((ln) => ln.id === result.line_id);
+    if (!line) return;
     const read = result.expiry_date
       ? { expiry: result.expiry_date, suggested: false }
       : undatedCodeRead(line, result.lot_name, Boolean(result.lot_known));
-    fill(result.line_id, {
+    fill(line, {
       lot: result.lot_name ?? "",
       expiry: read.expiry,
       suggested: read.suggested,
@@ -1234,7 +1270,7 @@ export default function WmsReceivingPhone({
     if (!line) return;
     setChosenId(line.id);
     if (shelf?.offered && !(await onTargetChange(line, shelf.id))) return;
-    await send(line, quantity, trackingOf(read));
+    await send(line, quantity, statedTracking(line, codeLots.lots));
   };
 
   const note = line ? differenceNote(t, line, quantity) : null;
@@ -1339,12 +1375,14 @@ export default function WmsReceivingPhone({
         note={note}
         read={read}
         onLotChange={(next) => {
-          if (line) codeLots.fill(line.id, next);
+          if (line) codeLots.fill(line, next);
         }}
         isLoading={isLoading}
         onSplitLots={() => void book(onSplitLots)}
         onHeld={() => {
-          if (line) onReportHeld(line, quantity, trackingOf(read));
+          if (line) {
+            onReportHeld(line, quantity, statedTracking(line, codeLots.lots));
+          }
         }}
         shelf={shelf}
         session={session}

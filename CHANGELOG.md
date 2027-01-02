@@ -740,7 +740,9 @@ under each release's tag:
   promised day if it is handed over late.
 - When a delivery is received on a phone, the lot and expiry date typed on a
   product's card cover its whole count. Pieces scanned before the lot was typed
-  were booked without one. Goods already counted under another lot keep theirs.
+  were booked without one, and pieces added with **+** after a lot and date were
+  read from a code lost the date. Goods already counted under another lot keep
+  theirs.
 - The back button of a phone or a browser closes the open sheet or window and
   stays on the screen, and asks first where typed text would be lost. It used
   to leave the screen without a word. A page with unsaved changes asks too.

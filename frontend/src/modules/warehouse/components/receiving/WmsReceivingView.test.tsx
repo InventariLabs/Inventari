@@ -62,6 +62,8 @@ beforeEach(() => {
   cameraMock.restartCamera.mockReset();
   cameraMock.setIsCameraActive.mockReset();
   cameraMock.toggleTorch.mockReset();
+  // A scan under a lot reads the session back.
+  server.use(http.get(SESSION_PATH, () => HttpResponse.json(buildSession())));
 });
 
 const DOCUMENT_ID = "doc-1";
@@ -1979,6 +1981,81 @@ describe("WmsReceivingView", () => {
         expiry_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       });
     });
+  });
+});
+
+describe("a count raised on a line in several lots", () => {
+  function serve() {
+    const bodies: Record<string, unknown>[] = [];
+    const start = buildSession();
+    start.lines = [
+      {
+        ...start.lines[0],
+        received_quantity: 2,
+        parts: [
+          { batch_number: "L-1", quantity: "1" },
+          { batch_number: "L-2", quantity: "1" },
+        ],
+      },
+    ];
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(start)),
+      http.post(`${SESSION_PATH}/short-receive`, async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "received",
+          session_complete: false,
+        });
+      }),
+    );
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    return bodies;
+  }
+
+  const asked = () =>
+    screen.findByRole("dialog", { name: "Lots in this delivery" });
+
+  it("asks for the lot on 'Receive full amount' before it books anything", async () => {
+    const bodies = serve();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Receive full amount" }),
+    );
+
+    expect(await asked()).toHaveTextContent("(3 pcs.)");
+    expect(bodies).toHaveLength(0);
+  });
+
+  it("puts the question in front of the short-receive sheet, and Cancel returns to it", async () => {
+    const bodies = serve();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Record received quantity" }),
+    );
+    const short = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    const count = within(short).getByRole("spinbutton", {
+      name: "Final received quantity",
+    });
+    await userEvent.clear(count);
+    await userEvent.type(count, "4");
+    await userEvent.click(
+      within(short).getByRole("button", { name: "Confirm" }),
+    );
+
+    const sheet = await asked();
+    expect(short).not.toBeInTheDocument();
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Cancel" }),
+    );
+
+    expect(
+      await screen.findByRole("spinbutton", {
+        name: "Final received quantity",
+      }),
+    ).toHaveValue(4);
+    expect(bodies).toHaveLength(0);
   });
 });
 
