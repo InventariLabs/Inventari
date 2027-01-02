@@ -20,6 +20,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import ProductTemplateDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.i18n.service import get_unit_label, stated_quantity
@@ -168,6 +169,35 @@ async def _card_units_per_chosen_unit_async(
     return None
 
 
+async def bridged_uom_category_ids_async(
+    db: AsyncSession, card: ProductTemplate | ProductTemplateDTO
+) -> list[UUID]:
+    """The unit categories besides its own that *card* takes an amount in.
+
+    What ``keep_in_card_unit_async`` accepts across categories, for a form to
+    know before it offers to convert: the two answer alike.
+    """
+    card_uom = await get_uom_async(db, card.uom_id) if card.uom_id else None
+    if card_uom is None:
+        return []
+    measured: set[UUID] = set()
+    for value, uom_id in (
+        (card.weight_value, card.weight_uom_id),
+        (card.volume_value, card.volume_uom_id),
+    ):
+        uom = await get_uom_async(db, uom_id) if value and uom_id else None
+        if uom is not None:
+            measured.add(uom.category_id)
+    if await _is_piece_async(db, card_uom):
+        return sorted(measured - {card_uom.category_id})
+    if card_uom.category_id not in measured:
+        return []
+    pieces = await db.scalars(
+        select(UomCategory.id).where(UomCategory.name == PIECE_CATEGORY)
+    )
+    return list(pieces)
+
+
 async def keep_in_card_unit_async(
     db: AsyncSession,
     data: dict[str, Any],
@@ -244,6 +274,7 @@ async def keep_in_card_unit_async(
 
 __all__ = [
     'UNIT_CHOSEN_OVER_TEMPLATE',
+    'bridged_uom_category_ids_async',
     'keep_in_card_unit_async',
     'log_unit_chosen_over_template_async',
     'refuse_unconfirmed_unit_difference_async',

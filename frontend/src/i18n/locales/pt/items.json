@@ -367,6 +367,7 @@
   "quantityAndDates": "Datas e detalhes",
   "validation": {
     "storageRequired": "Selecione o local",
+    "pieceMeasureRequired": "Informe quanto pesa ou contém uma peça, em uma unidade que possa ser convertida para {{unit}}.",
     "storageUnavailable": "Este local não está mais na lista — escolha um dos locais disponíveis",
     "categoryUnavailable": "Esta categoria não está mais na lista — escolha uma das categorias disponíveis",
     "nameRequired": "O nome é obrigatório"
@@ -708,6 +709,9 @@
   "unitChoice": {
     "title": "Informar “{{product}}” em outra unidade?",
     "message": "“{{product}}” é mantido em {{template_unit}} — uma quantidade informada em {{chosen_unit}} é convertida para {{template_unit}} ao salvar, e a escolha fica registrada no histórico do produto.",
+    "messageNeedsPieceMeasure": "“{{product}}” é mantido em {{template_unit}} — uma quantidade em {{chosen_unit}} só é convertida para {{template_unit}} se o formulário informar quanto pesa ou contém uma peça, e a escolha fica registrada no histórico do produto.",
+    "titleRefused": "“{{product}}” não aceita uma quantidade em {{chosen_unit}}",
+    "messageRefused": "“{{product}}” é mantido em {{template_unit}}, e {{chosen_unit}} não pode ser convertido para {{template_unit}}. Informe a quantidade em {{template_unit}}.",
     "keepChosen": "Informar em {{unit}}",
     "keepTemplate": "Manter {{unit}}"
   },

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
-import { useTemplateUnitHint } from "./useTemplateUnitHint";
+import {
+  findUom,
+  getUomCategoryName,
+  isContinuousUom,
+  useUoms,
+} from "@/modules/shared/hooks/useUoms";
+import type { Uom, UomCategory } from "@/types";
+import {
+  useTemplateUnitHint,
+  type TemplateUnitHint,
+} from "./useTemplateUnitHint";
 
 /**
  * The matched product template's unit, as the form shows it. The form carries it so the
@@ -15,6 +24,44 @@ export interface TemplateUnitPrompt {
   uomName: string;
 }
 
+/**
+ * What saving does with an amount in the chosen unit: converts it by the units' own
+ * factors, or by what the product says one piece measures; converts it only once
+ * the form says that; or refuses it.
+ */
+export type UnitConversionOutlook =
+  "sameMeasure" | "byPiece" | "needsPieceMeasure" | "refused";
+
+function conversionOutlook(
+  categories: UomCategory[] | undefined,
+  hint: TemplateUnitHint,
+  chosen: Uom,
+): UnitConversionOutlook {
+  if (chosen.category_id === findUom(categories, hint.uomId)?.category_id) {
+    return "sameMeasure";
+  }
+  if (hint.bridgedCategoryIds.includes(chosen.category_id)) return "byPiece";
+  // Only pieces of something weighed or poured can still be measured on the form:
+  // it has no such field beside a weight or volume unit.
+  return getUomCategoryName(categories, chosen.id) === "Unit" &&
+    isContinuousUom(categories, hint.uomId)
+    ? "needsPieceMeasure"
+    : "refused";
+}
+
+/**
+ * The question as this form can honour it: what one piece measures can be said only
+ * where the form shows the field for it.
+ */
+export function askableOnForm(
+  choice: PendingUnitChoice | null,
+  takesPieceMeasure: boolean,
+): PendingUnitChoice | null {
+  return choice?.conversion === "needsPieceMeasure" && !takesPieceMeasure
+    ? { ...choice, conversion: "refused" }
+    : choice;
+}
+
 /** A unit choice that differs from the template's and needs confirming. */
 export interface PendingUnitChoice {
   template: TemplateUnitPrompt;
@@ -22,6 +69,7 @@ export interface PendingUnitChoice {
   chosenUomId: string;
   chosenSymbol: string;
   chosenName: string;
+  conversion: UnitConversionOutlook;
 }
 
 interface UseUnitChoiceProps {
@@ -91,6 +139,7 @@ export function useUnitChoice({
         chosenUomId: uomId,
         chosenSymbol: chosen.symbol,
         chosenName: chosen.name,
+        conversion: conversionOutlook(uomCategories, hint, chosen),
       };
     },
     [hint, templateUnit, uomCategories],
@@ -174,6 +223,21 @@ export function useUnitChoice({
     pendingUnitChoice,
     resolveUnitChoice,
     askIfDifferent,
+    /**
+     * The unit converts only by what one piece measures, and the form has not said it
+     * in a unit that converts into the product's.
+     */
+    lacksPieceMeasure: (
+      uomId: string | undefined,
+      measure: unknown,
+      measureUomId: string | undefined,
+    ): boolean =>
+      promptFor(uomId)?.conversion === "needsPieceMeasure" &&
+      !(
+        Number(measure) > 0 &&
+        findUom(uomCategories, measureUomId)?.category_id ===
+          findUom(uomCategories, hint?.uomId)?.category_id
+      ),
     /** A differing unit, confirmed or not. */
     isDifferentFromTemplate: (uomId: string | undefined): boolean =>
       Boolean(promptFor(uomId)),
@@ -187,8 +251,9 @@ export function useUnitChoice({
 
 /**
  * The save a unit question interrupted. A press that raises the question registers it
- * with `rememberQuestion`; answering it, either way, runs `submit` again. A question
- * raised by the picker is not registered, so answering it saves nothing.
+ * with `rememberQuestion`; confirming it, or declining a unit of the same measure,
+ * runs `submit` again. A question raised by the picker is not registered, so
+ * answering it saves nothing.
  */
 export function useSaveAfterUnitAnswer(
   pendingUnitChoice: PendingUnitChoice | null,
@@ -207,7 +272,10 @@ export function useSaveAfterUnitAnswer(
 
   const answerUnitChoice = useCallback(
     (confirmed: boolean) => {
+      // Going back across measures changes what the amount says: that waits for
+      // another press.
       const carriesSave =
+        (confirmed || pendingUnitChoice?.conversion === "sameMeasure") &&
         questionFromSaveRef.current !== null &&
         questionFromSaveRef.current === pendingUnitChoice;
       questionFromSaveRef.current = null;

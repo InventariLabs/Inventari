@@ -610,6 +610,8 @@
     "added": "Conversion saved.",
     "updated": "Conversion updated.",
     "deleted": "Conversion deleted.",
+    "delete_title": "Delete this conversion?",
+    "delete_message": "Delete the conversion of “{{name}}” from {{unit}}? This cannot be undone.",
     "cannot_delete_system": "System defaults cannot be deleted. You can override them instead.",
     "error_save": "Failed to save.",
     "error_delete": "Failed to delete.",

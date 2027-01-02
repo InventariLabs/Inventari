@@ -5,6 +5,7 @@ import { useIsFetching } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useItemForm } from "./useItemForm";
 
@@ -26,8 +27,43 @@ vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => true,
 }));
 
+/** Weight, volume and pieces under the names the seeded units carry. */
+const LITRE = "4";
+function seededUnits() {
+  const category = (id: string, name: string, uoms: [string, string][]) => ({
+    id,
+    name,
+    uoms: uoms.map(([uomId, symbol]) => ({
+      id: uomId,
+      category_id: id,
+      name: symbol,
+      symbol,
+      factor: uomId === KILOGRAM ? 1000 : 1,
+      rounding: "0.001",
+    })),
+  });
+  server.use(
+    http.get("/api/v1/uoms/categories", () =>
+      HttpResponse.json(
+        onePage([
+          category("w", "Weight", [
+            [GRAM, "g"],
+            [KILOGRAM, "kg"],
+          ]),
+          category("p", "Unit", [[PIECE, "pcs"]]),
+          category("v", "Volume", [[LITRE, "l"]]),
+        ]),
+      ),
+    ),
+  );
+}
+
 /** The catalogue's answer for a product the organization already keeps. */
-function catalogueKnows(unitId: string, symbol: string) {
+function catalogueKnows(
+  unitId: string,
+  symbol: string,
+  bridged: string[] = [],
+) {
   server.use(
     http.get("/api/v1/items/product-templates/lookup", ({ request }) => {
       const url = new URL(request.url);
@@ -40,6 +76,7 @@ function catalogueKnows(unitId: string, symbol: string) {
         uom_id: unitId,
         uom_symbol: symbol,
         uom_name: symbol === "kg" ? "Kilogram" : symbol,
+        bridged_uom_category_ids: bridged,
         image_url: null,
         description: null,
         weight_value: null,
@@ -116,6 +153,7 @@ describe("useItemForm — the unit the catalogue counts the product in", () => {
       chosenUomId: PIECE,
       chosenSymbol: "pcs",
       chosenName: "Piece",
+      conversion: "refused",
     });
 
     act(() => {
@@ -334,6 +372,127 @@ describe("useItemForm — the unit the catalogue counts the product in", () => {
     const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.uom_id).toBe(GRAM);
     expect(payload.unit_confirmed_over_template).toBe(true);
+  });
+});
+
+describe("useItemForm — whether the chosen unit can be converted", () => {
+  beforeEach(seededUnits);
+
+  /** A kilogram product, then another unit picked for the new record. */
+  async function pick(unit: string, onSubmit = vi.fn()) {
+    const hook = renderItemForm({ onSubmit });
+    await typeMatchedProduct(hook.result);
+    act(() => {
+      hook.result.current.handleInputChange("location_id", "loc-1");
+      hook.result.current.handleInputChange("uom_id", unit);
+    });
+    return hook.result;
+  }
+
+  it.each([
+    ["grams, by the unit's own factor", GRAM, [], "sameMeasure"],
+    ["litres, which weigh nothing known", LITRE, [], "refused"],
+    ["pieces the product says the weight of", PIECE, ["p"], "byPiece"],
+    ["pieces the form can still say it for", PIECE, [], "needsPieceMeasure"],
+  ])("knows it for %s", async (_name, unit, bridged, conversion) => {
+    catalogueKnows(KILOGRAM, "kg", bridged);
+
+    const result = await pick(unit);
+
+    await waitFor(() =>
+      expect(result.current.pendingUnitChoice?.conversion).toBe(conversion),
+    );
+  });
+
+  // A default amount of 1 outlives the change of unit, so the save would go
+  // through with a figure nobody read in that unit.
+  /** Saves, and answers the question the save raises. */
+  async function saveAnswering(
+    result: Awaited<ReturnType<typeof pick>>,
+    confirmed: boolean,
+  ) {
+    await waitFor(() =>
+      expect(result.current.pendingUnitChoice).not.toBeNull(),
+    );
+    act(() => {
+      result.current.submit();
+    });
+    act(() => {
+      result.current.resolveUnitChoice(confirmed);
+    });
+    await act(async () => {});
+  }
+
+  // The default amount of 1 outlives the change of unit, so the save would go
+  // through with a figure nobody read in the unit put back.
+  it("does not save on its own once declining changes the unit back", async () => {
+    catalogueKnows(KILOGRAM, "kg");
+    const onSubmit = vi.fn();
+    const result = await pick(LITRE, onSubmit);
+
+    await saveAnswering(result, false);
+
+    expect(result.current.formData.uom_id).toBe(KILOGRAM);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["nothing typed", "", ""],
+    ["no unit of the weight", "150", ""],
+    ["a volume on something weighed", "150", LITRE],
+  ])(
+    "asks for one piece's weight before saving pieces, with %s",
+    async (_name, weight, weightUom) => {
+      catalogueKnows(KILOGRAM, "kg");
+      const onSubmit = vi.fn();
+      const result = await pick(PIECE, onSubmit);
+      act(() => {
+        result.current.handleInputChange("weight", weight);
+        result.current.handleInputChange("weight_uom_id", weightUom);
+      });
+
+      await saveAnswering(result, true);
+
+      expect(result.current.errors.weight).toBe(
+        "Say what one piece weighs or holds, in a unit that converts into kg.",
+      );
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes the weight's message away once its unit is chosen", async () => {
+    catalogueKnows(KILOGRAM, "kg");
+    const result = await pick(PIECE);
+    act(() => {
+      result.current.handleInputChange("weight", "150");
+    });
+    await saveAnswering(result, true);
+    expect(result.current.errors.weight).toBeDefined();
+
+    act(() => {
+      result.current.handleInputChange("weight_uom_id", GRAM);
+    });
+
+    expect(result.current.errors.weight).toBeUndefined();
+  });
+
+  it("saves pieces once one piece's weight is given", async () => {
+    catalogueKnows(KILOGRAM, "kg");
+    const onSubmit = vi.fn();
+    const result = await pick(PIECE, onSubmit);
+    act(() => {
+      result.current.handleInputChange("weight", "150");
+      result.current.handleInputChange("weight_uom_id", GRAM);
+    });
+
+    await saveAnswering(result, true);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      uom_id: PIECE,
+      weight_value: 150,
+      weight_uom_id: GRAM,
+    });
   });
 });
 

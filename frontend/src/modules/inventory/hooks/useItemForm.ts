@@ -38,11 +38,16 @@ import { useModuleValidation } from "@/hooks/useModuleValidation";
 import { changedSince } from "@/modules/shared/hooks/useRecordFields";
 import { useFieldDefinitions, useProfileContext } from "./useFieldDefinitions";
 import {
+  askableOnForm,
   useSaveAfterUnitAnswer,
   useUnitChoice,
   type PendingUnitChoice,
 } from "./useUnitChoice";
-import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
+import {
+  formatQuantityLocalized,
+  makeTDynamic,
+  unitLabel,
+} from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
@@ -626,6 +631,7 @@ export function useItemForm({
     askIfDifferent,
     isConfirmedChoice,
     isDifferentFromTemplate,
+    lacksPieceMeasure,
     unitLookupFailed,
     retryUnitLookup,
     matchedTemplate,
@@ -742,13 +748,15 @@ export function useItemForm({
         }
       }
 
+      // The weight's unit is picked inside the weight field, and shares its message.
+      const field = name === "weight_uom_id" ? "weight" : name;
       const typedError = isMetadata
         ? undefined
-        : typedValueError(name, value, t);
-      if (errors[name] !== typedError) {
+        : typedValueError(field, field === name ? value : formData.weight, t);
+      if (errors[field] !== typedError) {
         setErrors((prev) => {
-          const { [name]: _, ...rest } = prev;
-          return typedError ? { ...rest, [name]: typedError } : rest;
+          const { [field]: _, ...rest } = prev;
+          return typedError ? { ...rest, [field]: typedError } : rest;
         });
       }
     },
@@ -792,6 +800,21 @@ export function useItemForm({
         newErrors.location_id = t("items:validation.storageRequired");
       } else if (chosenOffered === false) {
         newErrors.location_id = t("items:validation.storageUnavailable");
+      }
+
+      // Pieces of something weighed or poured convert only by what one measures.
+      if (
+        fieldDefinitions.some((f) => f.key === "weight" && f.visible) &&
+        isConfirmedChoice(formData.uom_id) &&
+        lacksPieceMeasure(
+          formData.uom_id,
+          formData.weight,
+          formData.weight_uom_id,
+        )
+      ) {
+        newErrors.weight ??= t("items:validation.pieceMeasureRequired", {
+          unit: unitLabel(t, templateUnit?.uomSymbol),
+        });
       }
 
       // Module rules run last and never overwrite a core message.
@@ -864,6 +887,8 @@ export function useItemForm({
       askIfDifferent,
       isConfirmedChoice,
       isDifferentFromTemplate,
+      lacksPieceMeasure,
+      templateUnit,
       unitLookupFailed,
       retryUnitLookup,
       templateUomId,
@@ -926,7 +951,10 @@ export function useItemForm({
     /** The matched template's unit, when the catalogue knows the typed product. */
     templateUnit,
     /** A chosen unit the template does not keep, waiting on the reader. */
-    pendingUnitChoice,
+    pendingUnitChoice: askableOnForm(
+      pendingUnitChoice,
+      fieldDefinitions.some((f) => f.key === "weight" && f.visible),
+    ),
     resolveUnitChoice: answerUnitChoice,
     /** The date the product's shelf life last proposed, or "". */
     proposedExpiry,
