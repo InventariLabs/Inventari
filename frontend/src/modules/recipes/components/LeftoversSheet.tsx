@@ -10,14 +10,13 @@ import {
   ProductCombobox,
   type ProductComboboxOption,
 } from "@/components/ui/ProductCombobox";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import {
-  Sheet,
-  SheetActions,
-  SheetBody,
-  SheetFooter,
-  SheetHeader,
-} from "@/components/ui/Sheet";
-import { LocationCombobox, keepsUntil, useLocationsById } from "@/module-sdk";
+  FormSheetFooter,
+  LocationCombobox,
+  keepsUntil,
+  useLocationsById,
+} from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
@@ -48,7 +47,40 @@ const asDishProduct = (template: ProductTemplate): DishProduct => ({
 const searchProducts = async (query: string) =>
   (await productTemplatesApi.search(query)).map(asDishProduct);
 
-/** The product the recipe remembers, until the cook picks another one. */
+/**
+ * What a dish no product is remembered for goes into stock as: the catalogue's
+ * product of that name, or a new one. `null` when the cook has to say: several
+ * products carry the name, or the catalogue could not be asked.
+ */
+function useProposalByName(name: string | undefined) {
+  const dish = name?.trim() ?? "";
+  // The search refuses a shorter text.
+  const searchable = Array.from(dish).length >= 2;
+  const matches = useQuery({
+    queryKey: queryKeys.productTemplates.namesakes(dish),
+    queryFn: () => productTemplatesApi.search(dish),
+    enabled: searchable,
+    // Asked once per opening: a later answer would swap the product under the
+    // cook's hands.
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  const proposal = (): DishProduct | null => {
+    if (!dish || matches.isError || (searchable && !matches.data)) return null;
+    const namesakes = (matches.data ?? []).filter(
+      (found) => found.name.trim().toLowerCase() === dish.toLowerCase(),
+    );
+    if (namesakes.length > 1) return null;
+    return namesakes.length === 1
+      ? asDishProduct(namesakes[0])
+      : { product_template_id: "", name: dish };
+  };
+  return { proposal: proposal(), settled: !searchable || !matches.isPending };
+}
+
+/** The product the recipe remembers or its name proposes, until the cook picks
+ *  another one. */
 function useDishProduct(recipeId: string) {
   const recipe = useRecipe(recipeId);
   const rememberedId = recipe.data?.dish_template_id ?? undefined;
@@ -57,6 +89,9 @@ function useDishProduct(recipeId: string) {
     queryFn: () => productTemplatesApi.get(rememberedId!),
     enabled: !!rememberedId,
   });
+  const byName = useProposalByName(
+    recipe.isSuccess && !rememberedId ? recipe.data.name : undefined,
+  );
   // `undefined` follows the recipe; `null` is a field the cook emptied.
   const [chosen, setChosen] = useState<DishProduct | null | undefined>(
     undefined,
@@ -66,7 +101,7 @@ function useDishProduct(recipeId: string) {
       ? chosen
       : remembered.data
         ? asDishProduct(remembered.data)
-        : null;
+        : byName.proposal;
   return {
     product,
     setProduct: setChosen,
@@ -74,9 +109,11 @@ function useDishProduct(recipeId: string) {
     // kept the recipe's.
     touched: chosen !== undefined,
     recipeName: recipe.data?.name,
-    // The search opens on the recipe's name only once it is known that no
-    // product is remembered, or the box would flash it over the answer.
-    ready: recipe.isSuccess && (!rememberedId || !remembered.isPending),
+    // The box opens once it is known what it holds: it takes its search text
+    // only as it mounts, and a list open over a picked product would stay.
+    ready:
+      recipe.isSuccess &&
+      (rememberedId ? !remembered.isPending : byName.settled),
   };
 }
 
@@ -105,6 +142,10 @@ function useLeftoverDate(product: DishProduct | null, locationId: string) {
   const [typed, setTyped] = useState<string | null>(null);
   return { value: typed ?? proposal, set: setTyped, typed };
 }
+
+/** The labels of the fields that still wait for an answer. */
+const labelsOf = (fields: [label: string, waits: boolean][]) =>
+  fields.filter(([, waits]) => waits).map(([label]) => label);
 
 interface LeftoversSheetProps {
   recipeId: string;
@@ -145,12 +186,16 @@ export function LeftoversSheet({
 
   const portionCount = Number(portions);
   const tooMany = portionsLeft !== undefined && portionCount > portionsLeft;
-  const valid =
-    !!product &&
-    !!locationId &&
-    portionCount > 0 &&
-    !tooMany &&
-    (!unit || Number(amount) > 0);
+  const amountLabel = unit
+    ? t("leftovers.amount", { uom: unitLabel(t, unit) })
+    : "";
+  const missing = labelsOf([
+    [t("leftovers.product"), ready && !product],
+    [t("leftovers.portions"), !(portionCount > 0)],
+    [amountLabel, !!unit && !(Number(amount) > 0)],
+    [t("leftovers.location"), !locationId],
+  ]);
+  const valid = !!product && missing.length === 0 && !tooMany;
 
   const save = useAppMutation(
     async (dish: DishProduct) =>
@@ -194,34 +239,41 @@ export function LeftoversSheet({
       <SheetHeader title={t("leftovers.title")} onClose={onClose} />
       <SheetBody className="p-5 space-y-4">
         {ready && (
-          <ProductCombobox
-            label={t("leftovers.product")}
-            placeholder={t("leftovers.product_placeholder")}
-            testId="leftovers-product"
-            required
-            value={product}
-            onSelect={setProduct}
-            onClear={() => setProduct(null)}
-            search={searchProducts}
-            initialQuery={product ? undefined : recipeName}
-            maxLength={255}
-            createsFromQuery
-            renderNoResults={(query, select) => (
-              <div className="p-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  leftIcon={<Plus size={16} />}
-                  onClick={() =>
-                    select({ product_template_id: "", name: query.trim() })
-                  }
-                >
-                  {t("leftovers.create_product", { name: query.trim() })}
-                </Button>
-              </div>
+          <div className="space-y-1">
+            <ProductCombobox
+              label={t("leftovers.product")}
+              placeholder={t("leftovers.product_placeholder")}
+              testId="leftovers-product"
+              required
+              value={product}
+              onSelect={setProduct}
+              onClear={() => setProduct(null)}
+              search={searchProducts}
+              initialQuery={product ? undefined : recipeName}
+              maxLength={255}
+              createsFromQuery
+              renderNoResults={(query, select) => (
+                <div className="p-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<Plus size={16} />}
+                    onClick={() =>
+                      select({ product_template_id: "", name: query.trim() })
+                    }
+                  >
+                    {t("leftovers.create_product", { name: query.trim() })}
+                  </Button>
+                </div>
+              )}
+            />
+            {product && !product.product_template_id && (
+              <p className="text-xs text-on-muted">
+                {t("leftovers.new_product_hint")}
+              </p>
             )}
-          />
+          </div>
         )}
         <Input
           type="number"
@@ -229,6 +281,7 @@ export function LeftoversSheet({
           step="any"
           min={0}
           label={t("leftovers.portions")}
+          aria-required
           value={portions}
           onChange={(e) => setPortions(e.target.value)}
           error={
@@ -243,7 +296,7 @@ export function LeftoversSheet({
             inputMode="decimal"
             step="any"
             min={0}
-            label={t("leftovers.amount", { uom: unitLabel(t, unit) })}
+            label={amountLabel}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required
@@ -254,6 +307,7 @@ export function LeftoversSheet({
           creatable
           value={locationId}
           onChange={setLocationId}
+          required
           label={t("leftovers.location")}
           placeholder={t("leftovers.location_placeholder")}
           searchPlaceholder={t("common:search")}
@@ -269,21 +323,16 @@ export function LeftoversSheet({
           <p className="text-xs text-on-muted">{t("leftovers.date_hint")}</p>
         </div>
       </SheetBody>
-      <SheetFooter>
-        <SheetActions>
-          <Button variant="outline" onClick={onClose}>
-            {t("common:form.cancel")}
-          </Button>
-          <Button
-            saves
-            onClick={submit}
-            disabled={!valid}
-            isLoading={save.isPending}
-          >
-            {t("leftovers.save")}
-          </Button>
-        </SheetActions>
-      </SheetFooter>
+      <FormSheetFooter
+        isPending={save.isPending}
+        lineCount={0}
+        cancelText={t("common:form.cancel")}
+        submitText={t("leftovers.save")}
+        submitDisabled={!valid}
+        missing={missing}
+        onCancel={onClose}
+        onSubmit={submit}
+      />
     </Sheet>
   );
 }

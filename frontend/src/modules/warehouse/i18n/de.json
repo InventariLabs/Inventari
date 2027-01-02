@@ -460,15 +460,10 @@
     "requests": "Meine Anforderungen"
   },
   "picker": {
-    "receiveTitle": "Warenannahme",
     "receiveSubtitle": "Fügen Sie Artikel von einem Lieferanten zu Ihrem Bestand hinzu",
-    "dispatchTitle": "Auslieferung",
     "dispatchSubtitle": "Wählen Sie Artikel zum Versand aus Ihrem Bestand",
-    "transferTitle": "Interne Umlagerung",
     "transferSubtitle": "Verschieben Sie Artikel zwischen Lagerorten",
-    "findItem": "Artikel finden",
     "manualEntry": "Manuelle Eingabe",
-    "searchItems": "Artikel nach Name, Barcode suchen…",
     "noResults": "Keine Artikel gefunden",
     "allReserved": "Gefunden, aber alles ist reserviert",
     "allReservedHere": "Alles Passende hier ist reserviert",
@@ -477,13 +472,8 @@
     "inOtherLocation": "in {{location}}",
     "changeSource": "Quellort ändern",
     "addItemsHint": "Suchen Sie nach vorhandenen Artikeln oder fügen Sie Positionen manuell hinzu",
-    "selectSourceFirst": "Wählen Sie einen Quell-Lagerort, um verfügbare Artikel anzuzeigen",
-    "selectTargetFirst": "Wählen Sie einen Ziel-Lagerort",
-    "noItemsInLocation": "Keine Artikel an diesem Lagerort",
     "inStock": "Auf Lager",
     "added": "Hinzugefügt",
-    "selectedCount": "{{count}} Artikel ausgewählt",
-    "noItemsSelected": "Wählen Sie mindestens einen Artikel aus",
     "createDispatch": "Versand erstellen",
     "createTransfer": "Umlagerung erstellen",
     "createReceipt": "Wareneingang erstellen",
@@ -500,8 +490,6 @@
     "createNamed": "{{type}} erstellen",
     "correctionSubtitle": "Bestandsmengen für ein vorhandenes Dokument anpassen",
     "scrapSubtitle": "Beschädigten, abgelaufenen oder veralteten Bestand abschreiben",
-    "selectedCount_one": "1 Artikel ausgewählt",
-    "selectedCount_other": "{{count}} Artikel ausgewählt",
     "lineCount_one": "1 Artikel",
     "lineCount_other": "{{count}} Artikel",
     "newProduct": "Neues Produkt",
@@ -593,6 +581,7 @@
       "receiving": "Eine passende Regel zeigt auf einen Wareneingangsbereich ({{rule}}) — nicht angewendet; die Position geht an {{location}}",
       "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Position geht an {{location}}"
     },
+    "netPrice": "Nettopreis",
     "lineTargetLabel": "Ziellagerort der Position",
     "lineTargetFollowPlan": "Automatisch",
     "lineTargetFollowPlanNamed": "Automatisch: {{location}}",
@@ -2379,6 +2368,7 @@
       "notice_one": "{{number}} hat bereits einen offenen Wareneingang, der einen Teil der offenen Menge abdeckt. Nehmen Sie den Rest darüber an, sonst kann diese Lieferung als mehr als bestellt abgelehnt werden.",
       "notice_other": "{{number}} hat bereits {{count}} offene Wareneingänge, die einen Teil der offenen Menge abdecken. Nehmen Sie den Rest darüber an, sonst kann diese Lieferung als mehr als bestellt abgelehnt werden.",
       "receiveThrough": "Über {{number}} annehmen",
+      "finishDraft": "Entwurf {{suffix}} fertigstellen",
       "loadFailed": "Es konnte nicht geprüft werden, ob diese Bestellung bereits einen offenen Wareneingang hat."
     },
     "shortLine": "Weniger als bestellt",
@@ -2427,8 +2417,7 @@
       "openPartner": "Partner öffnen",
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
       "countFailed": "Die Menge wurde nicht gespeichert und nichts wurde angenommen. Versuchen Sie es erneut.",
-      "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln.",
-      "startFailed": "Die Annahme konnte nicht gestartet werden. Der Wareneingang wartet als Entwurf."
+      "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln."
     },
     "success": {
       "heading": "Wareneingang gebucht",

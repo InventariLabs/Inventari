@@ -91,7 +91,7 @@ export function ReceiveFooter({
         </p>
       )}
       {postError && (
-        <p role="alert" className="text-sm text-on-danger">
+        <p role="alert" className="whitespace-pre-line text-sm text-on-danger">
           {postError}
           {postErrorFix && (
             <>

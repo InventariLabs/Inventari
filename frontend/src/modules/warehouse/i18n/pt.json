@@ -460,15 +460,10 @@
     "requests": "Minhas solicitações"
   },
   "picker": {
-    "receiveTitle": "Recebimento de mercadorias",
     "receiveSubtitle": "Adicione itens ao seu estoque a partir de um fornecedor",
-    "dispatchTitle": "Entrega",
     "dispatchSubtitle": "Selecione itens do seu estoque para expedir",
-    "transferTitle": "Transferência interna",
     "transferSubtitle": "Mova produtos entre locais",
-    "findItem": "Buscar item",
     "manualEntry": "Entrada manual",
-    "searchItems": "Buscar itens por nome, código de barras…",
     "noResults": "Nenhum item encontrado",
     "allReserved": "Encontrado, mas está tudo reservado",
     "allReservedHere": "Tudo o que corresponde aqui está reservado",
@@ -476,13 +471,8 @@
     "inOtherLocation": "em {{location}}",
     "changeSource": "Alterar local de origem",
     "addItemsHint": "Busque itens existentes ou adicione linhas manualmente",
-    "selectSourceFirst": "Selecione um local de origem para ver os itens disponíveis",
-    "selectTargetFirst": "Selecione um local de destino",
-    "noItemsInLocation": "Nenhum item neste local",
     "inStock": "Em estoque",
     "added": "Adicionado",
-    "selectedCount": "{{count}} itens selecionados",
-    "noItemsSelected": "Selecione pelo menos um item",
     "createDispatch": "Criar expedição",
     "createTransfer": "Criar transferência",
     "createReceipt": "Criar recebimento",
@@ -499,8 +489,6 @@
     "createNamed": "Criar: {{type}}",
     "correctionSubtitle": "Ajuste as quantidades de estoque de um documento existente",
     "scrapSubtitle": "Dê baixa em estoque danificado, vencido ou obsoleto",
-    "selectedCount_one": "1 item selecionado",
-    "selectedCount_other": "{{count}} itens selecionados",
     "lineCount_one": "1 item",
     "lineCount_other": "{{count}} itens",
     "newProduct": "Novo produto",
@@ -593,6 +581,7 @@
       "receiving": "Uma regra correspondente aponta para uma área de recebimento ({{rule}}) — não aplicada; a linha vai para {{location}}",
       "quarantine": "Uma regra correspondente aponta para o local de quarentena ({{rule}}) — não aplicada; a linha vai para {{location}}"
     },
+    "netPrice": "Preço líquido",
     "lineTargetLabel": "Local da linha",
     "lineTargetFollowPlan": "Automático",
     "lineTargetFollowPlanNamed": "Automático: {{location}}",
@@ -2379,6 +2368,7 @@
       "notice_one": "{{number}} já tem um recebimento aberto que retém parte do que ainda deve. Receba o restante por ele, ou esta entrega pode ser recusada por exceder o que o pedido permite.",
       "notice_other": "{{number}} já tem {{count}} recebimentos abertos que retêm parte do que ainda deve. Receba o restante por eles, ou esta entrega pode ser recusada por exceder o que o pedido permite.",
       "receiveThrough": "Receber por {{number}}",
+      "finishDraft": "Concluir rascunho {{suffix}}",
       "loadFailed": "Não foi possível verificar se este pedido já tem um recebimento aberto."
     },
     "shortLine": "Menos que o pedido",
@@ -2427,8 +2417,7 @@
       "openPartner": "Abrir o parceiro",
       "saveFailed": "Não foi possível salvar o rascunho.",
       "countFailed": "A quantidade não foi salva e nada foi recebido. Tente novamente.",
-      "previewFailed": "Não foi possível calcular para onde as linhas vão. O plano seguirá as regras quando você lançar.",
-      "startFailed": "Não foi possível iniciar o recebimento. O recebimento fica aguardando como rascunho."
+      "previewFailed": "Não foi possível calcular para onde as linhas vão. O plano seguirá as regras quando você lançar."
     },
     "success": {
       "heading": "Mercadorias recebidas",

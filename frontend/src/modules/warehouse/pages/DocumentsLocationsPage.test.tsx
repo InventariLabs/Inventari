@@ -152,6 +152,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // The page remembers the place last chosen; no test starts from another's.
+  localStorage.clear();
   signOut();
   useFormGuardStore.getState().setDirtyForm(null);
 });
@@ -218,6 +220,7 @@ function serveLocations(
       (row) =>
         (!params.get("top_level") || row.parent_id === null) &&
         (!under || below(rows, under).has(row.id as string)) &&
+        (!params.get("exclude_held_back") || !row.held_back) &&
         (ids.length === 0 || ids.includes(row.id as string)) &&
         (!needle ||
           [row.name, row.short_code, row.full_path].some((field) =>
@@ -359,6 +362,11 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
 
   it("leads to the screen that adds places where there are none yet", async () => {
     serveOverview({ tree: [] });
+    server.use(
+      http.get("/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "locations", "spaces", "warehouse"]),
+      ),
+    );
     render(<DocumentsLocationsPage />);
 
     expect(
@@ -1539,6 +1547,20 @@ describe("DocumentsLocationsPage — codes and shelf labels", () => {
     ).toBeInTheDocument();
   });
 
+  it("frames Cancel in the template's editor as a button", async () => {
+    serveOverview();
+    render(<DocumentsLocationsPage />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Code template" }),
+    );
+    const editor = await screen.findByRole("dialog", { name: "Code template" });
+
+    expect(within(editor).getByRole("button", { name: "Cancel" })).toHaveClass(
+      "border",
+    );
+  });
+
   it("renumbers by template only after the reader agrees", async () => {
     const asked: unknown[] = [];
     serveOverview();
@@ -1943,5 +1965,53 @@ describe("DocumentsLocationsPage — codes and shelf labels", () => {
     expect(
       screen.queryByRole("button", { name: "Code template" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentsLocationsPage — where the table starts", () => {
+  const quarantine = {
+    ...warehouse,
+    id: "quarantine",
+    name: "Quarantine",
+    short_code: "Q-01",
+    held_back: true,
+  };
+
+  it("passes over a place goods are held in", async () => {
+    serveOverview({
+      tree: [quarantine, { ...warehouse, children: [shelfB] }],
+    });
+    render(<DocumentsLocationsPage />);
+
+    expect(await screen.findByText("Shelf B")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Location/ }),
+    ).toHaveTextContent("Main Warehouse");
+  });
+
+  it("opens on a held place when there is no other", async () => {
+    serveOverview({ tree: [quarantine] });
+    render(<DocumentsLocationsPage />);
+
+    expect(await screen.findByText("Q-01")).toBeInTheDocument();
+  });
+
+  it("opens again on the place chosen last time", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelfB] }, pantryBuilding],
+    });
+    const first = render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+    await userEvent.click(screen.getByRole("combobox", { name: /Location/ }));
+    await userEvent.click(await screen.findByText("Pantry Building"));
+    await screen.findByText("P-01");
+    first.unmount();
+
+    render(<DocumentsLocationsPage />);
+
+    expect(await screen.findByText("P-01")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Location/ }),
+    ).toHaveTextContent("Pantry Building");
   });
 });

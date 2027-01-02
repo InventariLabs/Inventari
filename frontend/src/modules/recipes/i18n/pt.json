@@ -1025,6 +1025,7 @@
     "product": "Entra no estoque como",
     "product_placeholder": "Buscar ou adicionar o prato",
     "create_product": "Adicionar “{{name}}” como novo produto",
+    "new_product_hint": "Será adicionado um novo produto com este nome.",
     "portions": "Porções que sobraram",
     "too_many_one": "Resta apenas {{count}} porção para guardar",
     "too_many_many": "Restam apenas {{count}} porções para guardar",

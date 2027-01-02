@@ -74,8 +74,7 @@ async def refuse_receipt_past_order_async(
 
     # Gather every surplus before refusing: a holder's yes lifts the tolerance
     # for the whole receipt, so the question must name each one.
-    refusals: list[str] = []
-    questions: list[str] = []
+    refused: list[OverReceiptRefusedError] = []
     for order_line_id, quantity in mine.items():
         limit = ordered.get(order_line_id)
         if limit is None:
@@ -93,9 +92,17 @@ async def refuse_receipt_past_order_async(
             product_template_id=first[order_line_id].product_template_id,
             uom_id=first[order_line_id].uom_id,
             order_label=labels.get(order_line_id),
+            order_line_id=order_line_id,
+            excluding_document_id=document.id,
         )
         if verdict is not None:
-            refusals.append(verdict[0])
-            questions.append(verdict[1])
-    if refusals:
-        raise OverReceiptRefusedError(' '.join(refusals), question=' '.join(questions))
+            refused.append(verdict)
+    if not refused:
+        return
+    questions = [refusal.question for refusal in refused if refusal.question]
+    raise OverReceiptRefusedError(
+        '\n'.join(str(refusal) for refusal in refused),
+        # One line no yes can clear makes the whole receipt a refusal.
+        question=' '.join(questions) if len(questions) == len(refused) else None,
+        holders=[claim for refusal in refused for claim in refusal.holders],
+    )

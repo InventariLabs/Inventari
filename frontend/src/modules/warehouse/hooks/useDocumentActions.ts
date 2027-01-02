@@ -363,9 +363,9 @@ export function useDocumentActions({
 
   const handleCompletionRefused = useCallback(
     (err: unknown) => {
-      toast.error(extractApiError(err, t("errors.completeFailed")));
+      toastConfirmRefusal(err, t("errors.completeFailed"));
     },
-    [t],
+    [t, toastConfirmRefusal],
   );
 
   const handlePostNowRefused = useCallback(

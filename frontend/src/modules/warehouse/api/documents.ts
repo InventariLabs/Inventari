@@ -308,11 +308,15 @@ export const documentsApi = {
   create: async (
     data: DocumentCreate,
     key?: string,
+    confirm?: boolean,
   ): Promise<WarehouseDocument> => {
     const response = await api.post<WarehouseDocument>(
       "/warehouse/documents",
       data,
-      key ? { headers: { "Idempotency-Key": key } } : undefined,
+      {
+        ...(key && { headers: { "Idempotency-Key": key } }),
+        ...(confirm && { params: { confirm } }),
+      },
     );
     return response.data;
   },

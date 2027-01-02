@@ -526,6 +526,16 @@ describe("CompositionTab ingredients", () => {
       });
       expect(qty).toHaveValue("13");
       expect(loss).toHaveValue("0");
+      // Named on screen too, not only to a screen reader.
+      for (const key of [
+        "detail.line.qtyLabel",
+        "detail.line.yieldLabel",
+        "composition.classLabel",
+      ]) {
+        expect(
+          screen.getByText(t(key), { selector: "label" }),
+        ).toBeInTheDocument();
+      }
 
       fireEvent.change(qty, { target: { value: "13,5" } });
       fireEvent.change(loss, { target: { value: "2,5" } });

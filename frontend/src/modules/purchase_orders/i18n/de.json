@@ -302,7 +302,7 @@
     "deleted": "Regel entfernt",
     "saveFailed": "Die Regel wurde nicht gespeichert. Versuchen Sie es erneut.",
     "deleteFailed": "Die Regel wurde nicht entfernt. Versuchen Sie es erneut.",
-    "deleteConfirm": "Diese Nachbestellregel entfernen?",
+    "deleteConfirm": "Nachbestellregel für „{{product}}“ entfernen?",
     "emptyTitle": "Noch keine Nachbestellregeln",
     "emptyDescription": "Eine Nachbestellregel braucht ein Produkt. Fügen Sie zuerst Produkte im Inventar hinzu und legen Sie dann hier eine Regel an, um bei niedrigem Bestand gewarnt zu werden.",
     "emptyFilteredTitle": "Keine Regel passt zu den Filtern",

@@ -1024,6 +1024,7 @@
     "product": "Entre en stock sous",
     "product_placeholder": "Chercher ou ajouter le plat",
     "create_product": "Ajouter « {{name}} » comme nouveau produit",
+    "new_product_hint": "Un nouveau produit portant ce nom sera ajouté.",
     "portions": "Portions restantes",
     "too_many_one": "Il ne reste que {{count}} portion à ranger",
     "too_many_many": "Il ne reste que {{count}} portions à ranger",

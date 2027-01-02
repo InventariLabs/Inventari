@@ -3874,8 +3874,9 @@ export interface paths {
          * Get Storages
          * @description One page of the user's storage locations, with item counts.
          *
-         *     Ordered by walk order, then name. The page is selected and counted from light
-         *     columns, so a request costs what its page holds however many locations the
+         *     Ordered by walk order, then name; with `under`, places without a walk order
+         *     follow the tree instead. The page is selected and counted from light columns,
+         *     so a request costs what its page holds however many locations the
          *     organization has.
          */
         get: operations["get_storages_api_v1_locations_get"];
@@ -11423,10 +11424,12 @@ export interface paths {
         put?: never;
         /**
          * Create Document
-         * @description Create a DRAFT document.
+         * @description Create a DRAFT document, and with ``confirm`` confirm it at once.
+         *
+         *     Both happen in one transaction: a refused confirmation leaves no draft.
          *
          *     Sending the same ``Idempotency-Key`` again (a retry after a lost answer)
-         *     returns the draft the first call wrote.
+         *     returns the document the first call wrote.
          */
         post: operations["create_document_api_v1_warehouse_documents_post"];
         delete?: never;
@@ -63760,7 +63763,9 @@ export interface operations {
     };
     create_document_api_v1_warehouse_documents_post: {
         parameters: {
-            query?: never;
+            query?: {
+                confirm?: boolean;
+            };
             header?: {
                 "idempotency-key"?: string | null;
             };

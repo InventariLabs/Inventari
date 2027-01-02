@@ -31,7 +31,7 @@ from . import document_types as dt
 from ._document_day import zone_name
 from ._document_workflow_crud import document_of_press
 from ._document_workflow_transitions import post_new_document
-from ._po_receipt_guard import quantity_in_unit_async
+from ._order_line_claims import quantity_in_unit_async
 from .document_register_service import document_date_column
 from .models import Document, DocumentLine, DocumentStatus
 from .partner_settlement_bookers import settlement_booker, settlement_terms

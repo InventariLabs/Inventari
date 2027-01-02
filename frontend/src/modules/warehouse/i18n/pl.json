@@ -522,15 +522,10 @@
     "requests": "Moje zapotrzebowania"
   },
   "picker": {
-    "receiveTitle": "Przyjęcie towaru",
     "receiveSubtitle": "Dodaj pozycje do magazynu od dostawcy",
-    "dispatchTitle": "Wydanie towaru",
     "dispatchSubtitle": "Wybierz pozycje do wydania z magazynu",
-    "transferTitle": "Przesunięcie międzymagazynowe",
     "transferSubtitle": "Przenieś pozycje między miejscami",
-    "findItem": "Szukaj pozycji",
     "manualEntry": "Ręczne dodanie",
-    "searchItems": "Szukaj po nazwie, kodzie kreskowym…",
     "noResults": "Nie znaleziono pozycji",
     "allReserved": "Jest, ale cały stan jest zarezerwowany",
     "allReservedHere": "Wszystko, co tu pasuje, jest zarezerwowane",
@@ -539,13 +534,8 @@
     "inOtherLocation": "w miejscu: {{location}}",
     "changeSource": "Zmień miejsce źródłowe",
     "addItemsHint": "Wyszukaj istniejące pozycje lub dodaj ręcznie",
-    "selectSourceFirst": "Wybierz miejsce źródłowe, aby zobaczyć dostępne pozycje",
-    "selectTargetFirst": "Wybierz miejsce docelowe",
-    "noItemsInLocation": "Brak pozycji w tym miejscu",
     "inStock": "Na stanie",
     "added": "Dodano",
-    "selectedCount": "Wybrano {{count}} pozycji",
-    "noItemsSelected": "Wybierz co najmniej jedną pozycję",
     "createDispatch": "Utwórz wydanie",
     "createTransfer": "Utwórz przesunięcie",
     "createReceipt": "Utwórz przyjęcie",
@@ -562,10 +552,6 @@
     "createNamed": "Utwórz: {{type}}",
     "correctionSubtitle": "Skoryguj ilości na istniejącym dokumencie",
     "scrapSubtitle": "Złomuj uszkodzony, przeterminowany lub nieprzydatny towar",
-    "selectedCount_one": "Wybrano 1 pozycję",
-    "selectedCount_few": "Wybrano {{count}} pozycje",
-    "selectedCount_many": "Wybrano {{count}} pozycji",
-    "selectedCount_other": "Wybrano {{count}} pozycji",
     "lineCount_one": "1 pozycja",
     "lineCount_few": "{{count}} pozycje",
     "lineCount_many": "{{count}} pozycji",
@@ -659,6 +645,7 @@
       "receiving": "Pasująca reguła wskazuje strefę przyjęć ({{rule}}) — pominięta; pozycja trafi do {{location}}",
       "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; pozycja trafi do {{location}}"
     },
+    "netPrice": "Cena netto",
     "lineTargetLabel": "Miejsce pozycji",
     "lineTargetFollowPlan": "Automatycznie",
     "lineTargetFollowPlanNamed": "Automatycznie: {{location}}",
@@ -2567,6 +2554,7 @@
       "notice_many": "{{number}} ma już {{count}} otwartych przyjęć, które obejmują część tego, czego zamówienie jeszcze oczekuje. Przyjmij resztę przez nie, inaczej ta dostawa może zostać odrzucona jako większa niż zamówienie.",
       "notice_other": "{{number}} ma już {{count}} otwartego przyjęcia, które obejmują część tego, czego zamówienie jeszcze oczekuje. Przyjmij resztę przez nie, inaczej ta dostawa może zostać odrzucona jako większa niż zamówienie.",
       "receiveThrough": "Przyjmij przez {{number}}",
+      "finishDraft": "Dokończ szkic {{suffix}}",
       "loadFailed": "Nie udało się sprawdzić, czy to zamówienie ma już otwarte przyjęcie."
     },
     "shortLine": "Mniej niż zamówiono",
@@ -2619,8 +2607,7 @@
       "openPartner": "Otwórz partnera",
       "saveFailed": "Nie udało się zapisać szkicu.",
       "countFailed": "Ilość nie została zapisana, a towar nie został przyjęty. Spróbuj ponownie.",
-      "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu.",
-      "startFailed": "Nie udało się rozpocząć przyjęcia. Przyjęcie czeka jako szkic."
+      "previewFailed": "Nie udało się ustalić, gdzie trafią pozycje. Plan powstanie z reguł przy przyjęciu."
     },
     "success": {
       "heading": "Przyjęto towar",

@@ -574,6 +574,11 @@ under each release's tag:
   quantity while the box showed the new one, and adding lines to an order again
   could enter the same line twice. What you typed now stays, the screen says
   what was not saved, and the next press sends only that.
+- **A second receipt of an order no longer blocks booking the first.** On a
+  phone a refused save left a draft holding the ordered quantities. The save now
+  leaves nothing behind, **Receive through** the open receipt is the main
+  button, and the refusal links the receipts that hold the quantity. Drafts left
+  before stay: open them from that refusal and delete them.
 - **Typing into a filled price under Sales → Prices no longer adds digits to
   the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
   to later orders. What you type now replaces the price, and the message names
@@ -584,6 +589,10 @@ under each release's tag:
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
   recipe lines saved with no allergen; a line that already names one is not
   changed. The list is still a suggestion from names: check the labels.
+- **Leftovers could not be put away, with no reason given.** The form showed the
+  recipe's name as if it were a chosen product. The name is now taken as the
+  product, added if you have none called that, and the form names any field it
+  still waits for.
 - **Deleting several recipes no longer takes ones you cannot see.** Recipes
   ticked before a search stayed selected when the search hid them, and
   **Delete** removed them too. A search, filter, tab, sort order or page change

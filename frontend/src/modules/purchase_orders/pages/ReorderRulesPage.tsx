@@ -410,7 +410,9 @@ export default function ReorderRulesPage() {
         open={!!deleteTarget}
         variant="danger"
         title={t("reorderRules.deleteConfirmTitle")}
-        message={t("reorderRules.deleteConfirm")}
+        message={t("reorderRules.deleteConfirm", {
+          product: deleteTarget?.product_name,
+        })}
         confirmLabel={t("common:actions.delete")}
         onConfirm={() => deleteTarget && void handleDelete(deleteTarget)}
         onCancel={() => setDeleteTarget(null)}

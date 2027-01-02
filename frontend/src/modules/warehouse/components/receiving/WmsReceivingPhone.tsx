@@ -1029,7 +1029,7 @@ function ReceivingCard({
   const failure = error && (
     <p
       role="alert"
-      className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
+      className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
     >
       {error}
     </p>

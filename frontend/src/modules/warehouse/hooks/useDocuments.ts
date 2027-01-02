@@ -56,19 +56,32 @@ export function useFetchDocument() {
 }
 
 /**
- * Write a DRAFT. A caller with its own press passes `key`; otherwise the hook
+ * Write a DRAFT, with `confirm` confirmed in the same call, so that a refusal
+ * leaves no draft. A caller with its own press passes `key`; otherwise the hook
  * holds one while the answer is owed, so Save after a lost answer returns the
- * same draft, and a changed form is a new one.
+ * same document, and a changed form is a new one.
  */
 export function useCreateDocument() {
   const press = useRef<Press | null>(null);
   return useAppMutation(
-    ({ data, key }: { data: DocumentCreate; key?: string }) =>
+    ({
+      data,
+      key,
+      confirm,
+    }: {
+      data: DocumentCreate;
+      key?: string;
+      confirm?: boolean;
+    }) =>
       key
-        ? documentsApi.create(data, key)
-        : sendOnePress(press, data, (own) => documentsApi.create(data, own)),
-    (qc) => {
+        ? documentsApi.create(data, key, confirm)
+        : sendOnePress(press, data, (own) =>
+            documentsApi.create(data, own, confirm),
+          ),
+    (qc, _data, { confirm }) => {
       invalidation.documents(qc);
+      // A stop at approval moves the document into the approvers' queue.
+      if (confirm) invalidation.notifications(qc);
     },
   );
 }

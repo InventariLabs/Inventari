@@ -803,6 +803,61 @@ test.describe("Receiving on a phone", () => {
     await fromOrder();
   });
 
+  test("with a receipt already open, the main button carries on with it", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const d = await waitingDelivery(seed);
+    const headers = { Authorization: `Bearer ${seed.token}` };
+    const read = await seed.request.get(
+      `/api/v1/purchase-orders/${d.order.id}`,
+      { headers },
+    );
+    const { lines } = (await read.json()) as {
+      lines: Array<{
+        id: string;
+        product_template_id: string;
+        quantity_ordered: string;
+      }>;
+    };
+    const made = await seed.request.post(
+      "/api/v1/warehouse/documents?confirm=true",
+      {
+        headers,
+        data: {
+          type: "IN",
+          partner_id: d.supplier.id,
+          target_location_id: d.shelf.id,
+          lines: lines.map((line) => ({
+            product_template_id: line.product_template_id,
+            expected_quantity: line.quantity_ordered,
+            source_po_line_id: line.id,
+          })),
+        },
+      },
+    );
+    expect(made.ok(), await made.text()).toBe(true);
+    const receipt = (await made.json()) as { id: string; number: string };
+
+    await page.goto(`/warehouse/receive?order=${d.order.id}`);
+    // The notice above names the receipt too; the bar's button is the last.
+    const named = page.getByRole("button", {
+      name: `Receive through ${receipt.number}`,
+    });
+    await expect(named).toHaveCount(2);
+    await expect(named.last()).toBeInViewport({ ratio: 1 });
+    await named.last().click();
+    await expect(page).toHaveURL(
+      new RegExp(`/warehouse/documents/${receipt.id}`),
+    );
+    await expect(session(page).getByRole("heading", { level: 2 })).toContainText(
+      `Delivery from ${d.supplier.name}`,
+    );
+  });
+
   test("a receipt that waits for approval says the first count was not saved", async ({
     page,
     playwright,
