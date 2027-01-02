@@ -2268,6 +2268,10 @@ describe("the prices screen", () => {
   });
 
   describe("saving without a button", () => {
+    const withUndo = expect.objectContaining({
+      action: expect.objectContaining({ label: "Undo" }),
+    });
+
     beforeEach(() => {
       signInWith(["sales:read", "sales:write", "sales:manage"]);
       vi.mocked(toast.success).mockClear();
@@ -2296,7 +2300,10 @@ describe("the prices screen", () => {
     }
 
     it.each([
-      ["12.50", "Price of Raspberry syrup saved"],
+      [
+        "12.50",
+        "Price of Raspberry syrup saved: PLN\u00a012.50 (was PLN\u00a011.50)",
+      ],
       ["", "Price of Raspberry syrup removed"],
     ])("says what happened to a price left as %j", async (text, said) => {
       server.use(
@@ -2308,7 +2315,212 @@ describe("the prices screen", () => {
       );
       const user = renderPage(<PricesPage />, "/sales/prices");
       await retypePrice(user, text);
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(said));
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(said, withUndo),
+      );
+    });
+
+    describe("typing into a filled price", () => {
+      function recordSaves() {
+        const sent: unknown[] = [];
+        server.use(
+          http.put("/api/v1/sales/prices/base/:id", async ({ request }) => {
+            sent.push(await request.json());
+            return HttpResponse.json({ price: "9", version: 2 });
+          }),
+        );
+        return sent;
+      }
+
+      const selected = (field: HTMLInputElement) =>
+        field.value.slice(field.selectionStart!, field.selectionEnd!);
+
+      it("replaces the old price once the box has the focus", async () => {
+        const sent = recordSaves();
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        const field = await screen.findByLabelText<HTMLInputElement>(
+          "Price of Raspberry syrup",
+        );
+        await waitFor(() => expect(field).toHaveValue("PLN\u00a011.50"));
+        // Focus alone: user-event's Tab selects the text by itself afterwards.
+        act(() => field.focus());
+        expect(selected(field)).toBe("11.50");
+        await user.keyboard("9{Enter}");
+        await waitFor(() => expect(sent).toEqual([{ price: "9", version: 1 }]));
+      });
+
+      it("replaces the old price after the first click, and a second click sets the caret", async () => {
+        const sent = recordSaves();
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        const field = await screen.findByLabelText<HTMLInputElement>(
+          "Price of Raspberry syrup",
+        );
+        await user.click(field);
+        expect(selected(field)).toBe("11.50");
+        await user.click(field);
+        expect(field.selectionStart).toBe(field.selectionEnd);
+        await user.tab();
+        await user.click(field);
+        await user.keyboard("9{Enter}");
+        await waitFor(() => expect(sent).toEqual([{ price: "9", version: 1 }]));
+      });
+    });
+
+    describe("undoing it from the message", () => {
+      type Stored = { price: string; source: string; version: number | null };
+
+      /** A server that keeps one price and its version, and lists what it was sent. */
+      function keepOnePrice(start: Stored | null, fallback?: Stored) {
+        const calls: string[] = [];
+        let stored = start;
+        const conflict = () =>
+          HttpResponse.json({ detail: "Priced meanwhile" }, { status: 409 });
+        server.use(
+          http.get("/api/v1/partners", () =>
+            HttpResponse.json(onePage([CUSTOMER])),
+          ),
+          http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+          http.get("/api/v1/sales/prices", () => {
+            const line = stored ?? fallback;
+            return HttpResponse.json({
+              ...prices,
+              items: [
+                {
+                  ...prices.items[0],
+                  price: line?.price ?? null,
+                  source: line?.source ?? null,
+                  version: line?.version ?? null,
+                },
+              ],
+            });
+          }),
+          http.put("/api/v1/sales/prices/*", async ({ request }) => {
+            const body = (await request.json()) as {
+              price: string;
+              version?: number;
+            };
+            calls.push(`put ${body.price} over ${body.version ?? "none"}`);
+            if ((stored?.version ?? undefined) !== body.version)
+              return conflict();
+            stored = {
+              price: body.price,
+              source: fallback ? "customer" : "base",
+              version: (stored?.version ?? 0) + 1,
+            };
+            return HttpResponse.json({
+              price: stored.price,
+              version: stored.version,
+            });
+          }),
+          http.delete("/api/v1/sales/prices/*", ({ request }) => {
+            const version = new URL(request.url).searchParams.get("version");
+            calls.push(`delete ${version ?? "any"}`);
+            if (stored && String(stored.version) !== version) return conflict();
+            stored = null;
+            return new HttpResponse(null, { status: 204 });
+          }),
+        );
+        return {
+          calls,
+          changeElsewhere: () => {
+            stored = { price: "20", source: "base", version: 7 };
+          },
+        };
+      }
+
+      async function pressUndo(said: string) {
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenLastCalledWith(said, withUndo),
+        );
+        const options = vi.mocked(toast.success).mock.lastCall?.[1];
+        const action = options?.action as unknown as { onClick: () => void };
+        action.onClick();
+      }
+
+      const BASE = { price: "11.500000", source: "base", version: 1 };
+
+      it("puts the old price back over the one just saved", async () => {
+        const { calls } = keepOnePrice(BASE);
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        await retypePrice(user, "9");
+        await pressUndo(
+          "Price of Raspberry syrup saved: PLN\u00a09.00 (was PLN\u00a011.50)",
+        );
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenLastCalledWith(
+            "Price of Raspberry syrup saved: PLN\u00a011.50",
+          ),
+        );
+        expect(calls).toEqual(["put 9 over 1", "put 11.500000 over 2"]);
+        await waitFor(() =>
+          expect(screen.getByLabelText("Price of Raspberry syrup")).toHaveValue(
+            "PLN\u00a011.50",
+          ),
+        );
+      });
+
+      it("removes a first price, naming no old one", async () => {
+        const { calls } = keepOnePrice(null);
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        await retypePrice(user, "9");
+        await pressUndo("Price of Raspberry syrup saved: PLN\u00a09.00");
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenLastCalledWith(
+            "Price of Raspberry syrup removed",
+          ),
+        );
+        expect(calls).toEqual(["put 9 over none", "delete 1"]);
+      });
+
+      it("brings back a price removed by clearing its box", async () => {
+        const { calls } = keepOnePrice(BASE);
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        await retypePrice(user, "");
+        await pressUndo("Price of Raspberry syrup removed");
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenLastCalledWith(
+            "Price of Raspberry syrup saved: PLN\u00a011.50",
+          ),
+        );
+        expect(calls).toEqual(["delete 1", "put 11.500000 over none"]);
+      });
+
+      it("gives a customer the list's price back, not a copy of it", async () => {
+        const { calls } = keepOnePrice(null, {
+          price: "10.350000",
+          source: "list_rule",
+          version: null,
+        });
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        await pickCustomer(user);
+        await retypePrice(user, "9");
+        await pressUndo(
+          "Price of Raspberry syrup saved: PLN\u00a09.00 (was PLN\u00a010.35)",
+        );
+        await waitFor(() =>
+          expect(calls).toEqual(["put 9 over none", "delete 1"]),
+        );
+      });
+
+      it.each([
+        ["an old price", BASE, /\(was/],
+        ["no price", null, /9\.00$/],
+      ])(
+        "leaves a price someone set meanwhile over %s and says so",
+        async (_name, start, said) => {
+          const { calls, changeElsewhere } = keepOnePrice(start);
+          const user = renderPage(<PricesPage />, "/sales/prices");
+          await retypePrice(user, "9");
+          await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+          changeElsewhere();
+          await pressUndo(expect.stringMatching(said));
+          await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith("Priced meanwhile"),
+          );
+          expect(calls).toHaveLength(2);
+          expect(toast.success).toHaveBeenCalledTimes(1);
+        },
+      );
     });
 
     it("says why a price was refused, and nothing about saving it", async () => {
@@ -2458,7 +2670,8 @@ describe("the prices screen", () => {
       answer();
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith(
-          "Price of Raspberry syrup saved",
+          expect.stringContaining("Price of Raspberry syrup saved"),
+          withUndo,
         ),
       );
     });
