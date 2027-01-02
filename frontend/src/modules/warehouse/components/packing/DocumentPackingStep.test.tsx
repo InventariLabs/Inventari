@@ -341,7 +341,7 @@ describe("DocumentPackingStep", () => {
       packingServer();
       renderStep();
       expect(await screen.findByText("Packing")).toBeInTheDocument();
-      const toPack = screen.getByRole("region", { name: "To pack" });
+      const toPack = await screen.findByRole("region", { name: "To pack" });
       expect(within(toPack).getByText("Bolt M8")).toBeInTheDocument();
       expect(within(toPack).getByText("4 pcs. left")).toBeInTheDocument();
       expect(within(toPack).getByText("2 pcs. left")).toBeInTheDocument();
@@ -503,7 +503,7 @@ describe("DocumentPackingStep", () => {
   it("fills a package by scan, opening one when there is none yet", async () => {
     const { requests } = packingServer();
     renderStep();
-    await screen.findByText("Packing");
+    await screen.findByRole("region", { name: "To pack" });
 
     scan("5901234123457");
     await waitFor(() => expect(packages()).toHaveLength(1));
@@ -528,7 +528,7 @@ describe("DocumentPackingStep", () => {
   it("opens no package for a code the server refuses", async () => {
     const { requests } = packingServer();
     renderStep();
-    await screen.findByText("Packing");
+    await screen.findByRole("region", { name: "To pack" });
 
     scan("0000000000000");
 
@@ -862,5 +862,91 @@ describe("DocumentPackingStep", () => {
     expect(
       await screen.findByRole("button", { name: "Add package" }),
     ).toBeInTheDocument();
+  });
+
+  describe("completes the dispatch although the packing cannot be read", () => {
+    const failRead = () =>
+      server.use(
+        http.get(
+          `${BASE}/packages`,
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
+
+    it("from the step, with the carrier typed there", async () => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      failRead();
+      renderStep(pickedDispatch(), { onComplete });
+      await screen.findByText("Could not load the packing");
+
+      await user.type(screen.getByLabelText("Carrier"), "InPost");
+      await user.click(
+        screen.getByRole("button", { name: "Complete and post stock" }),
+      );
+
+      expect(onComplete).toHaveBeenCalledWith({ carrier: "InPost" });
+    });
+
+    it("from the bar on a phone, which offers no packing", async () => {
+      mockPhoneViewport();
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      failRead();
+      renderStep(pickedDispatch(), { onComplete });
+      await screen.findByText("Could not load the packing");
+
+      const bar = screen.getByRole("region", { name: "Actions" });
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["Complete the issue"]);
+      await user.click(within(bar).getByRole("button"));
+
+      expect(onComplete).toHaveBeenCalledOnce();
+    });
+
+    it("while the read is still on its way", async () => {
+      server.use(http.get(`${BASE}/packages`, () => new Promise(() => {})));
+      renderStep();
+
+      expect(
+        await screen.findByRole("button", { name: "Complete and post stock" }),
+      ).toBeEnabled();
+    });
+
+    it("keeping the carrier typed while the packing is read again", async () => {
+      const user = userEvent.setup();
+      packingServer();
+      server.use(
+        http.get(
+          `${BASE}/packages`,
+          () => new HttpResponse(null, { status: 500 }),
+          { once: true },
+        ),
+      );
+      renderStep();
+      await screen.findByText("Could not load the packing");
+
+      await user.type(screen.getByLabelText("Carrier"), "InPost");
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByRole("button", { name: "Add package" });
+
+      expect(screen.getByLabelText("Carrier")).toHaveValue("InPost");
+    });
+
+    it.each([
+      ["a reader who may not write", {}, false],
+      ["a dispatch already completed", { status: "COMPLETED" }, true],
+    ] as const)("but not for %s", async (_, overrides, canWrite) => {
+      failRead();
+      renderStep(pickedDispatch(overrides), { canWrite });
+      await screen.findByText("Could not load the packing");
+
+      expect(
+        screen.queryByRole("button", { name: "Complete and post stock" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
