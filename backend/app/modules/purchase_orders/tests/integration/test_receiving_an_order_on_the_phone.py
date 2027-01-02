@@ -19,6 +19,7 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.modules.warehouse.tests.integration._documents import (
     ask_to_complete,
+    ask_to_create_confirmed,
     confirm_document,
     create_document,
 )
@@ -396,33 +397,23 @@ class TestTheOrderSaysWhatArrivedHeld:
         assert Decimal(line['quantity_held']) == 2
 
 
-def _receipt(
-    client: TestClient,
-    headers: dict[str, str],
-    order: dict[str, Any],
-    *,
-    location_id: Any,
-    quantity: str,
-    confirm: bool,
-) -> Any:
-    """The answer to saving a receipt of *quantity* against the order's line."""
-    return client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        params={'confirm': confirm},
-        json={
-            'type': 'IN',
-            'partner_id': order['partner_id'],
-            'target_location_id': str(location_id),
-            'lines': [
-                {
-                    'product_template_id': order['lines'][0]['product_template_id'],
-                    'expected_quantity': quantity,
-                    'source_po_line_id': order['lines'][0]['id'],
-                }
-            ],
-        },
-    )
+def _receipt_of(
+    order: dict[str, Any], *, location_id: Any, quantity: str
+) -> dict[str, Any]:
+    """A receipt of *quantity* against the order's line, as the phone sends it."""
+    line = order['lines'][0]
+    return {
+        'type': 'IN',
+        'partner_id': order['partner_id'],
+        'target_location_id': str(location_id),
+        'lines': [
+            {
+                'product_template_id': line['product_template_id'],
+                'expected_quantity': quantity,
+                'source_po_line_id': line['id'],
+            }
+        ],
+    }
 
 
 def _receipts_of(
@@ -455,25 +446,12 @@ class TestASecondReceiptOfTheSameGoods:
             template_id=po_template.id,
             quantity=6,
         )
-        first = _receipt(
-            client,
-            receiver,
-            order,
-            location_id=po_location.id,
-            quantity='6',
-            confirm=True,
-        )
+        receipt = _receipt_of(order, location_id=po_location.id, quantity='6')
+        first = ask_to_create_confirmed(client, receiver, receipt)
         assert first.status_code == status.HTTP_201_CREATED, first.text
         assert first.json()['status'] == 'CONFIRMED'
 
-        second = _receipt(
-            client,
-            receiver,
-            order,
-            location_id=po_location.id,
-            quantity='6',
-            confirm=True,
-        )
+        second = ask_to_create_confirmed(client, receiver, receipt)
 
         assert second.status_code == status.HTTP_400_BAD_REQUEST, second.text
         receipts = _receipts_of(client, po_auth_headers, order)
@@ -499,23 +477,17 @@ class TestASecondReceiptOfTheSameGoods:
             template_id=po_template.id,
             quantity=14,
         )
-        first = _receipt(
+        first = ask_to_create_confirmed(
             client,
             receiver,
-            order,
-            location_id=po_location.id,
-            quantity='14',
-            confirm=True,
+            _receipt_of(order, location_id=po_location.id, quantity='14'),
         ).json()
         drafts = [
-            _receipt(
+            create_document(
                 client,
                 receiver,
-                order,
-                location_id=po_location.id,
-                quantity=quantity,
-                confirm=False,
-            ).json()
+                _receipt_of(order, location_id=po_location.id, quantity=quantity),
+            )
             for quantity in ('14', '20')
         ]
 

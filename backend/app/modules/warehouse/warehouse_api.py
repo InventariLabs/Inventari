@@ -48,12 +48,9 @@ from ._module_documents import (
     complete_document_async,
     correct_receipt_async,
 )
+from ._order_line_claims import committed_by_others_async, quantity_in_unit_async
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
-from ._po_receipt_guard import (
-    committed_by_others_async,
-    order_line_units_async,
-    quantity_in_unit_async,
-)
+from ._po_receipt_guard import order_line_units_async
 from ._replenishment_move import post_reserve_replenishment_async
 from .approval_service import (
     document_sign_off,

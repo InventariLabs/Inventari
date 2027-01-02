@@ -34,8 +34,8 @@ from app.i18n.service import (
     stated_quantity,
 )
 
+from ._order_line_claims import OrderLineClaim, order_line_claims_async
 from ._order_side import order_side_async
-from ._po_receipt_guard import OrderLineClaim, order_line_claims_async
 from .models import DocumentStatus
 
 if TYPE_CHECKING:

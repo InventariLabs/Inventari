@@ -38,6 +38,15 @@ def create_document(
     return cast(dict[str, Any], response.json())
 
 
+def ask_to_create_confirmed(
+    client: TestClient, headers: dict[str, str], payload: dict[str, Any]
+) -> Response:
+    """Create and confirm in one request, as the phone does; its answer unchecked."""
+    return client.post(
+        DOCUMENTS, headers=headers, params={'confirm': True}, json=payload
+    )
+
+
 def confirm_document(
     client: TestClient, headers: dict[str, str], document_id: Any
 ) -> dict[str, Any]:
