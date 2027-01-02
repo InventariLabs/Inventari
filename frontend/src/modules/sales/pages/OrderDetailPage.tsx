@@ -50,6 +50,7 @@ import {
 } from "../components/OrderSheets";
 import { OrderHistory } from "../components/OrderHistory";
 import { OrderTotalRow } from "../components/OrderTotalRow";
+import { OrderTotals } from "../components/OrderTotals";
 import {
   DocumentStateLabel,
   LineStateBadge,
@@ -764,20 +765,13 @@ function LinesCard({
           </li>
         ))}
       </ul>
-      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-border px-4 py-3 text-sm">
-        <dt className="text-on-muted">{t("detail.net")}</dt>
-        <dd className="m-0 text-right tabular-nums">
-          {money(order.money.total_net, order.currency)}
-        </dd>
-        <dt className="text-on-muted">{t("detail.tax")}</dt>
-        <dd className="m-0 text-right tabular-nums">
-          {money(order.money.total_tax, order.currency)}
-        </dd>
-        <dt className="font-semibold">{t("detail.gross")}</dt>
-        <dd className="m-0 text-right font-semibold tabular-nums">
-          {money(order.money.total_gross, order.currency)}
-        </dd>
-      </dl>
+      <OrderTotals
+        net={order.money.total_net}
+        tax={order.money.total_tax}
+        gross={order.money.total_gross}
+        currency={order.currency}
+        className="border-t border-border px-4 py-3"
+      />
       {removal}
     </Card>
   );

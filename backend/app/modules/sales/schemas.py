@@ -177,6 +177,50 @@ class OrderCreate(BaseModel):
     lines: list[OrderLineInput] = Field(min_length=1)
 
 
+class PreviewLineIn(BaseModel):
+    """What prices one typed line."""
+
+    product_template_id: UUID | None = None
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    unit_price: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=6
+    )
+    discount_percent: Decimal = Field(
+        default=Decimal('0'), ge=0, le=100, max_digits=5, decimal_places=2
+    )
+    tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
+
+
+class OrderPreviewIn(BaseModel):
+    """The lines of an order being typed; nothing is saved."""
+
+    partner_id: UUID | None = None
+    currency: str | None = Currency
+    lines: list[PreviewLineIn] = Field(min_length=1)
+
+
+class PreviewLineOut(BaseModel):
+    """What one line would be saved with; all empty when nothing prices it."""
+
+    list_price: Price | None
+    price_source: str | None
+    price_source_name: str | None
+    #: The quantity the price list's step starts at, when it is more than one.
+    price_from_quantity: Qty | None
+    line_net: Money | None
+    line_tax: Money | None
+    line_gross: Money | None
+
+
+class OrderPreviewOut(BaseModel):
+    """The sent lines, in their order, and what the priced ones come to."""
+
+    lines: list[PreviewLineOut]
+    total_net: Money
+    total_tax: Money
+    total_gross: Money
+
+
 class OrderUpdate(BaseModel):
     """A header save changes only the keys it names."""
 

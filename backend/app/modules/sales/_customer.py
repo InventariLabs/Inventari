@@ -345,7 +345,6 @@ async def _asked_of(
     lines = []
     for line, product_id in sent:
         resolved = book.resolve(product_id, line.quantity)
-        start = resolved.from_quantity if resolved else None
         lines.append(
             AskedOrderLine(
                 line_id=line.id,
@@ -353,7 +352,7 @@ async def _asked_of(
                 name=line.name,
                 quantity=line.quantity,
                 unit=units.get(product_id, ('', None))[1],
-                price_from_quantity=start if start and start > ONE else None,
+                price_from_quantity=resolved.price_break if resolved else None,
             )
         )
     return Asked(

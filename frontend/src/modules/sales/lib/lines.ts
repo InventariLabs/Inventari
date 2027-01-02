@@ -4,6 +4,7 @@ import type {
   LineInput,
   OrderDraftLine,
   OrderLine,
+  PreviewLine,
   PromiseChoice,
   SalesProductHit,
 } from "../api/sales";
@@ -22,6 +23,15 @@ export interface LineDraft {
         priceCurrency?: string;
         /** The stock unit the picker named; absent on a draft. */
         unit?: string | null;
+        /** Today's price of a line whose field is open, taken if it is left empty. */
+        quoted?: string | null;
+        /** Where the price comes from, once it is read for the line's quantity. */
+        origin?: {
+          source: string;
+          name: string | null;
+          /** The quantity the price list's step starts at. */
+          from: string | null;
+        };
       })
     | null;
   /** A service line's own name and net price. */
@@ -72,6 +82,53 @@ export function priceInCurrency(
   return product.priceCurrency === undefined
     ? !currency
     : product.priceCurrency === (currency ?? "");
+}
+
+/**
+ * The line with the price its quantity gets the customer, as a save would give it. A
+ * price typed where the line had none stays, and the field of a copied line stays open
+ * for one, with the quoted price beside it.
+ */
+export function quotedLine(
+  line: LineDraft,
+  quote: PreviewLine,
+  currency?: string,
+): LineDraft {
+  const { product } = line;
+  if (!product) return line;
+  if (line.unitPrice.trim() && !priceInCurrency(product, currency)) return line;
+  const { list_price: price, price_source: source } = quote;
+  const open = Boolean(line.pricePending) && price !== null;
+  return {
+    ...line,
+    pricePending: open,
+    product: {
+      ...product,
+      price: open ? null : price,
+      price_source: open ? null : source,
+      priceCurrency: currency ?? "",
+      quoted: open ? price : undefined,
+      origin: source
+        ? {
+            source,
+            name: quote.price_source_name,
+            from: quote.price_from_quantity,
+          }
+        : undefined,
+    },
+  };
+}
+
+/** Whether anything was chosen or typed on a line; an empty first line is not work. */
+export function lineTouched(line: LineDraft): boolean {
+  return (
+    line.written !== undefined ||
+    line.product !== null ||
+    line.name.trim() !== "" ||
+    line.unitPrice.trim() !== "" ||
+    line.discount.trim() !== "" ||
+    line.quantity !== "1"
+  );
 }
 
 /** Why a figure the line would send cannot be read; nothing where all of them can. */

@@ -32,6 +32,7 @@ import {
   useUpdateLine,
   useUpdateOrder,
 } from "../hooks/useSales";
+import { usePricedLines } from "../hooks/usePricedLines";
 import {
   emptyLine,
   needsRunDay,
@@ -439,7 +440,12 @@ export function AddLinesSheet({
   const { t } = useTranslation("sales");
   const add = useAddLine();
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
-  const payloads = lines
+  const priced = usePricedLines(
+    lines,
+    order.partner_id ?? "",
+    order.currency || undefined,
+  );
+  const payloads = priced.lines
     .map((line) => payloadOf(line, order.currency || undefined))
     .filter((line) => line !== null);
   useFormGuard(
@@ -460,7 +466,9 @@ export function AddLinesSheet({
   const blocked =
     payloads.length === 0 ||
     needsRunDay(lines) ||
-    lines.some((line) => lineNumberError(line, order.currency || undefined));
+    priced.lines.some((line) =>
+      lineNumberError(line, order.currency || undefined),
+    );
   const save = () => {
     if (blocked) return;
     const queue = [...payloads];

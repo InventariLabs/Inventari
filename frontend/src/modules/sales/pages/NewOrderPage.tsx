@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -28,14 +28,17 @@ import {
   HomeOrderFields,
 } from "../components/NewOrderFields";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
+import { DraftOrderTotals } from "../components/OrderTotals";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { useOrderRefusal } from "../hooks/useOrderRefusal";
+import { usePricedLines } from "../hooks/usePricedLines";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
 import {
   draftsFrom,
   draftsFromMessage,
   emptyLine,
   lineNumberError,
+  lineTouched,
   needsFixing,
   needsRunDay,
   payloadOf,
@@ -60,18 +63,6 @@ function readyToSave(input: {
     !input.runDayMissing &&
     input.termsValid &&
     !input.numberError
-  );
-}
-
-/** Anything typed on a line counts as work; the sheet's first empty line does not. */
-function lineTouched(line: LineDraft): boolean {
-  return (
-    line.written !== undefined ||
-    line.product !== null ||
-    line.name.trim() !== "" ||
-    line.unitPrice.trim() !== "" ||
-    line.discount.trim() !== "" ||
-    line.quantity !== "1"
   );
 }
 
@@ -192,17 +183,14 @@ export default function NewOrderPage() {
       ? form.currency.trim().toUpperCase()
       : undefined;
 
-  const payloads = useMemo(
-    () =>
-      lines
-        .map((line) => payloadOf(line, orderCurrency))
-        .filter((line) => line !== null),
-    [lines, orderCurrency],
-  );
+  const priced = usePricedLines(lines, partnerId, orderCurrency);
+  const payloads = priced.lines
+    .map((line) => payloadOf(line, orderCurrency))
+    .filter((line) => line !== null);
   const runDayMissing = needsRunDay(lines);
   const unfinished = lines.some(needsFixing);
   const paymentDays = termsDaysOf(form.termsDays);
-  const numberError = lines
+  const numberError = priced.lines
     .map((line) => lineNumberError(line, orderCurrency))
     .find(Boolean);
   const ready = readyToSave({
@@ -359,6 +347,12 @@ export default function NewOrderPage() {
             onChange={setLines}
             supply={{ dispatchLocationId: null, wantedOn: form.promised }}
             discounts={!home || discounts}
+          />
+          <DraftOrderTotals
+            lines={priced.lines}
+            partnerId={partnerId}
+            currency={orderCurrency}
+            linesFailed={priced.failed}
           />
         </Card>
         {home ? (
