@@ -13,6 +13,7 @@ import {
   FIELD_LABEL_CLASS,
   LocationCombobox,
   readJson,
+  roundHalfUp,
   useHasPermission,
   useLocationOffer,
   useOfferedLocations,
@@ -145,12 +146,12 @@ function offeredYield(
 
 /**
  * The yield of one batch times the number of batches, or null while either is
- * missing. Rounded to the four places the backend keeps, which also hides
- * binary noise (1.1 × 3).
+ * missing. Rounded to the three places a run's quantity has, which also hides
+ * binary noise (1.1 × 3); null too when that leaves nothing to plan.
  */
 function planBatch(yieldText: string, scale: string) {
-  // The backend accepts four places for a yield too, so the number sent is the
-  // number planned with.
+  // A yield is kept to four places, so the number sent is the number planned
+  // with.
   const yieldNum =
     yieldText.trim() === ""
       ? NaN
@@ -158,10 +159,9 @@ function planBatch(yieldText: string, scale: string) {
   const validYield = Number.isFinite(yieldNum) && yieldNum > 0;
   const scaleNum = Number(scale);
   const validScale = Number.isFinite(scaleNum) && scaleNum >= 1;
-  const plannedQty =
-    validYield && validScale
-      ? String(Math.round(yieldNum * scaleNum * 10000) / 10000)
-      : null;
+  const qty =
+    validYield && validScale ? roundHalfUp(yieldNum * scaleNum, 3) : 0;
+  const plannedQty = qty > 0 ? String(qty) : null;
   return { yieldNum, validYield, scaleNum, validScale, plannedQty };
 }
 

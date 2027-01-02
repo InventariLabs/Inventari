@@ -457,6 +457,42 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
         );
       });
     });
+
+    it("plans the three places a run's quantity has, from a finer yield", async () => {
+      renderModal();
+      fireEvent.click(screen.getByTestId("mock-product-option"));
+      fireEvent.change(screen.getByTestId("cook-for-stock-yield-input"), {
+        target: { value: "1.2345" },
+      });
+      expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
+        "1.235 kg",
+      );
+      pickStorage("Output Store");
+      fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
+
+      await waitFor(() => {
+        expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith(
+          expect.objectContaining({
+            batch_yield_qty: "1.2345",
+            run: expect.objectContaining({ planned_qty: "1.235" }),
+          }),
+        );
+      });
+    });
+
+    it("plans nothing from a yield too small for a run's quantity", () => {
+      renderModal();
+      fireEvent.click(screen.getByTestId("mock-product-option"));
+      fireEvent.change(screen.getByTestId("cook-for-stock-yield-input"), {
+        target: { value: "0.0004" },
+      });
+      pickStorage("Output Store");
+
+      expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
+        "—",
+      );
+      expect(screen.getByTestId("cook-for-stock-submit")).toBeDisabled();
+    });
   });
 
   it("starts a new output product in pieces for a portions recipe", () => {

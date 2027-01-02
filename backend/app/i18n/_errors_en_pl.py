@@ -1917,7 +1917,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'recipe_collection_name_taken': 'Kolekcja przepisów o nazwie „{name}” już istnieje w tej organizacji.',
         'recipe_name_taken': 'Receptura o tej nazwie już istnieje dla tego produktu.',
         'maker_missing_ingredient_not_found': 'Tego składnika już nie brakuje w recepturze. Sprawdź składniki jeszcze raz.',
-        'bridge_missing_ingredients': 'Część składników nie jest powiązana z produktem. Sprawdź je, zanim zaplanujesz partię.',
+        'bridge_missing_ingredients': 'Część składników nie jest powiązana z produktem. Sprawdź je, zanim zaplanujesz wyrób.',
         'bridge_yield_differs': 'Receptura utworzona z tego źródła już istnieje dla tego produktu i daje {qty} za jednym razem; wpisz tę ilość albo najpierw zmień wydajność tej receptury.',
         'bridge_yield_required': 'Ten produkt jest prowadzony w {unit}, więc liczba porcji nie może być wydajnością receptury; podaj, ile w {unit} wychodzi za jednym razem.',
         'recipe_not_found': 'Przepis nie został znaleziony',
