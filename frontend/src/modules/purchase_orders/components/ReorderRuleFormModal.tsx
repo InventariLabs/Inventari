@@ -54,6 +54,20 @@ interface ReorderRuleFormModalProps {
   isSaving: boolean;
 }
 
+/** An edit keeps the rule's product, so it is named and not offered to change. */
+function EditedRuleProduct({ form }: { form: RuleFormState }) {
+  const { t } = useTranslation("purchase_orders");
+  if (!form.id) return null;
+  return (
+    <div>
+      <p className="text-xs font-medium text-on-secondary">
+        {t("reorderRules.product")}
+      </p>
+      <p className="text-sm text-on break-words">{form.product?.name}</p>
+    </div>
+  );
+}
+
 /** The place a rule watches, with the server's refusal said on it. */
 function RuleLocationField({
   error,
@@ -200,14 +214,7 @@ export function ReorderRuleFormModal({
           />
         )}
 
-        {!!form.id && (
-          <div>
-            <p className="text-xs font-medium text-on-secondary">
-              {t("reorderRules.product")}
-            </p>
-            <p className="text-sm text-on break-words">{form.product?.name}</p>
-          </div>
-        )}
+        <EditedRuleProduct form={form} />
 
         <RuleLocationField
           // An edit has no product field above it.
