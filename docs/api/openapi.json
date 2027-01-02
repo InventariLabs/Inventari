@@ -18646,7 +18646,7 @@
           "maker"
         ],
         "summary": "Create Recipe From Culinary",
-        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
+        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\nA ``new_output`` product (needs ``items:write``) and the draft ``run`` are\nsaved with the recipe or, when any of the three is refused, not at all. A run\nshort of stock is refused as ``POST /production/orders`` refuses it.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
         "operationId": "create_recipe_from_culinary_api_v1_maker_recipes_from_recipe_post",
         "requestBody": {
           "content": {
@@ -18889,6 +18889,18 @@
               "format": "uuid",
               "title": "Recipe Id"
             }
+          },
+          {
+            "name": "discard_output",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records.",
+              "default": false,
+              "title": "Discard Output"
+            },
+            "description": "Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records."
           }
         ],
         "responses": {
@@ -62282,6 +62294,61 @@
           "can_extend"
         ],
         "title": "BookingSchema"
+      },
+      "BridgeOutputProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "uom_id"
+        ],
+        "title": "BridgeOutputProduct",
+        "description": "A product the bridge creates together with its recipe."
+      },
+      "BridgeRun": {
+        "properties": {
+          "planned_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Planned Qty"
+          },
+          "output_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Location Id"
+          },
+          "confirm_shortage": {
+            "type": "boolean",
+            "title": "Confirm Shortage",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "planned_qty",
+          "output_location_id"
+        ],
+        "title": "BridgeRun",
+        "description": "The draft run to plan in the same transaction as the snapshot."
       },
       "BufferRuleIn": {
         "properties": {
@@ -108832,6 +108899,18 @@
           "created": {
             "type": "boolean",
             "title": "Created"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
           }
         },
         "type": "object",
@@ -109726,9 +109805,36 @@
             "title": "Source Recipe Id"
           },
           "output_template_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Output Template Id"
+          },
+          "new_output": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeOutputProduct"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "anyOf": [
@@ -109773,8 +109879,7 @@
         },
         "type": "object",
         "required": [
-          "source_recipe_id",
-          "output_template_id"
+          "source_recipe_id"
         ],
         "title": "RecipeFromCulinaryCreate",
         "description": "Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.\n\nThe new recipe's BOM lines come from the culinary recipe's template-linked\ningredients. Later edits of the culinary recipe never reach it.\n``source_recipe_id`` has no foreign key: the recipes module may be disabled."

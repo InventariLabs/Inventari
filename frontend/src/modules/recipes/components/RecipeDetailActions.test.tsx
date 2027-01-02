@@ -115,9 +115,12 @@ vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
   }),
 }));
 
+/** Someone who writes recipes and also plans production. */
+const COOK = ["recipes:read", "recipes:write", "maker:write", "maker:manage"];
+
 beforeEach(() => {
   // The shopping list is written through `recipes:write`.
-  signInWith(["recipes:read", "recipes:write"]);
+  signInWith(COOK);
   shopping.statuses = [];
   shopping.add.mockClear();
 });
@@ -224,6 +227,22 @@ describe("RecipeDetailActions", () => {
 
     expect(screen.getByRole("dialog")).toHaveTextContent("Cook Test Recipe");
   });
+
+  it.each(["maker:write", "maker:manage"])(
+    "does not offer cooking a batch without %s",
+    (missing) => {
+      signInWith(COOK.filter((key) => key !== missing));
+      renderActions();
+      openMenu();
+
+      expect(
+        screen.getByRole("button", { name: "Duplicate" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("cook-for-stock-button"),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("puts what the recipe lacks on a shopping list from its button", async () => {
     shopping.statuses = ["missing", "available", "unknown"];
@@ -413,6 +432,20 @@ describe("RecipeDetailActions on a phone", () => {
     ]) {
       expect(within(shown).getByRole("button", { name })).toBeInTheDocument();
     }
+  });
+
+  it("does not offer cooking a batch to someone who may not plan one", () => {
+    mockPhoneViewport();
+    signInWith(["recipes:read", "recipes:write", "maker:write"]);
+    renderActions();
+    const shown = menu();
+
+    expect(
+      within(shown).getByRole("button", { name: "Add to meal plan" }),
+    ).toBeInTheDocument();
+    expect(
+      within(shown).queryByRole("button", { name: "Cook a batch for stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

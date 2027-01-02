@@ -13,6 +13,7 @@ import {
   FIELD_LABEL_CLASS,
   LocationCombobox,
   readJson,
+  useHasPermission,
   useLocationOffer,
   useOfferedLocations,
   writeJson,
@@ -28,14 +29,13 @@ import { extractApiError } from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { queryKeys } from "@/hooks/queries/keys";
-import { makerProductsApi, type ProductOption } from "../api/products";
+import type { ProductOption } from "../api/products";
 import { findUom, isCountedUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import {
   createMakerRecipeFromCulinary,
   createProductionOrderFromBridge,
   discardBridgeRecipe,
   findBridgedRecipe,
-  type MakerRecipeBridgeResult,
   type MakerRecipeFromCulinary,
 } from "../api/recipeBridge";
 
@@ -63,6 +63,20 @@ function bridgeLookupEnabled(
   staged: StagedProduct | null,
 ): boolean {
   return open && !!product && !staged;
+}
+
+/**
+ * The output the bridge is asked for. A typed product goes with its run, so the
+ * server saves the product, the recipe and the run together or none of them.
+ */
+function bridgeOutput(
+  product: SelectedProduct,
+  staged: StagedProduct | null,
+  run: NonNullable<MakerRecipeFromCulinary["run"]>,
+): Pick<MakerRecipeFromCulinary, "output_template_id" | "new_output" | "run"> {
+  return staged
+    ? { new_output: { name: staged.name, uom_id: staged.uomId }, run }
+    : { output_template_id: product.product_template_id };
 }
 
 /**
@@ -224,9 +238,13 @@ export function CookForStockModal({
   const [shortage, setShortage] = useState<ReturnType<
     typeof parseShortageError
   > | null>(null);
-  // The recipe this attempt created. When the order is refused and the operator
-  // leaves, it is deleted, or the catalogue keeps a formula nobody asked for.
-  const strandedRecipeId = useRef<string | null>(null);
+  // What this attempt saved without a run: the recipe, and whether its product
+  // was new. Left that way, both are deleted, or the catalogues keep entries
+  // nobody asked for.
+  const stranded = useRef<{ recipeId: string; withOutput: boolean } | null>(
+    null,
+  );
+  const mayCreateProduct = useHasPermission("items:write");
   // The recipe whose missing ingredients were already shown: a recipe that
   // could not carry every ingredient is reviewed before a batch is planned from
   // it.
@@ -286,59 +304,60 @@ export function CookForStockModal({
     if (!product || !storageId || plannedQty === null) return;
     setSubmitting(true);
     try {
-      let outputTemplateId = product.product_template_id;
-      if (stagedProduct) {
-        const created = await makerProductsApi.create(
-          stagedProduct.name,
-          stagedProduct.uomId,
-        );
-        outputTemplateId = created.product_template_id;
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.productTemplates.count,
-        });
-        setProduct({
-          ...product,
-          product_template_id: created.product_template_id,
-          uom_id: created.uom_id ?? product.uom_id,
-        });
-        setStagedProduct(null);
-      }
-      const payload: MakerRecipeFromCulinary = {
+      const run = {
+        planned_qty: plannedQty,
+        output_location_id: storageId,
+        confirm_shortage: confirmShortage,
+      };
+      const makerRecipe = await createMakerRecipeFromCulinary({
         source_recipe_id: recipe.id,
-        output_template_id: outputTemplateId,
+        ...bridgeOutput(product, stagedProduct, run),
         name: recipe.name,
         // One batch = one culinary cook; the order's planned_qty scales it.
         batch_yield_qty: String(yieldNum),
-      };
-      const makerRecipe: MakerRecipeBridgeResult =
-        await createMakerRecipeFromCulinary(payload);
-      if (makerRecipe.created) strandedRecipeId.current = makerRecipe.id;
+      });
+      const outputTemplateId = makerRecipe.output_template_id;
+      let orderId = makerRecipe.order_id;
+      if (makerRecipe.created && !orderId) {
+        stranded.current = {
+          recipeId: makerRecipe.id,
+          withOutput: !!stagedProduct,
+        };
+      }
+      if (stagedProduct) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.productTemplates.count,
+        });
+        setProduct({ ...product, product_template_id: outputTemplateId });
+        setStagedProduct(null);
+      }
       // The pair has a BOM now, so a cached "no BOM yet" must not answer the
       // next sheet.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.maker.recipesAll,
       });
-      if (
-        makerRecipe.missing_ingredients?.length &&
-        makerRecipe.id !== reviewedRecipeId
-      ) {
-        setReviewedRecipeId(makerRecipe.id);
-        return;
+      if (!orderId) {
+        if (
+          makerRecipe.missing_ingredients?.length &&
+          makerRecipe.id !== reviewedRecipeId
+        ) {
+          setReviewedRecipeId(makerRecipe.id);
+          return;
+        }
+        const order = await createProductionOrderFromBridge({
+          ...run,
+          output_template_id: outputTemplateId,
+          recipe_id: makerRecipe.id,
+        });
+        orderId = order.id;
       }
-      const order = await createProductionOrderFromBridge({
-        output_template_id: outputTemplateId,
-        recipe_id: makerRecipe.id,
-        planned_qty: plannedQty,
-        output_location_id: storageId,
-        confirm_shortage: confirmShortage,
-      });
       rememberOutputLocation(storageId);
       // The order adopted the snapshot: nothing to clean up.
-      strandedRecipeId.current = null;
+      stranded.current = null;
       toast.success(t("cookForStock.success"));
       setReviewedRecipeId(null);
       onClose();
-      navigate(`/maker/production/${order.id}`);
+      navigate(`/maker/production/${orderId}`);
     } catch (err) {
       const shortageError = parseShortageError(err);
       if (shortageError) {
@@ -352,27 +371,32 @@ export function CookForStockModal({
   };
 
   const handleClose = () => {
-    const stranded = strandedRecipeId.current;
-    strandedRecipeId.current = null;
+    const left = stranded.current;
+    stranded.current = null;
     // Fire and forget: a refusal means the snapshot is in use, so keeping it is
     // right. Once it is discarded the lookup is known to be empty, so the next
     // sheet does not start from the snapshot's yield while the lookup asks
     // again.
-    if (stranded && product) {
+    if (left && product) {
       const lookup = queryKeys.maker.bridgedRecipe(
         product.product_template_id,
         recipe.id,
       );
-      void discardBridgeRecipe(stranded)
+      void discardBridgeRecipe(left.recipeId, left.withOutput)
         .then(() => queryClient.setQueryData(lookup, null))
         .catch(() => undefined)
-        .then(() =>
-          queryClient.invalidateQueries({
+        .then(() => {
+          if (left.withOutput) {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.productTemplates.count,
+            });
+          }
+          return queryClient.invalidateQueries({
             queryKey: queryKeys.maker.recipesAll,
-          }),
-        );
+          });
+        });
     }
-    if (stagedProduct) {
+    if (stagedProduct || left?.withOutput) {
       setProduct(null);
       setStagedProduct(null);
       setBatchYield(null);
@@ -427,7 +451,7 @@ export function CookForStockModal({
               submitting={submitting}
               // Work done on the recipe: closing the sheet keeps it.
               onAnswered={() => {
-                strandedRecipeId.current = null;
+                stranded.current = null;
               }}
               onCancel={handleClose}
               onContinue={() => void handleSubmit(false)}
@@ -473,7 +497,7 @@ export function CookForStockModal({
                     // A recipe makes portions, so a product created here is
                     // counted in pieces.
                     defaultUomSymbol="pcs"
-                    createProduct={stageProduct}
+                    createProduct={mayCreateProduct ? stageProduct : null}
                     label={t("cookForStock.productLabel")}
                     placeholder={t("cookForStock.productPlaceholder")}
                     testId="cook-for-stock-product-search"

@@ -5185,6 +5185,10 @@ export interface paths {
          * Create Recipe From Culinary
          * @description Create a maker recipe as a frozen snapshot of a culinary recipe.
          *
+         *     A ``new_output`` product (needs ``items:write``) and the draft ``run`` are
+         *     saved with the recipe or, when any of the three is refused, not at all. A run
+         *     short of stock is refused as ``POST /production/orders`` refuses it.
+         *
          *     404 when the culinary recipe does not exist in this organization, or the
          *     recipes module is disabled.
          */
@@ -17169,6 +17173,34 @@ export interface components {
             charges?: components["schemas"]["ChargesSchema"] | null;
             /** Money Events */
             money_events?: components["schemas"]["BookingMoneyEvent"][];
+        };
+        /**
+         * BridgeOutputProduct
+         * @description A product the bridge creates together with its recipe.
+         */
+        BridgeOutputProduct: {
+            /** Name */
+            name: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+        };
+        /**
+         * BridgeRun
+         * @description The draft run to plan in the same transaction as the snapshot.
+         */
+        BridgeRun: {
+            /** Planned Qty */
+            planned_qty: number | string;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
         };
         /** BufferRuleIn */
         BufferRuleIn: {
@@ -32958,6 +32990,8 @@ export interface components {
             estimated_unit_cost?: string | null;
             /** Created */
             created: boolean;
+            /** Order Id */
+            order_id?: string | null;
         };
         /** RecipeBulkDeleteRequest */
         RecipeBulkDeleteRequest: {
@@ -33296,11 +33330,10 @@ export interface components {
              * Format: uuid
              */
             source_recipe_id: string;
-            /**
-             * Output Template Id
-             * Format: uuid
-             */
-            output_template_id: string;
+            /** Output Template Id */
+            output_template_id?: string | null;
+            new_output?: components["schemas"]["BridgeOutputProduct"] | null;
+            run?: components["schemas"]["BridgeRun"] | null;
             /** Name */
             name?: string | null;
             /** Batch Yield Qty */
@@ -50394,7 +50427,10 @@ export interface operations {
     };
     delete_recipe_api_v1_maker_recipes__recipe_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also delete the product the recipe makes, unless another formula names it. Needs items:write; refused for a product with records. */
+                discard_output?: boolean;
+            };
             header?: never;
             path: {
                 recipe_id: string;

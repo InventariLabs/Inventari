@@ -26,15 +26,19 @@ describe("recipe → maker bridge", () => {
     });
   });
 
-  it("discards only the snapshot it names", async () => {
-    const log = recordRequests(() => undefined);
-    await discardBridgeRecipe("m1");
-    expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({
-      method: "DELETE",
-      path: "/maker/recipes/m1",
-    });
-  });
+  it.each([false, true])(
+    "discards only the snapshot it names, its product too: %s",
+    async (withOutput) => {
+      const log = recordRequests(() => undefined);
+      await discardBridgeRecipe("m1", withOutput);
+      expect(log).toHaveLength(1);
+      expect(log[0]).toMatchObject({
+        method: "DELETE",
+        path: "/maker/recipes/m1",
+        query: { discard_output: String(withOutput) },
+      });
+    },
+  );
 
   it("opens a draft production order against the snapshot", async () => {
     const log = recordRequests(() => ({ id: "o1" }));

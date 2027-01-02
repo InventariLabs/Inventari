@@ -17,7 +17,11 @@ import type {
 export interface MakerRecipeFromCulinary {
   /** Stamped as source_recipe_id (plain UUID, no FK). */
   source_recipe_id: string;
-  output_template_id: string;
+  /** The product made: one of these two. */
+  output_template_id?: string;
+  new_output?: components["schemas"]["BridgeOutputProduct"];
+  /** The draft run to plan in the same request. */
+  run?: components["schemas"]["BridgeRun"];
   /** Both default to the culinary recipe's values. */
   name?: string;
   batch_yield_qty?: string;
@@ -64,11 +68,17 @@ export async function findBridgedRecipe(
 }
 
 /**
- * Delete a snapshot the bridge created and nobody adopted. The backend refuses
- * to delete a recipe a production order references.
+ * Delete a snapshot the bridge created and nobody adopted, with its product
+ * when the bridge created that too. The backend refuses to delete a recipe a
+ * production order references.
  */
-export async function discardBridgeRecipe(recipeId: string): Promise<void> {
-  await api.delete(`/maker/recipes/${recipeId}`);
+export async function discardBridgeRecipe(
+  recipeId: string,
+  withOutput: boolean,
+): Promise<void> {
+  await api.delete(`/maker/recipes/${recipeId}`, {
+    params: { discard_output: withOutput },
+  });
 }
 
 export async function createProductionOrderFromBridge(

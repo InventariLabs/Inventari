@@ -62,6 +62,26 @@ async def _copied_recipe(org: Org) -> Any:
     return made['id']
 
 
+@record('kitchen_recipe_of_products')
+async def _kitchen_recipe_of_products(org: Org) -> Any:
+    """Every ingredient names a product, so a run is planned with its copy."""
+    made = await org.post(
+        '/api/v1/recipes',
+        {
+            'name': 'Stock',
+            'ingredients': [
+                {
+                    'name': 'Flour',
+                    'quantity': 100,
+                    'uom_id': await org.get('gram'),
+                    'template_id': await org.get('product'),
+                }
+            ],
+        },
+    )
+    return made['id']
+
+
 @record('kitchen_recipe_with_a_loose_line')
 async def _kitchen_recipe_with_a_loose_line(org: Org) -> Any:
     made = await org.post(
@@ -191,6 +211,19 @@ CASES = [
             'output_template_id': R('unstocked_product'),
             'batch_yield_qty': 1,
             'batch_yield_uom_id': R('mass_unit'),
+        },
+    ),
+    Case(
+        f'POST {_API}/recipes/from-recipe',
+        {
+            'source_recipe_id': R('kitchen_recipe_of_products'),
+            'new_output': {'name': 'Bottled soup', 'uom_id': R('mass_unit')},
+            'batch_yield_qty': 1,
+            'run': {
+                'planned_qty': 1,
+                'output_location_id': R('location'),
+                'confirm_shortage': True,
+            },
         },
     ),
     Case(

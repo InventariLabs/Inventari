@@ -25,6 +25,7 @@ import {
   PageActions,
   PHONE_QUERY,
   TypedSlot,
+  useHasPermission,
   useMediaQuery,
   type PageAction,
 } from "@/module-sdk";
@@ -92,7 +93,11 @@ export function RecipeDetailActions(props: RecipeDetailActionsProps) {
   const { recipe, canWrite = true, sheet, onSheetChange } = props;
   const { isModuleEnabled } = useModules();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const cookForStock = canWrite && isModuleEnabled("maker");
+  // The sheet writes a production recipe, which asks for both of maker's keys.
+  const writesRuns = useHasPermission("maker:write");
+  const writesFormulas = useHasPermission("maker:manage");
+  const cookForStock =
+    canWrite && writesRuns && writesFormulas && isModuleEnabled("maker");
 
   // The sheets stand beside both layouts, so a window that changes width keeps
   // the open one and what was typed in it.

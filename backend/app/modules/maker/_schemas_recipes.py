@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.module_sdk import (
     PRICE_MAX_DIGITS,
@@ -109,6 +116,23 @@ class RecipeUpdate(BaseModel):
     )
 
 
+class BridgeOutputProduct(BaseModel):
+    """A product the bridge creates together with its recipe."""
+
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ]
+    uom_id: UUID
+
+
+class BridgeRun(BaseModel):
+    """The draft run to plan in the same transaction as the snapshot."""
+
+    planned_qty: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    output_location_id: UUID
+    confirm_shortage: bool = False
+
+
 class RecipeFromCulinaryCreate(BaseModel):
     """Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.
 
@@ -118,11 +142,21 @@ class RecipeFromCulinaryCreate(BaseModel):
     """
 
     source_recipe_id: UUID
-    output_template_id: UUID
+    #: The product the recipe makes: one of these two.
+    output_template_id: UUID | None = None
+    new_output: BridgeOutputProduct | None = None
+    #: Not planned for a recipe with missing ingredients: they are read first.
+    run: BridgeRun | None = None
     # Both default to the culinary recipe's name and ``servings``.
     name: str | None = Field(None, min_length=1, max_length=200)
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
+
+    @model_validator(mode='after')
+    def _the_output_is_named_once(self) -> RecipeFromCulinaryCreate:
+        if (self.output_template_id is None) == (self.new_output is None):
+            raise ServiceRejectionError('invalid_input')
+        return self
 
 
 class RecipeCostLineCreate(BaseModel):
@@ -306,6 +340,8 @@ class RecipeBridgeRead(RecipeRead):
     """
 
     created: bool
+    #: The draft run planned by the same request, if one was.
+    order_id: UUID | None = None
 
 
 # ---------------------------------------------------------------------------
