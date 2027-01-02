@@ -166,10 +166,18 @@ describe("PricelistFormModal — each field writes its own key", () => {
     expect(await screen.findByText(/zzz/)).toBeInTheDocument();
   });
 
-  it("asks a gram product for a kilogram price and stores the gram rate", async () => {
+  it.each([
+    ["78.91", "0.07891"],
+    ["12.99", "0.01299"],
+    ["0.04", "0.00004"],
+  ])("stores %s a kilogram of a gram product as %s", async (typed, rate) => {
+    const onSave = vi.fn();
     const gram = { ...PRODUCT, uom_id: "1", uom_symbol: "g" };
     render(
-      <Harness initial={{ ...emptyForm(), product: gram, currency: "PLN" }} />,
+      <Harness
+        initial={{ ...emptyForm(), product: gram, currency: "PLN" }}
+        onSave={onSave}
+      />,
     );
 
     // The label names the unit the figure is typed in: the price of a
@@ -178,11 +186,21 @@ describe("PricelistFormModal — each field writes its own key", () => {
       name: "Price per 1 kg",
     });
 
-    fireEvent.change(price, { target: { value: "78.91" } });
+    fireEvent.change(price, { target: { value: typed } });
+    fireEvent.blur(price);
 
-    // The entry keeps its own four places: 78,91 zł/kg becomes 0,0789 zł/g,
-    // the nearest price the column can store.
-    expect(state()).toMatchObject({ unitPrice: "0.0789" });
+    expect(state()).toMatchObject({ unitPrice: rate });
+    expect(Number((price as HTMLInputElement).value)).toBe(Number(typed));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the six places the API takes of a price in the product's own unit", async () => {
+    render(<Harness initial={{ ...emptyForm(), product: PRODUCT }} />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Price" }), {
+      target: { value: "1.23456789" },
+    });
+    expect(state()).toMatchObject({ unitPrice: "1.234568" });
   });
 
   it("names the unit the price is per when it is the product's own", async () => {
