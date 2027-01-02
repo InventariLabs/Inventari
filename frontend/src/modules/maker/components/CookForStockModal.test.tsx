@@ -1,8 +1,15 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
+import { signInWith, signOut } from "@/test/auth";
 import { CookForStockModal } from "./CookForStockModal";
 import { QueryWrapper } from "@/test/queryWrapper";
 
@@ -13,16 +20,11 @@ const mocks = vi.hoisted(() => ({
   offered: null as string[] | null,
   offer: {} as Record<string, unknown>,
   scope: vi.fn(),
-  createMakerRecipeFromCulinary: vi.fn(),
-  createProductionOrderFromBridge: vi.fn(),
-  discardBridgeRecipe: vi.fn(),
+  planBatchFromCulinary: vi.fn(),
   findBridgedRecipe: vi.fn(),
   navigate: vi.fn(),
   productSelect: vi.fn(),
-  createProduct: vi.fn(),
   searchProps: null as Record<string, unknown> | null,
-  // The production recipe the review reads back.
-  reviewed: undefined as Record<string, unknown> | undefined,
   // What the product search hands back: a product with no unit by default.
   product: {
     product_template_id: "tpl-jam",
@@ -40,6 +42,13 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
       { id: "cat-w", name: "Weight", uoms: [{ id: "uom-kg", symbol: "kg" }] },
       { id: "cat-u", name: "Unit", uoms: [{ id: "uom-pc", symbol: "pcs" }] },
     ],
+  }),
+  useFlatUoms: () => ({
+    data: [
+      { id: "uom-kg", symbol: "kg" },
+      { id: "uom-pc", symbol: "pcs" },
+    ],
+    isError: false,
   }),
 }));
 
@@ -81,29 +90,12 @@ vi.mock("@/components/LocationCombobox", async () => {
 });
 
 vi.mock("@/modules/maker/api/recipeBridge", () => ({
-  createMakerRecipeFromCulinary: mocks.createMakerRecipeFromCulinary,
-  createProductionOrderFromBridge: mocks.createProductionOrderFromBridge,
-  discardBridgeRecipe: mocks.discardBridgeRecipe,
+  planBatchFromCulinary: mocks.planBatchFromCulinary,
   findBridgedRecipe: mocks.findBridgedRecipe,
 }));
 
 vi.mock("@/modules/maker/hooks/useRecipes", () => ({
-  useMakerRecipe: () => ({
-    data: mocks.reviewed,
-    isError: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
-  useRemoveMissingIngredient: () => ({
-    mutate: (_: unknown, options: { onSuccess: () => void }) =>
-      options.onSuccess(),
-  }),
-}));
-
-vi.mock("@/modules/maker/api/products", () => ({
-  makerProductsApi: {
-    create: (name: string, uomId: string) => mocks.createProduct(name, uomId),
-  },
+  useAddBomLineToRecipe: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("react-router-dom", async () => {
@@ -118,10 +110,7 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
     onSelect: (p: unknown) => void;
     label?: string;
     defaultUomSymbol?: string | null;
-    createProduct?: (
-      name: string,
-      uomId: string,
-    ) => Promise<Record<string, unknown>>;
+    createProduct?: ((name: string, uomId: string) => Promise<unknown>) | null;
   }) => {
     mocks.searchProps = props;
     const { onSelect, label, createProduct } = props;
@@ -141,14 +130,6 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
           onClick={async () => {
             if (createProduct) {
               onSelect(await createProduct("New Jam", "uom-pc"));
-            } else {
-              await mocks.createProduct("New Jam", "uom-pc");
-              onSelect({
-                product_template_id: "tpl-new",
-                name: "New Jam",
-                uom_id: "uom-pc",
-                uom_symbol: "pcs",
-              });
             }
           }}
         >
@@ -258,6 +239,8 @@ function renderModal(onClose: () => void = vi.fn()) {
 }
 
 describe("CookForStockModal (cooking-to-stock bridge)", () => {
+  afterEach(() => signOut());
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.product = {
@@ -267,37 +250,11 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       uom_symbol: null,
     };
     serveScopedStorages([{ id: "loc-1", name: "Output Store" }]);
-    mocks.createMakerRecipeFromCulinary.mockResolvedValue({
-      id: "maker-recipe-1",
-      name: "Fruit Jam",
-      output_template_id: "tpl-jam",
-      source_recipe_id: "culinary-1",
-      lines: [],
-      created: true,
-    });
-    mocks.discardBridgeRecipe.mockResolvedValue(undefined);
+    mocks.planBatchFromCulinary.mockResolvedValue({ orderId: "order-1" });
     mocks.searchProps = null;
-    mocks.createProduct.mockResolvedValue({
-      product_template_id: "tpl-new",
-      name: "New Jam",
-      sku: null,
-      barcode: null,
-      brand: null,
-      uom_id: "uom-pc",
-      uom_symbol: "pcs",
-      image_url: null,
-      is_stub: false,
-    });
+    signInWith(["items:write", "maker:write", "maker:manage"]);
     // No production recipe was made from this pair yet.
     mocks.findBridgedRecipe.mockResolvedValue(null);
-    mocks.createProductionOrderFromBridge.mockResolvedValue({
-      id: "order-1",
-      status: "DRAFT",
-      output_template_id: "tpl-jam",
-      planned_qty: "12.000",
-      output_location_id: "loc-1",
-      created_at: "2026-08-09T00:00:00Z",
-    });
   });
 
   it("renders the product label exactly once (no duplicated label)", () => {
@@ -476,11 +433,11 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
 
       await waitFor(() => {
-        expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledWith(
-          expect.objectContaining({ batch_yield_qty: "1.1" }),
-        );
-        expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith(
-          expect.objectContaining({ planned_qty: "2.2" }),
+        expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith(
+          expect.objectContaining({
+            batch_yield_qty: "1.1",
+            run: expect.objectContaining({ planned_qty: "2.2" }),
+          }),
         );
       });
     });
@@ -495,10 +452,46 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
 
       await waitFor(() => {
-        expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledWith(
+        expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith(
           expect.objectContaining({ batch_yield_qty: "1.1235" }),
         );
       });
+    });
+
+    it("plans the three places a run's quantity has, from a finer yield", async () => {
+      renderModal();
+      fireEvent.click(screen.getByTestId("mock-product-option"));
+      fireEvent.change(screen.getByTestId("cook-for-stock-yield-input"), {
+        target: { value: "1.2345" },
+      });
+      expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
+        "1.235 kg",
+      );
+      pickStorage("Output Store");
+      fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
+
+      await waitFor(() => {
+        expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith(
+          expect.objectContaining({
+            batch_yield_qty: "1.2345",
+            run: expect.objectContaining({ planned_qty: "1.235" }),
+          }),
+        );
+      });
+    });
+
+    it("plans nothing from a yield too small for a run's quantity", () => {
+      renderModal();
+      fireEvent.click(screen.getByTestId("mock-product-option"));
+      fireEvent.change(screen.getByTestId("cook-for-stock-yield-input"), {
+        target: { value: "0.0004" },
+      });
+      pickStorage("Output Store");
+
+      expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
+        "—",
+      );
+      expect(screen.getByTestId("cook-for-stock-submit")).toBeDisabled();
     });
   });
 
@@ -508,36 +501,76 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
     expect(mocks.searchProps?.defaultUomSymbol).toBe("pcs");
   });
 
-  it("does not create a staged output product when the sheet is abandoned", async () => {
-    const onClose = vi.fn();
-    renderModal(onClose);
-    fireEvent.click(screen.getByTestId("mock-product-create"));
-    await screen.findByText("New Jam");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  describe("a product typed as new", () => {
+    const newJam = { name: "New Jam", uom_id: "uom-pc" };
+    async function submitNewProduct(onClose: () => void = vi.fn()) {
+      renderModal(onClose);
+      fireEvent.click(screen.getByTestId("mock-product-create"));
+      await screen.findByText("New Jam");
+      pickStorage("Output Store");
+      // The answers arrive inside act, before the caller starts to wait.
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
+      });
+    }
 
-    expect(mocks.createProduct).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
+    it("saves nothing when the sheet is abandoned", async () => {
+      const onClose = vi.fn();
+      renderModal(onClose);
+      fireEvent.click(screen.getByTestId("mock-product-create"));
+      await screen.findByText("New Jam");
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-  it("creates a staged output product only when the production order is submitted", async () => {
-    renderModal();
-    fireEvent.click(screen.getByTestId("mock-product-create"));
-    await screen.findByText("New Jam");
-    expect(mocks.createProduct).not.toHaveBeenCalled();
-    pickStorage("Output Store");
-    fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
+      expect(mocks.planBatchFromCulinary).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    });
 
-    await waitFor(() =>
-      expect(mocks.createProduct).toHaveBeenCalledWith("New Jam", "uom-pc"),
-    );
-    await waitFor(() =>
-      expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledWith(
-        expect.objectContaining({ output_template_id: "tpl-new" }),
-      ),
-    );
-    expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith(
-      expect.objectContaining({ output_template_id: "tpl-new" }),
-    );
+    it("goes to the server with its recipe and run in one request", async () => {
+      await submitNewProduct();
+
+      await waitFor(() =>
+        expect(mocks.navigate).toHaveBeenCalledWith(
+          "/maker/production/order-1",
+        ),
+      );
+      expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith({
+        source_recipe_id: "culinary-1",
+        new_output: newJam,
+        run: {
+          planned_qty: "6",
+          output_location_id: "loc-1",
+          confirm_shortage: false,
+        },
+        name: "Fruit Jam",
+        batch_yield_qty: "6",
+        missing_answers: [],
+        confirm_missing: false,
+      });
+    });
+
+    it("stays unsaved through a shortage, and is sent again once confirmed", async () => {
+      mocks.planBatchFromCulinary
+        .mockRejectedValueOnce(shortageWarning)
+        .mockResolvedValueOnce({ orderId: "order-1" });
+      await submitNewProduct();
+
+      fireEvent.click(await screen.findByTestId("shortage-confirm"));
+
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          new_output: newJam,
+          run: expect.objectContaining({ confirm_shortage: true }),
+        }),
+      );
+    });
+
+    it("is not offered to an account that may not create products", () => {
+      signInWith(["maker:write", "maker:manage"]);
+      renderModal();
+
+      expect(mocks.searchProps?.createProduct).toBeNull();
+    });
   });
 
   it("offers the servings as the amount for a product counted in pieces", () => {
@@ -566,52 +599,28 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
     fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
 
     await waitFor(() => {
-      expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledWith({
+      expect(mocks.planBatchFromCulinary).toHaveBeenCalledWith({
         source_recipe_id: "culinary-1",
         output_template_id: "tpl-jam",
         name: "Fruit Jam",
         batch_yield_qty: "6",
-      });
-      // planned_qty = servings(6) × scale(2)
-      expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith({
-        output_template_id: "tpl-jam",
-        recipe_id: "maker-recipe-1",
-        planned_qty: "12",
-        output_location_id: "loc-1",
-        confirm_shortage: false,
+        missing_answers: [],
+        confirm_missing: false,
+        // planned_qty = servings(6) × scale(2)
+        run: {
+          planned_qty: "12",
+          output_location_id: "loc-1",
+          confirm_shortage: false,
+        },
       });
       expect(mocks.navigate).toHaveBeenCalledWith("/maker/production/order-1");
     });
   });
 
-  it("reuses an existing snapshot recipe idempotently (backend returns same id)", async () => {
-    renderModal();
-    fireEvent.click(screen.getByTestId("mock-product-option"));
-    pickStorage("Output Store");
-    fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
-
-    await waitFor(() => {
-      expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledTimes(1);
-      expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith(
-        expect.objectContaining({
-          recipe_id: "maker-recipe-1",
-          planned_qty: "6",
-        }),
-      );
-    });
-  });
-
   it("shows a shortage warning and re-posts with confirm_shortage", async () => {
-    mocks.createProductionOrderFromBridge
+    mocks.planBatchFromCulinary
       .mockRejectedValueOnce(shortageWarning)
-      .mockResolvedValueOnce({
-        id: "order-2",
-        status: "DRAFT",
-        output_template_id: "tpl-jam",
-        planned_qty: "6.000",
-        output_location_id: "loc-1",
-        created_at: "2026-08-09T00:00:00Z",
-      });
+      .mockResolvedValueOnce({ orderId: "order-2" });
 
     renderModal();
     fireEvent.click(screen.getByTestId("mock-product-option"));
@@ -624,8 +633,10 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
     fireEvent.click(screen.getByTestId("shortage-confirm"));
 
     await waitFor(() => {
-      expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith(
-        expect.objectContaining({ confirm_shortage: true }),
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          run: expect.objectContaining({ confirm_shortage: true }),
+        }),
       );
       expect(mocks.navigate).toHaveBeenCalledWith("/maker/production/order-2");
     });
@@ -636,37 +647,63 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       id: "missing-1",
       name: "walnuts",
       quantity: "100.000",
-      uom_id: "uom-g",
-      unit: "g",
+      uom_id: "uom-kg",
+      unit: "kg",
+    };
+    const nettles = { ...walnuts, id: "missing-2", name: "nettles" };
+    const without = { missing_id: "missing-1", line: null };
+    const stale = {
+      isAxiosError: true,
+      response: {
+        status: 404,
+        data: {
+          detail: {
+            code: "MAKER_MISSING_INGREDIENT_NOT_FOUND",
+            message: "Not found",
+          },
+        },
+      },
     };
 
+    /** The server names them until the batch is confirmed without them. */
     beforeEach(() => {
-      mocks.reviewed = {
-        id: "maker-recipe-1",
-        output_template_id: "tpl-jam",
-        missing_ingredients: [walnuts],
-      };
-      mocks.createMakerRecipeFromCulinary.mockResolvedValue({
-        ...mocks.reviewed,
-        lines: [],
-        created: true,
-      });
+      mocks.planBatchFromCulinary.mockImplementation(
+        async (data: {
+          missing_answers: Array<{ missing_id: string }>;
+          confirm_missing: boolean;
+        }) => {
+          if (data.confirm_missing) return { orderId: "order-1" };
+          const answered = data.missing_answers.map((a) => a.missing_id);
+          return {
+            orderId: null,
+            missing: [walnuts, nettles].filter((m) => !answered.includes(m.id)),
+          };
+        },
+      );
     });
 
-    async function submitAndReview(onClose: () => void = vi.fn()) {
-      renderModal(onClose);
-      fireEvent.click(screen.getByTestId("mock-product-option"));
+    async function submitAndReview(pick = "mock-product-option") {
+      renderModal();
+      fireEvent.click(screen.getByTestId(pick));
+      await screen.findByTestId("cook-for-stock-submit");
+      await screen.findByRole("button", { name: "Change" });
       pickStorage("Output Store");
       fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
       await screen.findByTestId("cook-for-stock-review");
+    }
+
+    async function removeFirst() {
+      fireEvent.click(screen.getAllByTestId("maker-missing-remove")[0]);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      });
     }
 
     it("names them before a batch is planned, and plans it when told to", async () => {
       await submitAndReview();
 
       expect(screen.getByText("walnuts")).toBeInTheDocument();
-      expect(screen.getByTestId("maker-missing-link")).toBeInTheDocument();
-      expect(mocks.createProductionOrderFromBridge).not.toHaveBeenCalled();
+      expect(mocks.navigate).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByTestId("cook-for-stock-continue"));
 
@@ -675,162 +712,128 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
           "/maker/production/order-1",
         );
       });
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({ confirm_missing: true, missing_answers: [] }),
+      );
     });
 
-    it("discards the new recipe when the sheet is left unanswered", async () => {
+    it("asks the server about each answer without confirming the batch, then sends them all", async () => {
       await submitAndReview();
 
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await removeFirst();
+      await waitFor(() =>
+        expect(screen.queryByText("walnuts")).not.toBeInTheDocument(),
+      );
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          confirm_missing: false,
+          missing_answers: [without],
+        }),
+      );
+      await removeFirst();
+      await waitFor(() =>
+        expect(screen.queryByText("nettles")).not.toBeInTheDocument(),
+      );
+      // Nothing is left to answer, and planning is still the reader's step.
+      expect(mocks.navigate).not.toHaveBeenCalled();
 
-      expect(mocks.discardBridgeRecipe).toHaveBeenCalledWith("maker-recipe-1");
+      fireEvent.click(screen.getByTestId("cook-for-stock-continue"));
+
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          confirm_missing: true,
+          missing_answers: [without, { missing_id: "missing-2", line: null }],
+        }),
+      );
     });
 
-    it("keeps the recipe once an ingredient on it was answered", async () => {
+    it("keeps the answers and the confirmation through a shortage", async () => {
+      await submitAndReview();
+      await removeFirst();
+      await waitFor(() =>
+        expect(screen.queryByText("walnuts")).not.toBeInTheDocument(),
+      );
+      mocks.planBatchFromCulinary.mockRejectedValueOnce(shortageWarning);
+      fireEvent.click(screen.getByTestId("cook-for-stock-continue"));
+      fireEvent.click(await screen.findByTestId("shortage-confirm"));
+
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          confirm_missing: true,
+          missing_answers: [without],
+          run: expect.objectContaining({ confirm_shortage: true }),
+        }),
+      );
+    });
+
+    it("sends a product typed for one with the batch instead of creating it", async () => {
       await submitAndReview();
 
-      fireEvent.click(screen.getByTestId("maker-missing-remove"));
-      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-      expect(mocks.discardBridgeRecipe).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("backing out of the bridge", () => {
-    /**
-     * The bridge builds two records in two calls: the snapshot, then the
-     * order. When the second is refused and the operator walks away, the
-     * first is taken along with it: no formula is left in the production
-     * catalogue that nobody created on purpose and no screen mentioned.
-     */
-    async function refuseTheOrderAndLeave() {
-      const onClose = vi.fn();
-      mocks.createProductionOrderFromBridge.mockRejectedValue(shortageWarning);
-
-      renderModal(onClose);
-      fireEvent.click(screen.getByTestId("mock-product-option"));
-      pickStorage("Output Store");
-      fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
-
-      await waitFor(() => {
-        expect(screen.getByTestId("shortage-modal")).toBeTruthy();
+      fireEvent.click(screen.getAllByTestId("maker-missing-link")[0]);
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("mock-product-create"));
       });
-      fireEvent.click(screen.getByText("cancel"));
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      return onClose;
-    }
+      fireEvent.click(screen.getByTestId("maker-link-add-line"));
 
-    it("discards the snapshot it created when the order never happened", async () => {
-      const onClose = await refuseTheOrderAndLeave();
-
-      await waitFor(() => {
-        expect(mocks.discardBridgeRecipe).toHaveBeenCalledWith(
-          "maker-recipe-1",
-        );
-      });
-      expect(onClose).toHaveBeenCalled();
-    });
-
-    it("forgets the production recipe lookup once the snapshot is gone", async () => {
-      // The sheet's own lookup found the snapshot it created; once that is
-      // discarded the cached answer would tell the next sheet on the pair
-      // that a production recipe still exists.
-      const client = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      const invalidate = vi.spyOn(client, "invalidateQueries");
-      mocks.createProductionOrderFromBridge.mockRejectedValue(shortageWarning);
-      serveScopedStorages([{ id: "loc-1", name: "Output Store" }]);
-      render(
-        <QueryClientProvider client={client}>
-          <MemoryRouter>
-            <CookForStockModal open onClose={vi.fn()} recipe={recipe} />
-          </MemoryRouter>
-        </QueryClientProvider>,
+      await waitFor(() =>
+        expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            confirm_missing: false,
+            missing_answers: [
+              {
+                missing_id: "missing-1",
+                line: expect.objectContaining({
+                  child_template_id: null,
+                  new_product: { name: "New Jam", uom_id: "uom-pc" },
+                }),
+              },
+            ],
+          }),
+        ),
       );
-      fireEvent.click(screen.getByTestId("mock-product-option"));
-      pickStorage("Output Store");
-      fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
-      await waitFor(() => {
-        expect(screen.getByTestId("shortage-modal")).toBeTruthy();
-      });
-      // Once for the snapshot made, not yet for the one thrown away.
-      expect(invalidate).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByText("cancel"));
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-      await waitFor(() => {
-        expect(invalidate).toHaveBeenCalledTimes(2);
-      });
-      expect(invalidate).toHaveBeenLastCalledWith({
-        queryKey: queryKeys.maker.recipesAll,
-      });
     });
 
-    it("opens the next sheet on the pair without the discarded recipe, even before the lookup answers", async () => {
-      const client = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
+    it("says by the form why an answer was refused, and does not keep it", async () => {
+      await submitAndReview();
+      mocks.planBatchFromCulinary.mockRejectedValueOnce({
+        response: { status: 409, data: { detail: { message: "twice" } } },
       });
-      const snapshot = {
-        id: "maker-recipe-1",
-        batch_yield_qty: "10",
-        batch_yield_uom_symbol: null,
-      };
-      // The sheet's own lookup found the snapshot it created.
-      mocks.findBridgedRecipe.mockResolvedValue(snapshot);
-      mocks.createProductionOrderFromBridge.mockRejectedValue(shortageWarning);
-      serveScopedStorages([{ id: "loc-1", name: "Output Store" }]);
-      const sheet = (open: boolean) => (
-        <QueryClientProvider client={client}>
-          <MemoryRouter>
-            <CookForStockModal
-              open={open}
-              onClose={() => view.rerender(sheet(false))}
-              recipe={recipe}
-            />
-          </MemoryRouter>
-        </QueryClientProvider>
+
+      fireEvent.click(screen.getAllByTestId("maker-missing-link")[0]);
+      fireEvent.click(screen.getByTestId("mock-product-option"));
+      fireEvent.click(screen.getByTestId("maker-link-add-line"));
+
+      expect(await screen.findByTestId("maker-link-error")).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId("cook-for-stock-continue"));
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+      expect(mocks.planBatchFromCulinary).toHaveBeenLastCalledWith(
+        expect.objectContaining({ missing_answers: [] }),
       );
-      const view = render(sheet(true));
-      fireEvent.click(screen.getByTestId("mock-product-option"));
-      pickStorage("Output Store");
-      fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
-      await waitFor(() => {
-        expect(screen.getByTestId("shortage-modal")).toBeTruthy();
-      });
-      fireEvent.click(screen.getByText("cancel"));
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-      await waitFor(() => {
-        expect(mocks.discardBridgeRecipe).toHaveBeenCalled();
-      });
-      // What the next sheet on the pair reads before its own lookup answers.
-      await waitFor(() => {
-        expect(
-          client.getQueryData(
-            queryKeys.maker.bridgedRecipe("tpl-jam", recipe.id),
-          ),
-        ).toBeNull();
-      });
     });
 
-    it("keeps a snapshot that was already there", async () => {
-      // The endpoint is idempotent: a second attempt on the same pair hands
-      // back the first snapshot, which this attempt did not create and has
-      // no business deleting.
-      mocks.createMakerRecipeFromCulinary.mockResolvedValue({
-        id: "maker-recipe-1",
-        name: "Fruit Jam",
-        output_template_id: "tpl-jam",
-        source_recipe_id: "culinary-1",
-        lines: [],
-        created: false,
-      });
+    it("starts the review again when an ingredient was answered elsewhere", async () => {
+      await submitAndReview();
+      mocks.planBatchFromCulinary.mockRejectedValueOnce(stale);
 
-      await refuseTheOrderAndLeave();
+      await removeFirst();
 
-      expect(mocks.discardBridgeRecipe).not.toHaveBeenCalled();
+      expect(
+        await screen.findByTestId("cook-for-stock-submit"),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves nothing to clean up when the sheet is closed", async () => {
+      await submitAndReview("mock-product-create");
+      const asked = mocks.planBatchFromCulinary.mock.calls.length;
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(mocks.planBatchFromCulinary).toHaveBeenCalledTimes(asked);
+      // The next sheet does not open on the product or the review left behind.
+      expect(screen.queryByText("New Jam")).not.toBeInTheDocument();
+      expect(screen.getByTestId("cook-for-stock-submit")).toBeInTheDocument();
     });
   });
 

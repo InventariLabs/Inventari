@@ -488,6 +488,8 @@ ERRORS_DE: ErrorMessages = {
     'document_adjustment_lines_reference_items': 'Positionen eines Bestandskorrekturbelegs müssen sich auf vorhandene Produkte beziehen',
     'recipe_collection_name_taken': 'Eine Rezeptsammlung mit dem Namen „{name}“ existiert in dieser Organisation bereits.',
     'recipe_name_taken': 'Eine Formel mit diesem Namen existiert für dieses Produkt bereits.',
+    'maker_missing_ingredient_not_found': 'Diese Zutat fehlt in der Formel nicht mehr. Prüfen Sie die Zutaten noch einmal.',
+    'bridge_missing_ingredients': 'Einige Zutaten sind keinem Produkt zugeordnet. Prüfen Sie sie, bevor Sie den Ansatz planen.',
     'bridge_yield_differs': 'Für dieses Produkt gibt es aus dieser Quelle bereits eine Formel, die {qty} pro Ansatz ergibt; geben Sie diese Menge ein oder ändern Sie zuerst die Ausbeute der Formel.',
     'bridge_yield_required': 'Dieses Produkt wird in {unit} geführt, daher kann die Portionszahl nicht die Ausbeute sein; geben Sie an, wie viel ein Ansatz in {unit} ergibt.',
     'recipe_not_found': 'Rezept nicht gefunden',

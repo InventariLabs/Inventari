@@ -5185,6 +5185,12 @@ export interface paths {
          * Create Recipe From Culinary
          * @description Create a maker recipe as a frozen snapshot of a culinary recipe.
          *
+         *     With a ``run``, the recipe, the products typed as new (``items:write``), the
+         *     ``missing_answers`` and the draft run are saved together or not at all. A
+         *     recipe with missing ingredients answers 422 ``missing_ingredients`` with
+         *     those left after the answers until ``confirm_missing`` is sent. A run short
+         *     of stock is refused as ``POST /production/orders`` refuses it.
+         *
          *     404 when the culinary recipe does not exist in this organization, or the
          *     recipes module is disabled.
          */
@@ -16431,11 +16437,6 @@ export interface components {
          *     in the wrong one.
          */
         BoMLineCreateForRecipe: {
-            /**
-             * Child Template Id
-             * Format: uuid
-             */
-            child_template_id: string;
             /** Qty Per Batch */
             qty_per_batch: number | string;
             /** Unit */
@@ -16450,6 +16451,11 @@ export interface components {
             group_name?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Child Template Id
+             * Format: uuid
+             */
+            child_template_id: string;
         };
         /**
          * BoMLineRead
@@ -17189,6 +17195,57 @@ export interface components {
             charges?: components["schemas"]["ChargesSchema"] | null;
             /** Money Events */
             money_events?: components["schemas"]["BookingMoneyEvent"][];
+        };
+        /**
+         * BridgeLine
+         * @description The line a missing ingredient becomes, of a product or of a new one.
+         */
+        BridgeLine: {
+            /** Qty Per Batch */
+            qty_per_batch: number | string;
+            /** Unit */
+            unit: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Yield Loss Pct */
+            yield_loss_pct?: number | string;
+            /** Make Fresh */
+            make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Child Template Id */
+            child_template_id?: string | null;
+            new_product?: components["schemas"]["BridgeNewProduct"] | null;
+        };
+        /**
+         * BridgeNewProduct
+         * @description A product the bridge creates together with its recipe.
+         */
+        BridgeNewProduct: {
+            /** Name */
+            name: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+        };
+        /**
+         * BridgeRun
+         * @description The draft run to plan in the same transaction as the snapshot.
+         */
+        BridgeRun: {
+            /** Planned Qty */
+            planned_qty: number | string;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
         };
         /** BufferRuleIn */
         BufferRuleIn: {
@@ -25270,6 +25327,18 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /**
+         * MissingIngredientAnswer
+         * @description One missing ingredient, linked to a product or done without.
+         */
+        MissingIngredientAnswer: {
+            /**
+             * Missing Id
+             * Format: uuid
+             */
+            missing_id: string;
+            line?: components["schemas"]["BridgeLine"] | null;
+        };
         /** ModelOption */
         ModelOption: {
             /** Model */
@@ -33050,6 +33119,8 @@ export interface components {
             estimated_unit_cost?: string | null;
             /** Created */
             created: boolean;
+            /** Order Id */
+            order_id?: string | null;
         };
         /** RecipeBulkDeleteRequest */
         RecipeBulkDeleteRequest: {
@@ -33388,11 +33459,14 @@ export interface components {
              * Format: uuid
              */
             source_recipe_id: string;
-            /**
-             * Output Template Id
-             * Format: uuid
-             */
-            output_template_id: string;
+            /** Output Template Id */
+            output_template_id?: string | null;
+            new_output?: components["schemas"]["BridgeNewProduct"] | null;
+            run?: components["schemas"]["BridgeRun"] | null;
+            /** Missing Answers */
+            missing_answers?: components["schemas"]["MissingIngredientAnswer"][];
+            /** Confirm Missing */
+            confirm_missing?: boolean;
             /** Name */
             name?: string | null;
             /** Batch Yield Qty */

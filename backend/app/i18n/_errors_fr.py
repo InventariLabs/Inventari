@@ -484,6 +484,8 @@ ERRORS_FR: ErrorMessages = {
     'document_adjustment_lines_reference_items': "Les lignes d'un document d'ajustement doivent référencer des produits existants",
     'recipe_collection_name_taken': 'Une collection de recettes nommée « {name} » existe déjà dans cette organisation.',
     'recipe_name_taken': 'Une formule portant ce nom existe déjà pour ce produit.',
+    'maker_missing_ingredient_not_found': 'Cet ingrédient ne manque plus dans la formule. Vérifiez à nouveau les ingrédients.',
+    'bridge_missing_ingredients': 'Certains ingrédients ne sont liés à aucun produit. Vérifiez-les avant de planifier la préparation.',
     'bridge_yield_differs': 'Une formule issue de cette source existe déjà pour ce produit et donne {qty} par préparation ; saisissez cette quantité, ou modifiez d’abord le rendement de la formule.',
     'bridge_yield_required': 'Ce produit est suivi en {unit} : le nombre de portions ne peut pas tenir lieu de rendement ; indiquez ce que donne une préparation en {unit}.',
     'recipe_not_found': 'Recette introuvable',

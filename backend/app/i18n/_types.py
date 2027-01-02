@@ -503,6 +503,8 @@ class ErrorMessages(TypedDict):
     document_adjustment_lines_reference_items: str
     recipe_collection_name_taken: str
     recipe_name_taken: str
+    maker_missing_ingredient_not_found: str
+    bridge_missing_ingredients: str
     bridge_yield_differs: str
     bridge_yield_required: str
     recipe_not_found: str

@@ -18670,7 +18670,7 @@
           "maker"
         ],
         "summary": "Create Recipe From Culinary",
-        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
+        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\nWith a ``run``, the recipe, the products typed as new (``items:write``), the\n``missing_answers`` and the draft run are saved together or not at all. A\nrecipe with missing ingredients answers 422 ``missing_ingredients`` with\nthose left after the answers until ``confirm_missing`` is sent. A run short\nof stock is refused as ``POST /production/orders`` refuses it.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
         "operationId": "create_recipe_from_culinary_api_v1_maker_recipes_from_recipe_post",
         "requestBody": {
           "content": {
@@ -60253,11 +60253,6 @@
       },
       "BoMLineCreateForRecipe": {
         "properties": {
-          "child_template_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Child Template Id"
-          },
           "qty_per_batch": {
             "anyOf": [
               {
@@ -60330,13 +60325,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "child_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Child Template Id"
           }
         },
         "type": "object",
         "required": [
-          "child_template_id",
           "qty_per_batch",
-          "unit"
+          "unit",
+          "child_template_id"
         ],
         "title": "BoMLineCreateForRecipe",
         "description": "Input for POST /recipes/{id}/bom-lines: add an ingredient.\n\nThe parent comes from the recipe in the path, so there is no\n``parent_template_id``: a product with several formulas cannot land a line\nin the wrong one."
@@ -62388,6 +62388,167 @@
           "can_extend"
         ],
         "title": "BookingSchema"
+      },
+      "BridgeLine": {
+        "properties": {
+          "qty_per_batch": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty Per Batch"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Unit"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "yield_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Yield Loss Pct",
+            "default": "0"
+          },
+          "make_fresh": {
+            "type": "boolean",
+            "title": "Make Fresh",
+            "default": false
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "child_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Template Id"
+          },
+          "new_product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeNewProduct"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "qty_per_batch",
+          "unit"
+        ],
+        "title": "BridgeLine",
+        "description": "The line a missing ingredient becomes, of a product or of a new one."
+      },
+      "BridgeNewProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "uom_id"
+        ],
+        "title": "BridgeNewProduct",
+        "description": "A product the bridge creates together with its recipe."
+      },
+      "BridgeRun": {
+        "properties": {
+          "planned_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Planned Qty"
+          },
+          "output_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Location Id"
+          },
+          "confirm_shortage": {
+            "type": "boolean",
+            "title": "Confirm Shortage",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "planned_qty",
+          "output_location_id"
+        ],
+        "title": "BridgeRun",
+        "description": "The draft run to plan in the same transaction as the snapshot."
       },
       "BufferRuleIn": {
         "properties": {
@@ -86514,6 +86675,31 @@
         "title": "MissingIngredient",
         "description": "An ingredient the recipe names but has no line for: it names no product."
       },
+      "MissingIngredientAnswer": {
+        "properties": {
+          "missing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Missing Id"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing_id"
+        ],
+        "title": "MissingIngredientAnswer",
+        "description": "One missing ingredient, linked to a product or done without."
+      },
       "ModelOption": {
         "properties": {
           "model": {
@@ -109237,6 +109423,18 @@
           "created": {
             "type": "boolean",
             "title": "Created"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
           }
         },
         "type": "object",
@@ -110131,9 +110329,49 @@
             "title": "Source Recipe Id"
           },
           "output_template_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Output Template Id"
+          },
+          "new_output": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeNewProduct"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_answers": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIngredientAnswer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Missing Answers"
+          },
+          "confirm_missing": {
+            "type": "boolean",
+            "title": "Confirm Missing",
+            "default": false
           },
           "name": {
             "anyOf": [
@@ -110178,8 +110416,7 @@
         },
         "type": "object",
         "required": [
-          "source_recipe_id",
-          "output_template_id"
+          "source_recipe_id"
         ],
         "title": "RecipeFromCulinaryCreate",
         "description": "Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.\n\nThe new recipe's BOM lines come from the culinary recipe's template-linked\ningredients. Later edits of the culinary recipe never reach it.\n``source_recipe_id`` has no foreign key: the recipes module may be disabled."

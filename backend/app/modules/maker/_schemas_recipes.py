@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.module_sdk import (
     PRICE_MAX_DIGITS,
@@ -109,6 +116,23 @@ class RecipeUpdate(BaseModel):
     )
 
 
+class BridgeNewProduct(BaseModel):
+    """A product the bridge creates together with its recipe."""
+
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ]
+    uom_id: UUID
+
+
+class BridgeRun(BaseModel):
+    """The draft run to plan in the same transaction as the snapshot."""
+
+    planned_qty: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    output_location_id: UUID
+    confirm_shortage: bool = False
+
+
 class RecipeFromCulinaryCreate(BaseModel):
     """Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.
 
@@ -118,11 +142,27 @@ class RecipeFromCulinaryCreate(BaseModel):
     """
 
     source_recipe_id: UUID
-    output_template_id: UUID
+    #: The product the recipe makes: one of these two.
+    output_template_id: UUID | None = None
+    new_output: BridgeNewProduct | None = None
+    #: With missing ingredients, planned only under ``confirm_missing``.
+    run: BridgeRun | None = None
+    #: Applied to the recipe's missing ingredients before the run is planned.
+    missing_answers: list[MissingIngredientAnswer] = Field(
+        default_factory=list, max_length=200
+    )
+    #: The missing ingredients were read, and the run may go without those left.
+    confirm_missing: bool = False
     # Both default to the culinary recipe's name and ``servings``.
     name: str | None = Field(None, min_length=1, max_length=200)
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
+
+    @model_validator(mode='after')
+    def _the_output_is_named_once(self) -> RecipeFromCulinaryCreate:
+        if (self.output_template_id is None) == (self.new_output is None):
+            raise ServiceRejectionError('invalid_input')
+        return self
 
 
 class RecipeCostLineCreate(BaseModel):
@@ -175,15 +215,9 @@ class IngredientPriceRead(BaseModel):
     unit_price: Decimal | None
 
 
-class BoMLineCreateForRecipe(BaseModel):
-    """Input for POST /recipes/{id}/bom-lines: add an ingredient.
+class _NewLine(BaseModel):
+    """What a new ingredient line says besides its product."""
 
-    The parent comes from the recipe in the path, so there is no
-    ``parent_template_id``: a product with several formulas cannot land a line
-    in the wrong one.
-    """
-
-    child_template_id: UUID
     qty_per_batch: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
     unit: str = Field(min_length=1, max_length=8)
     uom_id: UUID | None = None
@@ -197,6 +231,38 @@ class BoMLineCreateForRecipe(BaseModel):
     #: from its ingredients may fill with any product; blank for none.
     group_name: str | None = Field(None, max_length=60)
     notes: str | None = Field(None, max_length=500)
+
+
+class BoMLineCreateForRecipe(_NewLine):
+    """Input for POST /recipes/{id}/bom-lines: add an ingredient.
+
+    The parent comes from the recipe in the path, so there is no
+    ``parent_template_id``: a product with several formulas cannot land a line
+    in the wrong one.
+    """
+
+    child_template_id: UUID
+
+
+class BridgeLine(_NewLine):
+    """The line a missing ingredient becomes, of a product or of a new one."""
+
+    child_template_id: UUID | None = None
+    new_product: BridgeNewProduct | None = None
+
+    @model_validator(mode='after')
+    def _the_product_is_named_once(self) -> BridgeLine:
+        if (self.child_template_id is None) == (self.new_product is None):
+            raise ServiceRejectionError('invalid_input')
+        return self
+
+
+class MissingIngredientAnswer(BaseModel):
+    """One missing ingredient, linked to a product or done without."""
+
+    missing_id: UUID
+    #: Null: the recipe does without the ingredient.
+    line: BridgeLine | None = None
 
 
 class BoMLineUpdate(BaseModel):
@@ -306,6 +372,8 @@ class RecipeBridgeRead(RecipeRead):
     """
 
     created: bool
+    #: The draft run planned by the same request, if one was.
+    order_id: UUID | None = None
 
 
 # ---------------------------------------------------------------------------

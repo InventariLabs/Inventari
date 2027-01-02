@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
@@ -15,22 +15,42 @@ import {
 } from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
-import {
-  useAddBomLineToRecipe,
-  useLinkMissingIngredient,
-} from "@/modules/maker/hooks/useRecipes";
+import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import type { ProductOption } from "@/modules/maker/api/products";
+import type { BomLineCreate } from "@/modules/maker/api/recipes";
 import type { MissingIngredient } from "@/modules/maker/types/maker";
 
+export interface SaveOutcome {
+  onSuccess: () => void;
+  onError: (err: unknown) => void;
+}
+
+/**
+ * A missing ingredient the line answers: the form opens on its amount and unit,
+ * and saving links it to the picked product.
+ */
+interface MissingLink {
+  ingredient: MissingIngredient;
+  saving: boolean;
+  save: (
+    line: BomLineCreate,
+    product: ProductOption,
+    outcome: SaveOutcome,
+  ) => void;
+  /** See `ProductSearchInput`. */
+  createProduct?: ComponentProps<typeof ProductSearchInput>["createProduct"];
+}
+
 interface RecipeIngredientFormProps {
-  recipeId: string;
+  /** The recipe a new line is added to; null for a line with a `link`. */
+  recipeId: string | null;
   /**
    * The recipe's own output product, which the search never offers: the server
-   * refuses it as an ingredient.
+   * refuses it as an ingredient. Null where that product is not saved yet.
    */
-  outputTemplateId: string;
+  outputTemplateId: string | null;
   /**
    * Replaces the rule above the form where the surroundings already draw one.
    */
@@ -40,11 +60,7 @@ interface RecipeIngredientFormProps {
    * and the sheet stays narrow in a wide one.
    */
   stacked?: boolean;
-  /**
-   * The missing ingredient this line answers: the form opens on its amount and
-   * unit, and saving links it to the picked product.
-   */
-  missing?: MissingIngredient;
+  link?: MissingLink;
   onDone?: () => void;
 }
 
@@ -61,11 +77,8 @@ function fieldLayout(stacked: boolean | undefined) {
 }
 
 /** What the form says and opens with: a new line, or a missing one's answer. */
-function formStart(
-  t: TFunction<"maker">,
-  missing: MissingIngredient | undefined,
-) {
-  if (!missing) {
+function formStart(t: TFunction<"maker">, link: MissingLink | undefined) {
+  if (!link) {
     return {
       // Two of these forms can be on one screen.
       testId: "maker-composition",
@@ -75,7 +88,10 @@ function formStart(
       uomId: "",
     };
   }
+  const missing = link.ingredient;
   return {
+    missing,
+    createProduct: link.createProduct,
     testId: "maker-link",
     title: t("composition.missing.linkTitle", { name: missing.name }),
     submit: t("composition.missing.submit"),
@@ -85,20 +101,16 @@ function formStart(
 }
 
 /** Saving a line: it is added, or it answers a missing ingredient. */
-function useSaveLine(recipeId: string, missing: MissingIngredient | undefined) {
+function useSaveLine(
+  recipeId: string | null,
+  link: MissingLink | undefined,
+): Pick<MissingLink, "saving" | "save"> {
   const add = useAddBomLineToRecipe();
-  const link = useLinkMissingIngredient();
+  if (link) return link;
   return {
-    saving: add.isPending || link.isPending,
-    save(
-      data: Parameters<typeof add.mutate>[0]["data"],
-      outcome: { onSuccess: () => void; onError: (err: unknown) => void },
-    ) {
-      if (missing) {
-        link.mutate({ recipeId, missingId: missing.id, data }, outcome);
-      } else {
-        add.mutate({ recipeId, data }, outcome);
-      }
+    saving: add.isPending,
+    save: (data, _product, outcome) => {
+      if (recipeId) add.mutate({ recipeId, data }, outcome);
     },
   };
 }
@@ -113,15 +125,15 @@ export function RecipeIngredientForm({
   outputTemplateId,
   className,
   stacked,
-  missing,
+  link,
   onDone,
 }: RecipeIngredientFormProps) {
   const { t } = useTranslation("maker");
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
-  const { saving, save } = useSaveLine(recipeId, missing);
-  const start = formStart(t, missing);
+  const { saving, save } = useSaveLine(recipeId, link);
+  const start = formStart(t, link);
   const layout = fieldLayout(stacked);
-  const { testId, uomId: presetUomId } = start;
+  const { testId, missing, uomId: presetUomId } = start;
   // With several of these forms in a list, each control's name says which row
   // it answers.
   const named = (label: string) =>
@@ -217,7 +229,7 @@ export function RecipeIngredientForm({
         );
       },
     };
-    save(data, outcome);
+    save(data, child, outcome);
   }
 
   return (
@@ -267,6 +279,7 @@ export function RecipeIngredientForm({
               placeholder={t("bom.childPlaceholder")}
               testId={`${testId}-child-search`}
               excludeTemplateId={outputTemplateId}
+              createProduct={start.createProduct}
               onQueryChange={setQuery}
               onSelect={(picked) => {
                 setQuery("");

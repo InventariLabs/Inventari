@@ -378,6 +378,8 @@ ERRORS_PT: ErrorMessages = {
     'document_adjustment_lines_reference_items': 'As linhas de um documento de ajuste devem referenciar itens existentes',
     'recipe_collection_name_taken': 'Já existe uma coleção de receitas chamada "{name}" nesta organização.',
     'recipe_name_taken': 'Já existe uma fórmula com este nome para este produto.',
+    'maker_missing_ingredient_not_found': 'Este ingrediente não falta mais na fórmula. Confira os ingredientes novamente.',
+    'bridge_missing_ingredients': 'Alguns ingredientes não estão vinculados a nenhum produto. Confira-os antes de planejar o preparo.',
     'bridge_yield_differs': 'Já existe uma fórmula criada a partir desta origem para este produto, e ela rende {qty} por preparo; informe essa quantidade ou altere antes o rendimento da fórmula.',
     'bridge_yield_required': 'Este produto é mantido em {unit}, então o número de porções não pode ser o rendimento; informe quanto rende um preparo em {unit}.',
     'recipe_not_found': 'Receita não encontrada',
