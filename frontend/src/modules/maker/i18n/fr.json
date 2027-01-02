@@ -184,7 +184,6 @@
       "totalCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
       "closedRunCostGap_one": "{{count}} ingrédient n'a pas de coût enregistré, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
       "closedRunCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
-      "estimatedAtCompletion": "Estimation à la clôture",
       "takenSoFar": "Coût des ingrédients"
     },
     "ingredients": "Ce qui est entré dans cette préparation",
@@ -294,7 +293,6 @@
       "status": "Statut",
       "made": "Produit",
       "unitCostColumn": "Coût unitaire",
-      "resultColumn": "{{result}} / unité",
       "totalColumn": "Coût de la préparation",
       "open": "Ouvrir la préparation"
     },
@@ -630,11 +628,17 @@
   "result": {
     "margin": {
       "label": "Marge",
-      "definition": "Prix de vente moins le coût de fabrication"
+      "definition": "Prix de vente moins le coût de fabrication",
+      "definitionLastBatch": "Prix de vente moins le coût de la dernière préparation",
+      "definitionPlanned": "Prix de vente moins le coût estimé",
+      "definitionOfBatch": "Prix de vente moins le coût de fabrication, si tout est vendu à {{price}}"
     },
     "savings": {
       "label": "Économie vs prix en magasin",
-      "definition": "Prix en magasin moins le coût de fabrication"
+      "definition": "Prix en magasin moins le coût de fabrication",
+      "definitionLastBatch": "Prix en magasin moins le coût de la dernière préparation",
+      "definitionPlanned": "Prix en magasin moins le coût estimé",
+      "definitionOfBatch": "Prix en magasin moins le coût de fabrication, le tout compté à {{price}}"
     }
   },
   "shortage": {
@@ -775,6 +779,7 @@
     "costs": "Coûts",
     "materialCost": "Ingrédients",
     "totalCost": "Total",
+    "plannedCost": "Coût prévu",
     "unitCost": "Par unité",
     "whoAndWhen": "Qui et quand",
     "plannedBy": "Prévu",

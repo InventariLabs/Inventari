@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Table, Th } from "@/module-sdk";
 import { AvailabilityBadge } from "@/modules/maker/components/AvailabilityBadge";
 import { RecipeUnitCost } from "@/modules/maker/components/RecipeUnitCost";
+import { usePerUnit } from "@/modules/maker/hooks/usePerUnit";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useCanManage } from "@/hooks/useCanWrite";
@@ -40,6 +41,7 @@ export function RecipeTable({
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
+  const perUnit = usePerUnit();
   // Producing is the page's `onProduce` (absent for an account that may not);
   // adding ingredients is the manager's.
   const canManage = useCanManage("maker");
@@ -50,6 +52,7 @@ export function RecipeTable({
   const resultTerm = resultTerms(
     t,
     recipes.find((r) => r.reference_direction !== null)?.reference_direction,
+    "lastBatch",
   );
   const resultDefinitionId = useId();
 
@@ -163,7 +166,10 @@ export function RecipeTable({
                   >
                     {result === null
                       ? "—"
-                      : formatUnitPrice(result, currency, i18n.language)}
+                      : perUnit(
+                          formatUnitPrice(result, currency, i18n.language),
+                          recipe.stock_uom_symbol,
+                        )}
                   </td>
                   <td className="px-4 py-2.5 text-on-muted whitespace-nowrap">
                     {recipe.last_produced_at

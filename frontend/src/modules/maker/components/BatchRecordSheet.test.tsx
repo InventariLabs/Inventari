@@ -200,7 +200,9 @@ describe("BatchRecordSheet", () => {
       <BatchRecordSheet record={{ ...record, uncosted_ingredients: 1 }} />,
     );
 
-    expect(screen.getByText(/missing from this figure/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/no cost per unit, and the total leaves it out/),
+    ).toBeInTheDocument();
   });
 
   it("reads the unit cost as unknown while no ingredient carried a rate", () => {
@@ -250,6 +252,53 @@ describe("BatchRecordSheet", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
+  it("gives no cost per unit, and one reason, when one ingredient of two has no price", () => {
+    const [flour] = record.ingredients!;
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [
+            { ...flour, estimated_unit_cost_snapshot: "2" },
+            {
+              ...flour,
+              template_id: "salt",
+              template_name: "Salt",
+              consumed_qty: "0.018",
+              unit_cost: null,
+              cost: null,
+              batches: [{ lot_id: "s-1", lot_name: "S-1", quantity: "0.018" }],
+              shortfall_qty: "0.004",
+            },
+          ],
+          uncosted_ingredients: 1,
+          estimated_total_cost: "2.00",
+          unit_cost: "1.00",
+        }}
+      />,
+    );
+
+    const costs = screen.getByText("Costs").closest("section")!;
+    const perUnit = within(costs).getByText("Per unit").closest("div")!;
+    expect(perUnit).toHaveTextContent("—");
+    expect(perUnit).not.toHaveTextContent("1.00");
+    expect(within(costs).getAllByText(/No price yet: Salt/)).toHaveLength(1);
+    // The estimate leaves out the same salt, so the same sentence is its own.
+    expect(
+      within(costs)
+        .getByText("Planned cost")
+        .closest("div")!
+        .querySelector("[aria-describedby='batch-record-cost-gap']"),
+    ).not.toBeNull();
+
+    // Small amounts read as on the batch's page, with a dash for no cost.
+    const salt = screen.getByText("Salt").closest("li")!;
+    expect(salt).toHaveTextContent("18 g · —");
+    expect(salt).toHaveTextContent("S-1 — 18 g");
+    expect(salt).toHaveTextContent("4 g");
+    expect(salt).not.toHaveTextContent("0.0");
+  });
+
   it("keeps the formula's estimate when the draw carried no rate", () => {
     const flour = record.ingredients?.[0];
     if (!flour) throw new Error("the fixture names one ingredient");
@@ -278,9 +327,7 @@ describe("BatchRecordSheet", () => {
     const costs = screen.getByText("Costs").closest("section")!;
     // The stock had no cost, but the formula priced the flour at 3.00: the
     // estimate is a measurement and is not missing that ingredient.
-    const estimate = within(costs)
-      .getByText("Estimated at completion")
-      .closest("div")!;
+    const estimate = within(costs).getByText("Planned cost").closest("div")!;
     expect(estimate).toHaveTextContent("15.00");
     expect(estimate).not.toHaveTextContent("—");
     // The draw itself still names the ingredient that needs a cost.
@@ -316,9 +363,7 @@ describe("BatchRecordSheet", () => {
     const costs = screen.getByText("Costs").closest("section")!;
     // The draw cost money, but the estimate never had a rate for it: the
     // zero the sum leaves is no answer, and the ingredient is named.
-    const estimate = within(costs)
-      .getByText("Estimated at completion")
-      .closest("div")!;
+    const estimate = within(costs).getByText("Planned cost").closest("div")!;
     expect(estimate).toHaveTextContent("—");
     expect(estimate).not.toHaveTextContent("0.00");
     expect(

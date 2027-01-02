@@ -171,10 +171,15 @@ describe("RecipeCard result display", () => {
       ...baseRecipe,
       result: "1.25",
       reference_direction: "MARGIN",
+      stock_uom_symbol: "kg",
     });
     const resultRow = screen.getByTestId("maker-recipe-card-result");
     expect(resultRow).toHaveTextContent("Margin");
-    expect(resultRow).toHaveTextContent("PLN 1.25");
+    expect(resultRow).toHaveTextContent("PLN 1.25 per kg");
+    expect(resultRow).toHaveTextContent(
+      "Sale price minus the cost of the last batch",
+    );
+    expect(screen.getByText("PLN 5.00 per kg")).toBeInTheDocument();
   });
 
   it("keeps a gram product's result per unit out of whole groszy", () => {

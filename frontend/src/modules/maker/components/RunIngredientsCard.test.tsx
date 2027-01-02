@@ -130,13 +130,19 @@ describe("what went into a closed run", () => {
   it("says what the run saved or earned on what came out", () => {
     render(
       <RunIngredientsCard
-        order={run({ result_per_unit: "1.50" })}
+        order={run({
+          result_per_unit: "1.50",
+          reference_price_snapshot: "27.54",
+          output_uom_symbol: "kg",
+        })}
         isPhone={false}
       />,
     );
 
-    expect(screen.getByTestId("maker-run-margin")).toHaveTextContent(
-      "PLN 6.00",
+    const result = screen.getByTestId("maker-run-margin");
+    expect(result).toHaveTextContent("PLN 6.00");
+    expect(result).toHaveTextContent(
+      "Shop price minus the cost to make it, counting all of it at PLN 27.54 per kg",
     );
   });
 

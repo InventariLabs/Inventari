@@ -489,6 +489,30 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
     expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
   });
 
+  it.each([
+    // 27.998 x 3.4 is 95.1932, and the stock drawn added up to 95.20.
+    { planned: "27.998", shown: false },
+    // Two groszy are a price that moved.
+    { planned: "27.994", shown: true },
+  ])(
+    "tells rounding from a price when the planned amount went in ($planned)",
+    ({ planned, shown }) => {
+      const belly = productionOrderLine({
+        consumed_qty: "3.4",
+        unit_cost_snapshot: "28",
+        cost_source: "fifo",
+        estimated_qty: "3.4",
+        estimated_unit_cost_snapshot: planned,
+      });
+
+      render(<ProductionIngredientsTable lines={[belly]} />);
+
+      expect(screen.queryAllByTestId("maker-line-estimate")).toHaveLength(
+        shown ? 1 : 0,
+      );
+    },
+  );
+
   it("does not call a sub-milligram difference a quantity variance", () => {
     // The standard is 2.3004 kg and the draw 2.3000: the ledger keeps three
     // places, so the same amount written twice is no difference to charge.
@@ -499,9 +523,9 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
       child_template_id: "tpl-pork",
       child_template_name: "Pork",
       consumed_qty: "2.3000",
-      unit_cost_snapshot: "30",
+      unit_cost_snapshot: "300",
       estimated_qty: "2.3004",
-      estimated_unit_cost_snapshot: "30",
+      estimated_unit_cost_snapshot: "300",
     };
 
     render(<ProductionIngredientsTable lines={[estimated]} />);

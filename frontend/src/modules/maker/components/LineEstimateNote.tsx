@@ -35,6 +35,15 @@ export function LineEstimateNote({
   const differs =
     row.lineCost === null || apart(estimated - Number(row.lineCost));
   const { priceEffect, qtyEffect } = row;
+  // The estimate averages the stock's prices and the draw adds up the stock it
+  // took, so the planned amount can still come out a grosz apart. That is
+  // rounding, not a plan missed.
+  if (
+    row.lineCost !== null &&
+    !apart(qtyEffect) &&
+    Math.abs(estimated - Number(row.lineCost)) < 0.015
+  )
+    return null;
   if (!differs && !apart(priceEffect) && !apart(qtyEffect)) return null;
   const signed = (value: number) =>
     formatSigned(value, currency, i18n.language);

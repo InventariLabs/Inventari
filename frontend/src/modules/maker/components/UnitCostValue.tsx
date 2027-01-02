@@ -10,6 +10,8 @@ interface UnitCostValueProps {
   uncosted: number;
   /** Overrides the "last run" wording of the unpriced note, for an estimate. */
   note?: string;
+  /** The unit the cost is for, in the reader's language. */
+  unit?: string;
 }
 
 /**
@@ -22,6 +24,7 @@ export function UnitCostValue({
   uncosted,
   note,
   describedBy,
+  unit,
 }: UnitCostValueProps) {
   const { t } = useTranslation("maker");
 
@@ -37,6 +40,7 @@ export function UnitCostValue({
       unpriced={uncosted}
       note={note ?? t("catalog.unitCostIncomplete", { count: uncosted })}
       perUnit
+      unit={unit}
       announce={describedBy === undefined}
       describedBy={describedBy}
     />
