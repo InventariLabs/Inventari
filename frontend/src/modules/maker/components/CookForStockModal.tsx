@@ -125,6 +125,10 @@ function yieldUnit(
   return unitLabel(t, symbol) || (servingsFit ? unitLabel(t, "pcs") : "");
 }
 
+function withUnit(amount: number | string, unit: string): string {
+  return unit ? `${amount} ${unit}` : String(amount);
+}
+
 /**
  * What the yield field starts from: the yield the pair's BOM stores (the bridge
  * refuses another one), else the servings where they fit the product's unit,
@@ -546,19 +550,11 @@ export function CookForStockModal({
                     className="h-control md:h-10 flex items-center text-base md:text-lg font-semibold text-on tabular-nums"
                     data-testid="cook-for-stock-planned-qty"
                   >
-                    {plannedQty === null
-                      ? "—"
-                      : unit
-                        ? `${plannedQty} ${unit}`
-                        : plannedQty}
+                    {plannedQty === null ? "—" : withUnit(plannedQty, unit)}
                   </p>
                   <p className="text-xs text-on-muted">
                     {t("cookForStock.plannedQtyFormula", {
-                      qty: validYield
-                        ? unit
-                          ? `${yieldNum} ${unit}`
-                          : yieldNum
-                        : "—",
+                      qty: validYield ? withUnit(yieldNum, unit) : "—",
                       batches: validScale ? scaleNum : "—",
                     })}
                   </p>
@@ -662,7 +658,7 @@ function yieldDescription(
   unit: string,
 ): string {
   if (storedYield !== null) {
-    const amount = unit ? `${storedYield} ${unit}` : String(storedYield);
+    const amount = withUnit(storedYield, unit);
     // The sentence brings its own full stop, so an abbreviated unit ("pcs.",
     // "szt.") drops its.
     return !servingsFit && storedYield === servings
