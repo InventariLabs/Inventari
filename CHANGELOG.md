@@ -589,6 +589,9 @@ under each release's tag:
   the asset back.** It printed the name of the person who had handed it out. A
   return layout saved in your templates keeps the old line: use **Reset to
   built-in**, or write `{{received_by_name}}` on its receiving line.
+- **A picked dispatch can be completed when its packing does not load.** The
+  button that books the stock stays on the document's page, on a computer and
+  on a phone.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.
