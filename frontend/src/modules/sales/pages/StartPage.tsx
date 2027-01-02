@@ -47,26 +47,27 @@ const FILTERS = Object.keys(FILTER_KEYS) as Array<keyof typeof FILTER_KEYS>;
 type Filter = keyof typeof FILTER_KEYS;
 
 const TODO_KEYS = {
-  late: { title: "todo.late", badge: "todoBadge.late", tone: "danger" },
-  arrived: { title: "todo.arrived", badge: "todoBadge.arrived", tone: "info" },
-  waiting: { title: "todo.waiting", badge: "todoBadge.waiting", tone: "info" },
-  changed: {
-    title: "todo.changed",
-    badge: "todoBadge.changed",
-    tone: "warning",
-  },
-  ready: { title: "todo.ready", badge: "todoBadge.ready", tone: "info" },
-  sent_back: {
-    title: "todo.sent_back",
-    badge: "todoBadge.sent_back",
-    tone: "info",
-  },
+  late: { title: "todo.late", badge: "todoBadge.late" },
+  arrived: { title: "todo.arrived", badge: "todoBadge.arrived" },
+  waiting: { title: "todo.waiting", badge: "todoBadge.waiting" },
+  changed: { title: "todo.changed", badge: "todoBadge.changed" },
+  ready: { title: "todo.ready", badge: "todoBadge.ready" },
+  sent_back: { title: "todo.sent_back", badge: "todoBadge.sent_back" },
   invoice_failed: {
     title: "todo.invoice_failed",
     badge: "todoBadge.invoice_failed",
-    tone: "danger",
   },
 } as const;
+
+const TODO_TONES = {
+  late: "danger",
+  arrived: "info",
+  waiting: "info",
+  changed: "warning",
+  ready: "info",
+  sent_back: "info",
+  invoice_failed: "danger",
+} as const satisfies Record<keyof typeof TODO_KEYS, string>;
 
 function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
@@ -396,7 +397,7 @@ function TodoRow({
   const badge = t(TODO_KEYS[kind].badge);
   // A "late" row's own badge already says it.
   const markLate = item.late && kind !== "late";
-  const tone = TODO_KEYS[kind].tone;
+  const tone = TODO_TONES[kind];
   const meta = [
     item.number,
     item.document_number,
