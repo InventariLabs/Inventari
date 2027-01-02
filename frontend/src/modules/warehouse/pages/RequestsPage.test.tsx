@@ -39,6 +39,7 @@ function request(over: Partial<GoodsRequest>): GoodsRequest {
         name: "Copy paper",
         quantity: "5",
         issued_quantity: null,
+        missing_quantity: null,
         uom_symbol: "pcs",
       },
     ],
@@ -106,12 +107,20 @@ describe("RequestsPage", () => {
       }),
       request({
         id: "c",
-        state: "issued",
+        state: "partly_issued",
         lines: [
           {
             name: "Toner",
-            quantity: "5",
+            quantity: "8",
+            issued_quantity: "5",
+            missing_quantity: "3",
+            uom_symbol: "pcs",
+          },
+          {
+            name: "Ink",
+            quantity: "0",
             issued_quantity: "2",
+            missing_quantity: "0",
             uom_symbol: "pcs",
           },
         ],
@@ -124,8 +133,11 @@ describe("RequestsPage", () => {
     expect(waiting).toHaveTextContent("Waiting for approval");
     expect(rejected).toHaveTextContent("Rejected");
     expect(rejected).toHaveTextContent("Not this month");
-    expect(issued).toHaveTextContent("Issued");
-    expect(issued).toHaveTextContent(/issued 2/);
+    expect(issued).toHaveTextContent("Partly issued");
+    expect(issued).toHaveTextContent(
+      "TonerAsked for 8 pcs. · issued 5 pcs. · not issued 3 pcs.",
+    );
+    expect(issued).toHaveTextContent("Ink · 2 pcs. (added by the warehouse)");
   });
 
   it("shows what is on hand before asking, and sends more than that", async () => {

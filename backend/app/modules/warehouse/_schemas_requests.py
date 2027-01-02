@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import QUANTITY_MAX
@@ -24,6 +24,7 @@ RequestState = Literal[
     'accepted',
     'picking',
     'issued',
+    'partly_issued',
     'rejected',
     'cancelled',
 ]
@@ -65,10 +66,19 @@ class RequestLine(BaseModel):
     """One product of a request, whatever shelves it is taken from."""
 
     name: str
+    #: What was asked for; zero for a product the warehouse added.
     quantity: Decimal
     #: Set once the request is issued: what was handed over.
     issued_quantity: Decimal | None = None
     uom_symbol: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def missing_quantity(self) -> Decimal | None:
+        """Once the request is issued: what was asked for and not handed over."""
+        if self.issued_quantity is None:
+            return None
+        return max(self.quantity - self.issued_quantity, Decimal('0'))
 
 
 class RequestSchema(BaseModel):

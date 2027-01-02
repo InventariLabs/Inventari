@@ -21,6 +21,7 @@ from app.core.contracts import DrawQuestionDTO, QuantConsumptionDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
+from ._asked_goods import asked_lines_async
 from ._document_status_history import REJECTED
 from ._document_workflow_crud import create_document, document_of_press
 from ._document_workflow_transitions import confirm_document
@@ -260,6 +261,9 @@ async def create_request_async(
     for line, shelf in zip(doc.lines, pins, strict=True):
         line.source_location_id = shelf
     doc.needed_by = data.needed_by
+    doc.asked_lines = await asked_lines_async(
+        db, org_id, {item.product_template_id: item.quantity for item in wanted}
+    )
     await db.flush()
     # Read before the savepoint: rolled back, it leaves the row to be read anew.
     doc_id = doc.id
@@ -344,6 +348,9 @@ async def describe_requests_async(
             history,
             started=stage is not None and stage['work_stage'] != 'to_start',
         )
+        lines = _lines_asked(doc, issued=state == 'issued')
+        if state == 'issued' and any(line.missing_quantity for line in lines):
+            state = 'partly_issued'
         described.append(
             RequestSchema(
                 id=doc.id,
@@ -352,7 +359,7 @@ async def describe_requests_async(
                 created_at=doc.created_at,
                 needed_by=doc.needed_by,
                 purpose=doc.notes,
-                lines=_lines_asked(doc, issued=state == 'issued'),
+                lines=lines,
                 rejection_reason=history[-1].reason if state == 'rejected' else None,
             )
         )
@@ -387,6 +394,9 @@ async def _state_async(
 
 def _lines_asked(doc: Document, *, issued: bool) -> list[RequestLine]:
     """The products of *doc*, a product split over shelves or batches as one."""
+    if doc.asked_lines is not None:
+        return [RequestLine.model_validate(kept) for kept in doc.asked_lines]
+    # A request with no record of its own: its lines are all there is.
     lines: dict[tuple[str, str | None], RequestLine] = {}
     for line in doc.lines:
         unit = _resolve_uom_symbol(line)

@@ -6,14 +6,18 @@ picks the entry when the row is created (``core_api.notifications.localize``).
 
 from __future__ import annotations
 
-from typing import Literal
+from decimal import Decimal
+from typing import Literal, cast
 from uuid import UUID
 
+from babel.numbers import format_decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import after_commit
 from app.core.public_api import core_api
+from app.i18n.service import Language, get_unit_label
 
+from ._schemas_requests import RequestLine
 from .document_numbering_service import is_temporary_number
 from .models import Document
 
@@ -119,6 +123,54 @@ _REASON: dict[str, str] = {
 }
 
 
+_PARTLY_ISSUED_TITLE: dict[str, str] = {
+    'en': 'Part of what you asked for has been issued{number}',
+    'pl': 'Wydano część towaru z Twojego zapotrzebowania{number}',
+    'de': 'Ihre Anforderung wurde teilweise ausgegeben{number}',
+    'fr': 'Votre demande a été sortie du stock en partie{number}',
+    'es': 'Tu solicitud se entregó en parte{number}',
+    'pt': 'Sua solicitação foi entregue em parte{number}',
+}
+
+#: One product of which less went out than was asked for, in the words of the
+#: request screen.
+_SHORTAGE: dict[str, str] = {
+    'en': '{name}: asked for {asked}, issued {issued}, not issued {missing}',
+    'pl': '{name}: poproszono o {asked}, wydano {issued}, nie wydano {missing}',
+    'de': '{name}: angefordert {asked}, ausgegeben {issued}, nicht ausgegeben {missing}',
+    'fr': '{name} : demandé {asked}, sorti {issued}, non sorti {missing}',
+    'es': '{name}: pedido {asked}, entregado {issued}, no entregado {missing}',
+    'pt': '{name}: pedido {asked}, entregue {issued}, não entregue {missing}',
+}
+
+#: A notification holds 1000 characters; a sentence cut mid-figure would lie.
+_CONTENT_MAX = 1000
+
+
+def _amount(quantity: Decimal | None, symbol: str | None, lang: str) -> str:
+    number = format_decimal(quantity or 0, format='#,##0.###', locale=lang)
+    return (
+        f'{number} {get_unit_label(symbol, cast(Language, lang))}' if symbol else number
+    )
+
+
+def _shortages(short: list[RequestLine], lang: str) -> str:
+    """A line for each of *short*, as many as the notification holds."""
+    text = ''
+    for line in short:
+        sentence = _SHORTAGE[lang].format(
+            name=line.name,
+            asked=_amount(line.quantity, line.uom_symbol, lang),
+            issued=_amount(line.issued_quantity, line.uom_symbol, lang),
+            missing=_amount(line.missing_quantity, line.uom_symbol, lang),
+        )
+        longer = f'{text}\n{sentence}' if text else sentence
+        if len(longer) > _CONTENT_MAX - 2:
+            return f'{text}\n…'
+        text = longer
+    return text
+
+
 async def tell_requester_async(
     db: AsyncSession,
     doc: Document,
@@ -138,11 +190,18 @@ async def tell_requester_async(
     # A draft's identifier is not a number anybody was told.
     number = '' if is_temporary_number(doc.number) else f': {doc.number}'
     localize = core_api.notifications.localize
+    title = _TITLES[step]
     content = localize(_REASON, reason=reason) if reason else dict(_CONTENT[step])
+    if step == 'issued':
+        asked = [RequestLine.model_validate(kept) for kept in doc.asked_lines or []]
+        short = [line for line in asked if line.missing_quantity]
+        if short:
+            title = _PARTLY_ISSUED_TITLE
+            content = {lang: _shortages(short, lang) for lang in _SHORTAGE}
     notice = await core_api.notifications.create_async(
         db,
         user_id=doc.requested_by,
-        title=localize(_TITLES[step], number=number),
+        title=localize(title, number=number),
         content=content,
         notification_type='warning' if step in ('rejected', 'cancelled') else 'info',
         link=REQUESTS_LINK,

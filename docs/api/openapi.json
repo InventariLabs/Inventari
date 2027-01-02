@@ -113889,12 +113889,26 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "missing_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Quantity",
+            "description": "Once the request is issued: what was asked for and not handed over.",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "name",
-          "quantity"
+          "quantity",
+          "missing_quantity"
         ],
         "title": "RequestLine",
         "description": "One product of a request, whatever shelves it is taken from."
@@ -113995,6 +114009,7 @@
               "accepted",
               "picking",
               "issued",
+              "partly_issued",
               "rejected",
               "cancelled"
             ],

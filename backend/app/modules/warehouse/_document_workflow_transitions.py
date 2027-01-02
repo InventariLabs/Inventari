@@ -17,6 +17,7 @@ from app.i18n.service import (
 )
 
 from . import document_types as dt
+from ._asked_goods import with_issued_async
 from ._assistant_documents import (
     assistant_acts_async,
     is_assistant_async,
@@ -578,6 +579,7 @@ async def _post_the_stock_of(
     # From here the value is what was delivered, not planned; the register and approval
     # threshold read it.
     recompute_document_values(doc, executed=True)
+    doc.asked_lines = await with_issued_async(db, org_id, doc)
 
     previous_status = doc.status
     completed_at = datetime.now(UTC)

@@ -309,6 +309,12 @@ class Document(CoreModelBase):
     #: The day the asker needs the goods by. Apart from ``scheduled_date``, which
     #: moves to the day of issue when the warehouse issues ahead of it.
     needed_by: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: What the asker asked for, by product and in its unit, and once issued how
+    #: much of it went out (``_asked_goods``). The lines cannot say it: the
+    #: warehouse changes them to what it will issue. Empty when nobody asked.
+    asked_lines: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB, nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

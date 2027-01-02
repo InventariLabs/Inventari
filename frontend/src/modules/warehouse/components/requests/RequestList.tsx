@@ -21,6 +21,7 @@ const STATE_VARIANTS: Record<
   accepted: "info",
   picking: "info",
   issued: "success",
+  partly_issued: "warning",
   rejected: "danger",
   cancelled: "secondary",
 };
@@ -40,6 +41,8 @@ function stateWords(t: TranslateFn, state: State): string {
       return t("warehouse:requests.state.picking");
     case "issued":
       return t("warehouse:requests.state.issued");
+    case "partly_issued":
+      return t("warehouse:requests.state.partlyIssued");
     case "rejected":
       return t("warehouse:requests.state.rejected");
     case "cancelled":
@@ -58,36 +61,45 @@ function StateBadge({ state }: { state: State }) {
   );
 }
 
-/** A product and how much of it, and how much went out where that differs. */
-function AskedProduct({
-  line,
-  issued,
-}: {
-  line: GoodsRequestLine;
-  issued: boolean;
-}) {
+/** A product and how much of it, and where less or more went out, how much. */
+function AskedProduct({ line }: { line: GoodsRequestLine }) {
   const { t } = useTranslation("warehouse");
-  const short =
-    issued &&
+  const amount = (quantity: string | null | undefined) =>
+    formatQuantityLocalized(t, quantity, line.uom_symbol);
+  if (Number(line.missing_quantity) > 0) {
+    return (
+      <span className="block break-words">
+        {line.name}
+        <span className="block text-xs text-on-warning">
+          {t("requests.issuedInPart", {
+            asked: amount(line.quantity),
+            issued: amount(line.issued_quantity),
+            missing: amount(line.missing_quantity),
+          })}
+        </span>
+      </span>
+    );
+  }
+  const added = Number(line.quantity) === 0;
+  const more =
+    !added &&
     line.issued_quantity != null &&
     Number(line.issued_quantity) !== Number(line.quantity);
   return (
     <span className="block break-words">
       {line.name}
       {" · "}
-      <span className="whitespace-nowrap">
-        {formatQuantityLocalized(t, line.quantity, line.uom_symbol)}
-      </span>
-      {short && (
+      {added ? (
+        t("requests.addedByWarehouse", {
+          quantity: amount(line.issued_quantity),
+        })
+      ) : (
+        <span className="whitespace-nowrap">{amount(line.quantity)}</span>
+      )}
+      {more && (
         <span className="text-on-warning">
           {" "}
-          {t("requests.issuedOnly", {
-            quantity: formatQuantityLocalized(
-              t,
-              line.issued_quantity,
-              line.uom_symbol,
-            ),
-          })}
+          {t("requests.issuedOnly", { quantity: amount(line.issued_quantity) })}
         </span>
       )}
     </span>
@@ -96,7 +108,7 @@ function AskedProduct({
 
 function Products({ request }: { request: GoodsRequest }) {
   return request.lines.map((line, index) => (
-    <AskedProduct key={index} line={line} issued={request.state === "issued"} />
+    <AskedProduct key={index} line={line} />
   ));
 }
 

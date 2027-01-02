@@ -22,14 +22,19 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.models.item import Item
 from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
+from app.models.uom import Uom
 from app.models.user import User
+from app.modules.warehouse._schemas_requests import RequestLine
+from app.modules.warehouse.request_notices import _shortages
 from app.modules.warehouse.tests.integration._documents import (
     DOCUMENTS,
+    complete_document,
     confirm_document,
 )
 from tests.integration._shelf import (
@@ -413,3 +418,180 @@ class TestTheWarehouseTakesItUp:
 
         assert [r['state'] for r in requests_of(client, asker)] == ['cancelled']
         assert [kind for kind, _ in notices(db_session, asker)] == ['request_cancelled']
+
+
+def notice_of_issue(db: Session, who: Member) -> Notification:
+    db.expire_all()
+    return next(
+        row
+        for row in db.scalars(
+            select(Notification).where(Notification.user_id == who.user.id)
+        )
+        if (row.meta_data or {}).get('kind') == 'request_issued'
+    )
+
+
+def figures(request: dict[str, Any]) -> dict[str, tuple[Decimal, Decimal, Decimal]]:
+    """Each product's ``(asked, issued, not issued)``."""
+    return {
+        line['name']: (
+            Decimal(line['quantity']),
+            Decimal(line['issued_quantity']),
+            Decimal(line['missing_quantity']),
+        )
+        for line in request['lines']
+    }
+
+
+def rewrite_line(
+    client: TestClient,
+    db: Session,
+    keeper: Member,
+    doc_id: str,
+    template: ProductTemplate,
+    quantity: str,
+    unit: Uom | None = None,
+) -> None:
+    """Leave the draft one line: *quantity* of *template*, off its stock."""
+    record = db.scalars(select(Item).where(Item.template_id == template.id)).one()
+    line = {
+        'product_template_id': str(template.id),
+        'item_id': str(record.id),
+        'expected_quantity': quantity,
+        'uom_id': str(unit.id) if unit else None,
+    }
+    response = client.put(
+        f'{DOCUMENTS}/{doc_id}', headers=keeper.headers, json={'lines': [line]}
+    )
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+
+@pytest.mark.integration
+class TestLessIsIssuedThanWasAskedFor:
+    def test_a_line_cut_before_issuing_says_what_is_missing(
+        self,
+        client: TestClient,
+        db_session: Session,
+        asker: Member,
+        storekeeper: Member,
+        paper: ProductTemplate,
+    ) -> None:
+        asker.user.preferred_language = 'pl'
+        db_session.commit()
+        doc_id = ask(client, asker, paper, '8')['id']
+        rewrite_line(client, db_session, storekeeper, doc_id, paper, '5')
+        confirm_document(client, storekeeper.headers, doc_id)
+
+        [accepted] = requests_of(client, asker)
+        assert Decimal(accepted['lines'][0]['quantity']) == Decimal('8')
+        assert accepted['lines'][0]['missing_quantity'] is None
+
+        done = complete_document(client, storekeeper.headers, doc_id)
+
+        [mine] = requests_of(client, asker)
+        assert mine['state'] == 'partly_issued'
+        assert figures(mine) == {paper.name: (Decimal(8), Decimal(5), Decimal(3))}
+        notice = notice_of_issue(db_session, asker)
+        assert notice.title == (
+            f'Wydano część towaru z Twojego zapotrzebowania: {done["number"]}'
+        )
+        assert notice.content == (
+            f'{paper.name}: poproszono o 8, wydano 5, nie wydano 3'
+        )
+
+    def test_a_line_picked_short_says_the_same(
+        self,
+        client: TestClient,
+        asker: Member,
+        storekeeper: Member,
+        paper: ProductTemplate,
+    ) -> None:
+        doc_id = ask(client, asker, paper, '8')['id']
+        [line] = confirm_document(client, storekeeper.headers, doc_id)['lines']
+        complete_document(
+            client,
+            storekeeper.headers,
+            doc_id,
+            {
+                'lines': [
+                    {
+                        'line_id': line['id'],
+                        'done_quantity': '5',
+                        'discrepancy_code': 'SHORTAGE',
+                    }
+                ]
+            },
+        )
+
+        [mine] = requests_of(client, asker)
+        assert mine['state'] == 'partly_issued'
+        assert figures(mine) == {paper.name: (Decimal(8), Decimal(5), Decimal(3))}
+
+    def test_a_product_swapped_for_another_lists_both(
+        self,
+        client: TestClient,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        shelf: StorageLocation,
+        asker: Member,
+        storekeeper: Member,
+        paper: ProductTemplate,
+    ) -> None:
+        other = h.create_template(doc_org, name='Recycled paper')
+        stock(db_session, async_engine_fixture, doc_org, shelf, other, '10')
+        doc_id = ask(client, asker, paper, '4')['id']
+        rewrite_line(client, db_session, storekeeper, doc_id, other, '4')
+        confirm_document(client, storekeeper.headers, doc_id)
+        complete_document(client, storekeeper.headers, doc_id)
+
+        [mine] = requests_of(client, asker)
+        assert figures(mine) == {
+            paper.name: (Decimal(4), Decimal(0), Decimal(4)),
+            other.name: (Decimal(0), Decimal(4), Decimal(0)),
+        }
+
+    def test_goods_issued_in_another_unit_count_in_the_products_own(
+        self,
+        client: TestClient,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        h: ModuleTestHelper,
+        doc_org: Organization,
+        shelf: StorageLocation,
+        doc_template_with_uom: ProductTemplate,
+        asker: Member,
+        storekeeper: Member,
+    ) -> None:
+        rice = doc_template_with_uom
+        stock(db_session, async_engine_fixture, doc_org, shelf, rice, '10')
+        doc_id = ask(client, asker, rice, '2')['id']
+        rewrite_line(
+            client,
+            db_session,
+            storekeeper,
+            doc_id,
+            rice,
+            '1500',
+            unit=h.get_uom('g'),
+        )
+        confirm_document(client, storekeeper.headers, doc_id)
+        complete_document(client, storekeeper.headers, doc_id)
+
+        [mine] = requests_of(client, asker)
+        assert figures(mine) == {rice.name: (Decimal(2), Decimal('1.5'), Decimal('.5'))}
+        assert mine['lines'][0]['uom_symbol'] == 'kg'
+        assert notice_of_issue(db_session, asker).content == (
+            f'{rice.name}: asked for 2 kg, issued 1.5 kg, not issued 0.5 kg'
+        )
+
+    def test_a_long_list_of_shortages_still_fits_the_notification(self) -> None:
+        line = RequestLine(
+            name='N' * 200, quantity=Decimal(8), issued_quantity=Decimal(5)
+        )
+
+        text = _shortages([line] * 9, 'de')
+
+        assert len(text) <= 1000
+        assert text.endswith('nicht ausgegeben 3\n…')

@@ -34746,6 +34746,11 @@ export interface components {
             issued_quantity?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /**
+             * Missing Quantity
+             * @description Once the request is issued: what was asked for and not handed over.
+             */
+            readonly missing_quantity: string | null;
         };
         /** RequestLineCreate */
         RequestLineCreate: {
@@ -34781,7 +34786,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "waiting" | "waiting_approval" | "approved" | "accepted" | "picking" | "issued" | "rejected" | "cancelled";
+            state: "waiting" | "waiting_approval" | "approved" | "accepted" | "picking" | "issued" | "partly_issued" | "rejected" | "cancelled";
             /**
              * Created At
              * Format: date-time
