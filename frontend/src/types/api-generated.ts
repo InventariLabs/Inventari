@@ -60598,7 +60598,9 @@ export interface operations {
     };
     delete_base_price_api_v1_sales_prices_base__product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 product_id: string;
@@ -60663,7 +60665,9 @@ export interface operations {
     };
     delete_customer_price_api_v1_sales_prices_customers__partner_id___product_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                version?: number | null;
+            };
             header?: never;
             path: {
                 partner_id: string;

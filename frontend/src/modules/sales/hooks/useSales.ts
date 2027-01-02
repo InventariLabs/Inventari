@@ -393,15 +393,23 @@ export function useSetCustomerPrice() {
 
 export function useRemoveBasePrice() {
   return useAppMutation(
-    (productId: string) => salesApi.removeBasePrice(productId),
+    ({ productId, version }: { productId: string; version?: number }) =>
+      salesApi.removeBasePrice(productId, version),
     invalidateSales,
   );
 }
 
 export function useRemoveCustomerPrice() {
   return useAppMutation(
-    ({ partnerId, productId }: { partnerId: string; productId: string }) =>
-      salesApi.removeCustomerPrice(partnerId, productId),
+    ({
+      partnerId,
+      productId,
+      version,
+    }: {
+      partnerId: string;
+      productId: string;
+      version?: number;
+    }) => salesApi.removeCustomerPrice(partnerId, productId, version),
     invalidateSales,
   );
 }

@@ -569,6 +569,11 @@ under each release's tag:
 
 ### Fixed
 
+- **Typing into a filled price under Sales → Prices no longer adds digits to
+  the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
+  to later orders. What you type now replaces the price, and the message names
+  the old and the new one with **Undo**. Prices saved that way before are not
+  corrected: look through the list for figures with too many digits.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the

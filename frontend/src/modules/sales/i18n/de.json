@@ -382,7 +382,8 @@
     "margin": "Gewinn (% vom Preis)",
     "noCost": "unbekannt",
     "priceOf": "Preis von {{name}}",
-    "saved": "Preis von {{name}} gespeichert",
+    "saved": "Preis von {{name}} gespeichert: {{price}}",
+    "changed": "Preis von {{name}} gespeichert: {{price}} (vorher {{old}})",
     "removed": "Preis von {{name}} entfernt",
     "unreadable": "Preis von {{name}} nicht gespeichert: „{{typed}}“ ist nicht lesbar. So eingeben: {{example}}.",
     "lists": {
