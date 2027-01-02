@@ -573,7 +573,9 @@ under each release's tag:
   it in the search only said that it is kept outside the counted location. It
   now joins the count as a surplus of this place, and the stock where it is
   kept does not change. A unit with a serial number, an asset and goods with no
-  product card still have to be moved here first.
+  product card still have to be moved here first. A count that is cancelled, or
+  ends with nothing on the empty product it opened for such a find, moves that
+  product to the archive.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the

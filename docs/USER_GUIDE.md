@@ -899,7 +899,9 @@ the system did not expect; scanning such a product adds it as a surplus too.
 A product the system keeps somewhere else can be picked from the lower group of
 the search results: it is counted here, and the stock at its other place stays
 as it is. A unit with a serial number, an asset and goods with no product card
-have to be moved here first.
+have to be moved here first. A find on a shelf with no record of those goods
+opens an empty one; if the count is cancelled, deleted or ends with nothing on
+it, that record goes to the archive.
 When a count differs, **Why does this differ?** records the reason — damaged,
 past its date, lost or taken, found in another place, counted in the wrong
 unit, and so on. A reason is required when a difference exceeds the tolerance.

@@ -49,6 +49,7 @@ from ._stock_take_crud import (  # noqa: F401
     _count_on,
     add_surplus_item,
     apply_item_count,
+    archive_empty_opened_records,
     bulk_count_items_and_commit,
     close_location,
     count_item_and_commit,
@@ -1418,6 +1419,9 @@ async def finalize_stock_take(
         await settle_every_row_async(
             db, organization_id, items, locked_stock_take.tolerance_percent
         )
+
+    # After the posting: a record opened for a find has its stock by now.
+    await archive_empty_opened_records(db, locked_stock_take, user_id)
 
     locked_stock_take.status = StockTakeStatus.COMPLETED
     locked_stock_take.completed_at = datetime.now(UTC)

@@ -667,3 +667,164 @@ class TestGoodsKeptOutsideTheCount:
         assert moved.status_code == status.HTTP_200_OK, moved.text
         added = self._add(client, headers, count, str(record.id))
         assert added.status_code == status.HTTP_201_CREATED, added.text
+
+
+def _end(
+    client: TestClient, headers: dict[str, str], count_id: str, ending: str
+) -> None:
+    base = f'/api/v1/stock-takes/{count_id}'
+    if ending == 'cancelled':
+        done = client.patch(
+            f'{base}/status', headers=headers, json={'status': 'cancelled'}
+        )
+    elif ending == 'deleted':
+        done = client.delete(base, headers=headers)
+    else:
+        done = client.post(
+            f'{base}/complete',
+            headers=headers,
+            json={'apply_adjustments': ending == 'closed'},
+        )
+    assert done.is_success, done.text
+
+
+def _standing_in(db_session: Session, location: StorageLocation) -> list[Item]:
+    db_session.expire_all()
+    return list(
+        db_session.scalars(
+            select(Item).where(
+                Item.storage_location_id == location.id, Item.is_deleted.is_(False)
+            )
+        )
+    )
+
+
+class TestARecordOpenedForAFind:
+    """The record a count opens to hold a find lasts only as long as the find.
+
+    A count that ends without putting anything on it, whichever way it ends,
+    leaves the counted places as it found them.
+    """
+
+    @pytest.fixture
+    def other_rack(
+        self, db_session: Session, org: Organization, user: User
+    ) -> StorageLocation:
+        return _location(db_session, org, user, 'Other Rack')
+
+    @pytest.mark.parametrize(
+        ('ending', 'quantity'),
+        [
+            ('cancelled', '3'),
+            ('deleted', '3'),
+            ('closed_without_posting', '3'),
+            ('closed', '0'),
+        ],
+    )
+    def test_it_is_archived_when_the_count_puts_nothing_on_it(
+        self,
+        ending: str,
+        quantity: str,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        added = _found_on(client, headers, count['id'], kept['id'], shelf_one, quantity)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        [opened] = _standing_in(db_session, shelf_one)
+
+        _end(client, headers, count['id'], ending)
+
+        assert _standing_in(db_session, shelf_one) == []
+        archived = db_session.get(Item, opened.id)
+        assert archived is not None
+        assert archived.deletion_reason == 'ARCHIVED'
+        if ending.startswith('closed'):
+            report = client.get(
+                f'/api/v1/stock-takes/{count["id"]}/report', headers=headers
+            )
+            assert report.status_code == status.HTTP_200_OK, report.text
+        elsewhere = db_session.get(Item, UUID(kept['id']))
+        assert elsewhere is not None
+        assert elsewhere.quantity == Decimal('7')
+        assert not elsewhere.is_deleted
+
+    def test_one_opened_on_a_shelf_of_the_counted_tree_goes_the_same_way(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        shelf_one: StorageLocation,
+        shelf_two: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        post_on_shelf(client, headers, goods, shelf_one.id, 5)
+        count = _open_count(client, headers, rack)
+        [row] = count['items']
+        added = _found_on(client, headers, count['id'], row['item_id'], shelf_two)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        assert _standing_in(db_session, shelf_two) == []
+        assert len(_standing_in(db_session, shelf_one)) == 1
+        # The next count records the same find afresh.
+        later = _open_count(client, headers, rack)
+        [row] = later['items']
+        again = _found_on(client, headers, later['id'], row['item_id'], shelf_two)
+        assert again.status_code == status.HTTP_201_CREATED, again.text
+
+    def test_one_holding_stock_by_then_stays(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        added = _found_on(client, headers, count['id'], kept['id'], rack)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        received = client.put(
+            f'/api/v1/items/{added.json()["item_id"]}',
+            headers=headers,
+            json={'quantity': '2'},
+        )
+        assert received.status_code == status.HTTP_200_OK, received.text
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        [standing] = _standing_in(db_session, rack)
+        assert standing.quantity == Decimal('2')
+
+    def test_an_empty_record_that_was_there_before_the_count_stays(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        rack: StorageLocation,
+        other_rack: StorageLocation,
+        goods: ProductTemplate,
+    ) -> None:
+        here = post_on_shelf(client, headers, goods, rack.id, 1)
+        emptied = client.put(
+            f'/api/v1/items/{here["id"]}', headers=headers, json={'quantity': '0'}
+        )
+        assert emptied.status_code == status.HTTP_200_OK, emptied.text
+        kept = post_on_shelf(client, headers, goods, other_rack.id, 7)
+        count = _open_count(client, headers, rack)
+        before = [record.id for record in _standing_in(db_session, rack)]
+        _found_on(client, headers, count['id'], kept['id'], rack)
+
+        _end(client, headers, count['id'], 'cancelled')
+
+        assert [record.id for record in _standing_in(db_session, rack)] == before
