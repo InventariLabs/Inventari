@@ -775,7 +775,7 @@
     "allCategories": "Alle ({{total}})",
     "nothingFound": "Keine Treffer.",
     "showMore": "Mehr anzeigen",
-    "from": "ab {{amount}} pro Tag",
+    "from": "ab {{amount}} für 1 Tag",
     "free_one": "heute frei",
     "free_other": "{{free}} von {{count}} heute frei",
     "lentBack": "verliehen, zurück am {{day}}",
