@@ -382,6 +382,9 @@ describe("the records the check seeds", () => {
         const template =
           url.searchParams.get("product_template_id") ??
           url.searchParams.get("output_template_id");
+        if (url.pathname === "/api/v1/rentals/price-rules") {
+          return { rules: rows(url.pathname) };
+        }
         return rows(url.pathname).filter(
           (row) =>
             (row.name ?? "").includes(search) &&
@@ -461,6 +464,20 @@ describe("the records the check seeds", () => {
     requests.length = 0;
     expect(await seed(call)).toEqual(first);
     expect(writes(requests)).toEqual([]);
+  });
+
+  it("prices the long model, which the fixture cannot on a fresh stack", async () => {
+    const { call, rows } = fakeStack();
+    await seed(call);
+    expect(rows("/api/v1/rentals/price-rules")).toContainEqual(
+      expect.objectContaining({
+        model: expect.stringContaining("Akku-Schlagbohrschrauber"),
+        day: "40",
+        week: "200",
+        deposit_amount: "100",
+        late_fee: "25",
+      }),
+    );
   });
 
   it("gives an id to every address the check opens", async () => {
