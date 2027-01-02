@@ -42,13 +42,13 @@ export function LineEditFields({
 }: LineEditFieldsProps) {
   const { t } = useTranslation("maker");
   return (
-    <div className="flex basis-full flex-wrap items-center gap-2">
+    <div className="flex basis-full flex-wrap items-end gap-2">
       <Input
-        wrapperClassName="w-20"
+        wrapperClassName="w-36"
         inputMode="decimal"
         value={value.qty}
         onChange={(e) => onChange({ ...value, qty: e.target.value })}
-        aria-label={t("detail.line.qtyLabel")}
+        label={t("detail.line.qtyLabel")}
       />
       <div className="w-28">
         <UomSelect
@@ -61,21 +61,20 @@ export function LineEditFields({
         />
       </div>
       <Input
-        wrapperClassName="w-16"
+        wrapperClassName="w-40 md:w-48"
         inputMode="decimal"
         value={value.yieldLoss}
         onChange={(e) => onChange({ ...value, yieldLoss: e.target.value })}
-        aria-label={t("detail.line.yieldLabel")}
+        label={t("detail.line.yieldLabel")}
       />
-      <span className="text-xs text-on-muted">%</span>
       {/* Puts an existing line into a class without adding it again. */}
       <Input
-        wrapperClassName="w-36"
+        wrapperClassName="min-w-36 flex-1 md:w-44 md:flex-none"
         value={value.group}
         onChange={(e) => onChange({ ...value, group: e.target.value })}
         maxLength={60}
         placeholder={t("composition.classPlaceholder")}
-        aria-label={t("composition.classLabel")}
+        label={t("composition.classLabel")}
       />
       <Button
         size="icon"

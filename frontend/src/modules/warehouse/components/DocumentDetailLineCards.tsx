@@ -253,6 +253,7 @@ function LineCard({
           line={line}
           disabled={targetChangePending}
           onChange={onLineTargetChange}
+          labelled
         />
       )}
 
@@ -315,6 +316,7 @@ function LineCardDetails({
       {showValue && line.unit_price != null && (
         <>
           <p className="text-xs text-on-secondary">
+            {t("detail.netPrice")}{" "}
             <UnitPriceText
               amount={line.unit_price}
               currency={currency}
@@ -324,6 +326,7 @@ function LineCardDetails({
             {line.line_gross != null && (
               <>
                 {" · "}
+                {t("lines.lineGross")}{" "}
                 <span className="text-on">
                   {formatMoney(line.line_gross, currency, i18n.language)}
                 </span>

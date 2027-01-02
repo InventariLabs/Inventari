@@ -13925,7 +13925,7 @@
           "Locations"
         ],
         "summary": "Get Storages",
-        "description": "One page of the user's storage locations, with item counts.\n\nOrdered by walk order, then name. The page is selected and counted from light\ncolumns, so a request costs what its page holds however many locations the\norganization has.",
+        "description": "One page of the user's storage locations, with item counts.\n\nOrdered by walk order, then name; with `under`, places without a walk order\nfollow the tree instead. The page is selected and counted from light columns,\nso a request costs what its page holds however many locations the\norganization has.",
         "operationId": "get_storages_api_v1_locations_get",
         "security": [
           {

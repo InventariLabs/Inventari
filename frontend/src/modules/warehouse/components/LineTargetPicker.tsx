@@ -40,12 +40,16 @@ export function LineTargetPicker({
   line,
   disabled,
   onChange,
+  labelled = false,
 }: {
   document: Pick<WarehouseDocument, "type" | "status">;
   line: DocumentLine;
   disabled?: boolean;
   onChange: (lineId: string, target: string | null) => void;
+  /** Says above the field what it names, where no column heading does. */
+  labelled?: boolean;
 }) {
+  const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canPick =
     canWrite &&
@@ -61,6 +65,7 @@ export function LineTargetPicker({
       disabled={disabled}
       onChange={(target) => onChange(line.id, target)}
       wrapperClassName="mt-1 max-w-72"
+      label={labelled ? t("detail.lineTargetLabel") : undefined}
     />
   );
 }
@@ -84,6 +89,7 @@ export function ShelfSelect({
   wrapperClassName,
   placeholder,
   except,
+  label,
 }: {
   value: string | null;
   /**
@@ -100,6 +106,8 @@ export function ShelfSelect({
    */
   placeholder?: string;
   except?: ReadonlyArray<string>;
+  /** A visible label; without one the field is named for screen readers. */
+  label?: string;
 }) {
   const { t } = useTranslation(["warehouse", "locations"]);
   const [typed, setTyped] = useState("");
@@ -157,7 +165,8 @@ export function ShelfSelect({
   return (
     <>
       <SearchableCombobox
-        aria-label={t("detail.lineTargetLabel")}
+        label={label}
+        aria-label={label ? undefined : t("detail.lineTargetLabel")}
         disabled={disabled}
         title={followPlan}
         options={rows}

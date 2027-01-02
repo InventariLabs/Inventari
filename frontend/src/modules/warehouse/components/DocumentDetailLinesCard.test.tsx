@@ -2,7 +2,7 @@ import { act, type ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
 import { signInWith } from "@/test/auth";
@@ -1307,5 +1307,30 @@ describe("a receipt an assistant prepared", () => {
       />,
     );
     expect(screen.queryByText(note)).toBeNull();
+  });
+});
+
+describe("DocumentDetailLinesCard — a line's card on a phone", () => {
+  it("says which figure is the net price and which the gross value", () => {
+    renderCard([line({ unit_price: "12.50", line_gross: "922.50" })]);
+
+    const card = screen.getByRole("listitem");
+    expect(card).toHaveTextContent(/Net price .*12\.50/);
+    expect(card).toHaveTextContent(/Gross value .*922\.50/);
+  });
+
+  it("labels the place the line goes to", () => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+    renderCard(
+      [line({})],
+      { status: "DRAFT" },
+      { onLineTargetChange: vi.fn() },
+    );
+
+    expect(
+      within(screen.getByRole("listitem")).getByText("Line location", {
+        selector: "label",
+      }),
+    ).toBeInTheDocument();
   });
 });

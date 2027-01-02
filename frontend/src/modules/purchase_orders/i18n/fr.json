@@ -302,7 +302,7 @@
     "deleted": "Règle supprimée",
     "saveFailed": "La règle n'a pas été enregistrée. Réessayez.",
     "deleteFailed": "La règle n'a pas été supprimée. Réessayez.",
-    "deleteConfirm": "Supprimer cette règle de réapprovisionnement ?",
+    "deleteConfirm": "Supprimer la règle de réapprovisionnement de « {{product}} » ?",
     "emptyTitle": "Aucune règle de réapprovisionnement",
     "emptyDescription": "Une règle de réapprovisionnement nécessite un produit. Ajoutez d'abord des produits dans l'inventaire, puis créez ici une règle pour être alerté quand le stock est bas.",
     "emptyFilteredTitle": "Aucune règle ne correspond aux filtres",

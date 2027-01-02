@@ -251,7 +251,11 @@ def _matching_rows(
     top_level: bool,
     query: str | None,
 ) -> list[Any]:
-    """The listed rows the ask names, in walk order and then by name."""
+    """The listed rows the ask names, in walk order and then by name.
+
+    The places below one (``below``) that have no walk order follow the tree
+    instead: each parent before what stands in it, siblings by name.
+    """
     wanted_ids = set(ids) if ids is not None else None
     needle = query.strip().casefold() if query else ''
 
@@ -286,13 +290,24 @@ def _matching_rows(
             return 1
         return 2
 
+    def place(location_id: UUID, name: str) -> list[tuple[str, str]]:
+        steps = [(name.casefold(), str(location_id))]
+        if below is None:
+            return steps
+        seen = {location_id}
+        parent = all_parents.get(location_id)
+        while parent is not None and parent not in seen and parent in id_to_name:
+            seen.add(parent)
+            steps.append((id_to_name[parent].casefold(), str(parent)))
+            parent = all_parents.get(parent)
+        return steps[::-1]
+
     selected.sort(
         key=lambda row: (
             rank(row),
             row.sequence is None,
             row.sequence or 0,
-            row.name.casefold(),
-            str(row.id),
+            place(row.id, row.name),
         )
     )
     return selected

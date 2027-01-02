@@ -302,7 +302,7 @@
     "deleted": "Regla eliminada",
     "saveFailed": "La regla no se ha guardado. Inténtelo de nuevo.",
     "deleteFailed": "La regla no se ha eliminado. Inténtelo de nuevo.",
-    "deleteConfirm": "¿Eliminar esta regla de reposición?",
+    "deleteConfirm": "¿Eliminar la regla de reposición de «{{product}}»?",
     "emptyTitle": "Aún no hay reglas de reposición",
     "emptyDescription": "Una regla de reposición necesita un producto. Añade primero productos en Inventario y luego crea aquí una regla para recibir avisos cuando el stock esté bajo.",
     "emptyFilteredTitle": "Ninguna regla coincide con los filtros",
