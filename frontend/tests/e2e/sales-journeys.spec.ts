@@ -51,10 +51,10 @@ async function setPrice(page: Page, productName: string, price: string) {
     .getByRole("searchbox", { name: "Search products" })
     .fill(productName);
   await found;
-  const field = page.getByRole("textbox", { name: `Price of ${productName}` });
+  const field = page.getByRole("textbox", { name: productName });
   await field.fill(price);
   await field.press("Enter");
-  await expect(page.getByText(`Price of ${productName} saved`)).toBeVisible();
+  await expect(page.getByText(`${productName} saved: `)).toBeVisible();
 }
 
 /** Picks a record in a form's search field, by typing its name. */
@@ -113,9 +113,7 @@ test.describe("Sales — correcting a price on the price list", () => {
   }) => {
     const { productName } = await seedShop(request);
     await setPrice(page, productName, "8.90");
-    const field = page.getByRole("textbox", {
-      name: `Price of ${productName}`,
-    });
+    const field = page.getByRole("textbox", { name: productName });
     await expect(field).toHaveValue(/^\D*8\.90\D*$/);
 
     await field.press("Shift+Tab");

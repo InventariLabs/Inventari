@@ -2432,9 +2432,11 @@ describe("the prices screen", () => {
         await waitFor(() =>
           expect(toast.success).toHaveBeenLastCalledWith(said, withUndo),
         );
-        const options = vi.mocked(toast.success).mock.lastCall?.[1];
-        const action = options?.action as unknown as { onClick: () => void };
-        action.onClick();
+        const [, options] = vi.mocked(toast.success).mock.lastCall as [
+          string,
+          { action: { onClick: () => void } }?,
+        ];
+        options?.action.onClick();
       }
 
       const BASE = { price: "11.500000", source: "base", version: 1 };

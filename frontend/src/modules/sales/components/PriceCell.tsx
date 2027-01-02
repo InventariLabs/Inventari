@@ -97,20 +97,8 @@ export function PriceCell({
       ? removeBase.mutateAsync({ productId, version })
       : removeCustomer.mutateAsync({ partnerId, productId, version });
   };
-  const attempt = async (action: () => Promise<void>) => {
-    try {
-      await action();
-    } catch (error) {
-      refuse(extractApiError(error, t("common:errors.actionFailed")));
-    }
-  };
-  const sayWithUndo = (said: string, undo: () => Promise<void>) =>
-    toast.success(said, {
-      action: {
-        label: t("common:actions.undo"),
-        onClick: () => void attempt(undo),
-      },
-    });
+  const refuseError = (error: unknown) =>
+    refuse(extractApiError(error, t("common:errors.actionFailed")));
   // Saves on blur with no button, so it reports the result itself. Awaited rather than
   // callbacks of the call, which would be dropped if leaving the field also leaves the
   // screen.
@@ -121,33 +109,50 @@ export function PriceCell({
     const own = line.source === scope ? before : null;
     const version = own === null ? undefined : (line.version ?? undefined);
     const removed = t("prices.removed", { name });
-    const restore = async (old: string, over?: number) => {
-      await put(old, over);
-      toast.success(t("prices.saved", { name, price: money(old, currency) }));
+    const undo = async (over?: number) => {
+      try {
+        if (own === null) {
+          await remove(over);
+          toast.success(removed);
+        } else {
+          await put(own, over);
+          toast.success(
+            t("prices.saved", { name, price: money(own, currency) }),
+          );
+        }
+      } catch (error) {
+        refuseError(error);
+      }
     };
-    if (price === "") {
-      if (own === null) return;
-      await remove(version);
-      sayWithUndo(removed, () => restore(own));
-      return;
+    const sayWithUndo = (said: string, over?: number) =>
+      toast.success(said, {
+        action: {
+          label: t("common:actions.undo"),
+          onClick: () => void undo(over),
+        },
+      });
+    try {
+      if (price === "") {
+        if (own === null) return;
+        await remove(version);
+        sayWithUndo(removed);
+        return;
+      }
+      if (before !== null && Number(price) === Number(before)) return;
+      const saved = await put(price, version);
+      sayWithUndo(
+        before === null
+          ? t("prices.saved", { name, price: money(price, currency) })
+          : t("prices.changed", {
+              name,
+              price: money(price, currency),
+              old: money(before, currency),
+            }),
+        saved.version ?? undefined,
+      );
+    } catch (error) {
+      refuseError(error);
     }
-    if (before !== null && Number(price) === Number(before)) return;
-    const saved = await put(price, version);
-    const savedVersion = saved.version ?? undefined;
-    sayWithUndo(
-      before === null
-        ? t("prices.saved", { name, price: money(price, currency) })
-        : t("prices.changed", {
-            name,
-            price: money(price, currency),
-            old: money(before, currency),
-          }),
-      async () => {
-        if (own !== null) return restore(own, savedVersion);
-        await remove(savedVersion);
-        toast.success(removed);
-      },
-    );
   };
   const commit = () => {
     if (draft === null) return;
@@ -162,7 +167,7 @@ export function PriceCell({
       return;
     }
     setDraft(null);
-    void attempt(() => save(draft));
+    void save(draft);
   };
   return (
     <Input
