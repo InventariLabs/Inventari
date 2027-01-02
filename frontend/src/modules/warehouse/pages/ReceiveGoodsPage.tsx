@@ -384,7 +384,7 @@ export default function ReceiveGoodsPage() {
         <ReceivePhoneStart
           door={phone.door}
           counting={phone.sheetOpen}
-          hasOrder={order.chosen !== null}
+          orderId={order.chosen?.id ?? null}
           ordersLoading={order.loading}
           goods={goods}
           error={checks.problems.loose ?? checks.postError}

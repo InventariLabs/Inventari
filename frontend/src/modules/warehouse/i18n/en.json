@@ -2372,6 +2372,7 @@
       "notice_one": "{{number}} already has an open receipt holding part of what it still owes. Receive the rest through it, or this delivery may be refused as more than the order allows.",
       "notice_other": "{{number}} already has {{count}} open receipts holding part of what it still owes. Receive the rest through them, or this delivery may be refused as more than the order allows.",
       "receiveThrough": "Receive through {{number}}",
+      "finishDraft": "Finish draft {{suffix}}",
       "loadFailed": "Could not check whether this order already has an open receipt."
     },
     "shortLine": "Less than ordered",
@@ -2420,8 +2421,7 @@
       "openPartner": "Open the partner",
       "saveFailed": "Could not save the draft.",
       "countFailed": "The count was not saved and nothing was received. Try again.",
-      "previewFailed": "Could not work out where the lines go. The plan will follow the rules when you post.",
-      "startFailed": "Could not start receiving. The receipt waits as a draft."
+      "previewFailed": "Could not work out where the lines go. The plan will follow the rules when you post."
     },
     "success": {
       "heading": "Goods received",

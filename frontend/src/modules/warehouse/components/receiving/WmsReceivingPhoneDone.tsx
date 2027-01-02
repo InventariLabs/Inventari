@@ -9,9 +9,11 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityValue } from "@/utils/formatters";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
+import RefusalDocuments from "@/modules/warehouse/components/RefusalDocuments";
 import { isRaisedTypedCount } from "@/modules/warehouse/lineStatus";
 import { useCompleteDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
+import { refusalDocuments } from "@/modules/warehouse/lib/refusalDocuments";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 // The saved answers after which the server opens a backorder for a line that
@@ -201,9 +203,19 @@ export default function WmsReceivingPhoneDone({
           />
         ) : complete.isError ? (
           <div className="space-y-3">
-            <p role="alert" className="text-sm text-on-danger">
+            <p
+              role="alert"
+              className="whitespace-pre-line text-sm text-on-danger"
+            >
               {extractApiError(complete.error, t("errors.completeFailed"))}
             </p>
+            <RefusalDocuments
+              documents={refusalDocuments(complete.error)}
+              onOpen={(path) => {
+                onClose();
+                navigate(path);
+              }}
+            />
             <Button onClick={() => post({ id: documentId })}>
               {t("receiving.error.retry")}
             </Button>

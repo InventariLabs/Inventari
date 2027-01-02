@@ -274,17 +274,16 @@ const OPEN_RECEIPT_STATUSES = new Set([
  * posting refuse. Public HTTP contract.
  */
 export function useOrderOpenReceipts(orderId: string | null) {
-  const { data, error, isError, refetch } = useModuleQuery<LinkedReceipt[]>(
-    "purchase_orders",
-    {
-      queryKey: queryKeys.purchaseOrders.linkedReceipts(orderId ?? ""),
-      queryFn: () =>
-        getEveryPage<LinkedReceipt>(
-          `/purchase-orders/${orderId}/linked-receipts`,
-        ),
-      extraEnabled: Boolean(orderId),
-    },
-  );
+  const { data, error, isError, isLoading, refetch } = useModuleQuery<
+    LinkedReceipt[]
+  >("purchase_orders", {
+    queryKey: queryKeys.purchaseOrders.linkedReceipts(orderId ?? ""),
+    queryFn: () =>
+      getEveryPage<LinkedReceipt>(
+        `/purchase-orders/${orderId}/linked-receipts`,
+      ),
+    extraEnabled: Boolean(orderId),
+  });
   const receipts = useMemo(
     () =>
       (data ?? []).filter(
@@ -295,5 +294,5 @@ export function useOrderOpenReceipts(orderId: string | null) {
   );
   // A failed read is not "no open receipts": the caller says it could not
   // look, rather than staying silent as if there were none.
-  return { receipts, error, isError, refetch };
+  return { receipts, error, isError, isLoading, refetch };
 }

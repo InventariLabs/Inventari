@@ -19,6 +19,7 @@ import { ReceiveScanField } from "./ReceiveScanField";
 import { isTakenIn, typedAmount, type ReceiveDraftLine } from "./receiveDraft";
 import { useGoodsAnswer } from "./ScannedGoodsAnswer";
 import { useScannedGoods, type PhoneGoods } from "./useScannedGoods";
+import { useContinueReceipt } from "@/modules/warehouse/hooks/useContinueReceipt";
 
 /** The phone's one door into the receiving session. */
 export interface PhoneDoor {
@@ -30,8 +31,8 @@ interface Props {
   door: PhoneDoor;
   /** The counting session stands over this screen and takes the scans. */
   counting: boolean;
-  /** A waiting order is chosen: the delivery has lines to walk. */
-  hasOrder: boolean;
+  /** The chosen waiting order, whose lines the delivery has to walk. */
+  orderId: string | null;
   ordersLoading: boolean;
   goods: PhoneGoods;
   /** What stops the start: a missing field, or the save the server refused. */
@@ -155,6 +156,79 @@ function TypeNameButton({
 }
 
 /**
+ * The bottom bar: scanning, then receiving what is listed. While the order has
+ * an open receipt, carrying on with that one is the bar's action and starting
+ * another stands above it.
+ */
+function StartBar({
+  door,
+  lineCount,
+  carryOn,
+  waiting,
+  scan,
+  onTypeName,
+  error,
+}: {
+  door: PhoneDoor;
+  lineCount: number;
+  carryOn: ReturnType<typeof useContinueReceipt>["action"];
+  /** What the start would take in is not all known yet. */
+  waiting: boolean;
+  scan: { id: string; label: string; onClick: () => void };
+  onTypeName: () => void;
+  error: string | null;
+}) {
+  const { t } = useTranslation("warehouse");
+  const start = {
+    label: door.starting
+      ? t("receive.phone.starting")
+      : t("receive.phone.receiveLines", { count: lineCount }),
+    disabled: waiting,
+    isLoading: door.starting,
+    onClick: door.onStart,
+  };
+
+  return (
+    <>
+      {carryOn && lineCount > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full"
+          disabled={start.disabled}
+          isLoading={start.isLoading}
+          onClick={start.onClick}
+        >
+          {start.label}
+        </Button>
+      )}
+
+      <ActionBar
+        {...(lineCount > 0 || carryOn
+          ? { second: scan, next: carryOn ?? start }
+          : {
+              second: {
+                label: t("receive.phone.typeName"),
+                onClick: onTypeName,
+              },
+              next: scan,
+            })}
+      >
+        {error && (
+          <p
+            role="alert"
+            className="w-full whitespace-pre-line text-sm text-on-danger"
+          >
+            {error}
+          </p>
+        )}
+      </ActionBar>
+    </>
+  );
+}
+
+/**
  * Receiving on a phone, up to the counting: the goods are scanned or named in
  * any order with the delivery's own fields, with the camera in reach in the
  * bottom bar and what was taken in listed above the form.
@@ -167,13 +241,18 @@ function TypeNameButton({
 export function ReceivePhoneStart({
   door,
   counting,
-  hasOrder,
+  orderId,
   ordersLoading,
   goods,
   error,
   children,
 }: Props) {
   const { t } = useTranslation("warehouse");
+  const hasOrder = orderId !== null;
+  // Not while a start is under way: the receipt it makes is the order's too.
+  const carryOn = useContinueReceipt(
+    door.starting || counting ? null : orderId,
+  );
   const [open, setOpen] = useState<"camera" | "name" | null>(null);
   const scanned = useScannedGoods(goods);
   const { answer, clear } = scanned;
@@ -248,38 +327,20 @@ export function ReceivePhoneStart({
         </Card>
       )}
 
-      <ActionBar
-        {...(goods.lines.length > 0
-          ? {
-              second: scan,
-              next: {
-                label: door.starting
-                  ? t("receive.phone.starting")
-                  : t("receive.phone.receiveLines", {
-                      count: goods.lines.length,
-                    }),
-                // While the supplier's orders are read, the goods of one may
-                // still be on their way onto the sheet, as is the product of a
-                // code still being looked up.
-                disabled: (ordersLoading && !hasOrder) || scanned.searching,
-                isLoading: door.starting,
-                onClick: door.onStart,
-              },
-            }
-          : {
-              second: {
-                label: t("receive.phone.typeName"),
-                onClick: typeName,
-              },
-              next: scan,
-            })}
-      >
-        {error && (
-          <p role="alert" className="w-full text-sm text-on-danger">
-            {error}
-          </p>
-        )}
-      </ActionBar>
+      <StartBar
+        door={door}
+        lineCount={goods.lines.length}
+        carryOn={carryOn.action}
+        // While the supplier's orders and the order's receipts are read, the
+        // goods of one may still be on their way onto the sheet, as is the
+        // product of a code still being looked up.
+        waiting={
+          (ordersLoading && !hasOrder) || carryOn.loading || scanned.searching
+        }
+        scan={scan}
+        onTypeName={typeName}
+        error={error}
+      />
 
       {inCamera && (
         <ReceiveCamera

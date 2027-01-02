@@ -820,7 +820,9 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock_record_elsewhere: str
     stock_would_go_negative: str
     stock_reserved_over_quantity: str
+    order_line_named: str
     document_exceeds_order_line: str
+    document_exceeds_order_line_held: str
     over_receipt_needs_permission: str
     over_receipt_confirm_surplus: str
     over_receipt_confirm_order_surplus: str

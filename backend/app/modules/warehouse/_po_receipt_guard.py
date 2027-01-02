@@ -16,6 +16,7 @@ its line's unit, and both go through :func:`quantity_in_unit_async`.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
@@ -87,16 +88,29 @@ async def order_line_units_async(
     return await orders.get_order_line_units_async(db, org_id, po_line_ids)
 
 
-async def committed_by_others_async(
+@dataclass(frozen=True)
+class OrderLineClaim:
+    """What one document line has already spoken for on an order line."""
+
+    po_line_id: UUID
+    document_id: UUID
+    number: str
+    type: str
+    status: str
+    #: In the product's stock unit.
+    quantity: Decimal
+
+
+async def order_line_claims_async(
     db: AsyncSession,
     org_id: UUID,
     doc_id: UUID | None,
     po_line_ids: list[UUID],
-) -> dict[UUID, Decimal]:
-    """``{po_line_id: quantity other documents have already spoken for}``.
+) -> list[OrderLineClaim]:
+    """The claims of documents other than *doc_id* on *po_line_ids*.
 
     A completed receipt counts what it brought, an open one what it expects.
-    Cancelled documents and the one being weighed are left out.
+    Cancelled documents are left out.
     """
     query = (
         select(
@@ -105,6 +119,9 @@ async def committed_by_others_async(
             DocumentLine.expected_quantity,
             DocumentLine.product_template_id,
             DocumentLine.uom_id,
+            Document.id,
+            Document.number,
+            Document.type,
             Document.status,
         )
         .join(Document, Document.id == DocumentLine.document_id)
@@ -113,17 +130,21 @@ async def committed_by_others_async(
             Document.organization_id == org_id,
             Document.status != DocumentStatus.CANCELLED.value,
         )
+        .order_by(Document.created_at)
     )
     if doc_id is not None:
         query = query.where(Document.id != doc_id)
     result = await db.execute(query)
-    totals: dict[UUID, Decimal] = {}
+    claims: list[OrderLineClaim] = []
     for (
         po_line_id,
         done,
         expected,
         template_id,
         uom_id,
+        document_id,
+        number,
+        doc_type,
         doc_status,
     ) in result.all():
         if doc_status == DocumentStatus.COMPLETED.value:
@@ -133,7 +154,24 @@ async def committed_by_others_async(
         taken = await quantity_in_unit_async(
             db, org_id, template_id, taken or Decimal('0'), uom_id, None
         )
-        totals[po_line_id] = totals.get(po_line_id, Decimal('0')) + taken
+        claims.append(
+            OrderLineClaim(po_line_id, document_id, number, doc_type, doc_status, taken)
+        )
+    return claims
+
+
+async def committed_by_others_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_id: UUID | None,
+    po_line_ids: list[UUID],
+) -> dict[UUID, Decimal]:
+    """``{po_line_id: quantity other documents have already spoken for}``."""
+    totals: dict[UUID, Decimal] = {}
+    for claim in await order_line_claims_async(db, org_id, doc_id, po_line_ids):
+        totals[claim.po_line_id] = (
+            totals.get(claim.po_line_id, Decimal('0')) + claim.quantity
+        )
     return totals
 
 
@@ -168,15 +206,14 @@ async def assert_line_over_receipt_allowed_async(
                 quantity,
                 doc_line.uom_id,
             )
-            await assert_over_receipt_allowed_async(
+            await assert_order_surplus_allowed_async(
                 db,
                 org_id,
+                doc_line,
                 quantity=quantity_stock,
-                basis=remaining,
+                remaining=remaining,
                 may_exceed=may_exceed,
-                product=doc_line.name,
-                product_template_id=doc_line.product_template_id,
-                order_line_id=doc_line.source_po_line_id,
+                exclude_doc_id=exclude_doc_id,
             )
             return
     if doc_line is not None and doc_line.expected_is_count:
@@ -193,6 +230,41 @@ async def assert_line_over_receipt_allowed_async(
         ),
         uom_id=doc_line.uom_id if doc_line is not None else None,
     )
+
+
+async def assert_order_surplus_allowed_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_line: DocumentLine,
+    *,
+    quantity: Decimal,
+    remaining: Decimal,
+    may_exceed: bool,
+    exclude_doc_id: UUID | None,
+) -> None:
+    """Refuse *quantity* past what is *remaining* on the order line *doc_line* names.
+
+    Both are in the product's stock unit; *exclude_doc_id* is what
+    ``order_line_remaining_async`` left out to find *remaining*.
+    """
+    from ._over_receipt import order_label_async, order_surplus_async
+
+    if quantity <= remaining or doc_line.source_po_line_id is None:
+        return
+    refused = await order_surplus_async(
+        db,
+        org_id,
+        quantity=quantity,
+        remaining=remaining,
+        may_exceed=may_exceed,
+        product=doc_line.name,
+        order_label=await order_label_async(db, org_id, doc_line.source_po_line_id),
+        order_line_id=doc_line.source_po_line_id,
+        excluding_document_id=exclude_doc_id,
+        product_template_id=doc_line.product_template_id,
+    )
+    if refused is not None:
+        raise refused
 
 
 async def order_line_remaining_async(

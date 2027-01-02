@@ -11,12 +11,13 @@ is asked to confirm a surplus past tolerance (``OverReceiptRefusedError`` carrie
 question).
 
 Quantities are in the caller's unit; against an order line the caller converts to the
-stock unit first, as ``_po_receipt_guard`` does.
+stock unit first, as ``_po_receipt_guard`` does. A refusal on an order line names the
+open documents that hold the rest of it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
@@ -34,6 +35,8 @@ from app.i18n.service import (
 )
 
 from ._order_side import order_side_async
+from ._po_receipt_guard import OrderLineClaim, order_line_claims_async
+from .models import DocumentStatus
 
 if TYPE_CHECKING:
     from .models import DocumentLine
@@ -93,12 +96,32 @@ class OverReceiptRefusedError(ValueError):
     """A surplus past the tolerance, refused for want of the permission.
 
     The message is the refusal; *question* is what a permission holder is asked instead,
-    naming the surplus and line in the reader's language.
+    naming the surplus and line in the reader's language, and ``None`` when a yes would
+    not help. *holders* are the claims of open documents on the order line; the answer
+    names those documents beside the message.
     """
 
-    def __init__(self, message: str, *, question: str) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        question: str | None,
+        holders: Sequence[OrderLineClaim] = (),
+    ) -> None:
         super().__init__(message)
         self.question = question
+        self.holders = tuple(holders)
+        documents = {
+            claim.document_id: {
+                'id': str(claim.document_id),
+                'number': claim.number,
+                'type': claim.type,
+                'status': claim.status,
+            }
+            for claim in self.holders
+        }
+        #: What ``app.main`` adds to the error's ``detail``.
+        self.answer_extra = {'documents': list(documents.values())} if documents else {}
 
 
 class SurplusNeedsConfirmationError(AppException):
@@ -125,7 +148,7 @@ def asking_the_holder(may_exceed: bool) -> Iterator[None]:
     try:
         yield
     except OverReceiptRefusedError as exc:
-        if may_exceed:
+        if may_exceed and exc.question:
             raise SurplusNeedsConfirmationError(exc.question) from exc
         raise
 
@@ -149,6 +172,13 @@ async def _unit_symbol_async(
     return uom.symbol if uom is not None else None
 
 
+def _figure(quantity: Decimal, unit: str | None) -> str:
+    """*quantity* as a sentence states it, with its *unit*."""
+    lang = get_current_lang()
+    suffix = f' {get_unit_label(unit, lang)}' if unit else ''
+    return stated_quantity(quantity, lang) + suffix
+
+
 def surplus_question(
     *,
     product: str | None,
@@ -163,12 +193,11 @@ def surplus_question(
     order line is named by order number and line number (*order_label*).
     """
     lang = get_current_lang()
-    suffix = f' {get_unit_label(unit, lang)}' if unit else ''
     figures = {
         'product': product or '',
-        'quantity': stated_quantity(quantity, lang) + suffix,
-        'surplus': stated_quantity(quantity - basis, lang) + suffix,
-        'basis': stated_quantity(basis, lang) + suffix,
+        'quantity': _figure(quantity, unit),
+        'surplus': _figure(quantity - basis, unit),
+        'basis': _figure(basis, unit),
     }
     if order_label is None:
         return get_error_message('over_receipt_confirm_surplus', lang, **figures)
@@ -182,7 +211,7 @@ def surplus_question(
     )
 
 
-async def _order_label_async(
+async def order_label_async(
     db: AsyncSession, org_id: UUID, order_line_id: UUID | None
 ) -> tuple[str, int] | None:
     """How the order names the line, when the order is there to be asked."""
@@ -271,42 +300,87 @@ async def order_surplus_async(
     may_exceed: bool,
     product: str | None,
     order_label: tuple[str, int] | None,
+    order_line_id: UUID,
+    excluding_document_id: UUID | None,
     product_template_id: UUID | None = None,
     uom_id: UUID | None = None,
-) -> tuple[str, str] | None:
-    """The refusal and the holder's question for a surplus on an order line.
+) -> OverReceiptRefusedError | None:
+    """The refusal of a surplus on an order line, for the caller to raise.
 
     *quantity* is past *remaining* on the order line, both in the product's stock unit,
-    taken from *product_template_id*, or *uom_id* for a product that has none. ``None``
-    when the surplus may stand (permission held, or within tolerance). Past the hard
-    ceiling it is refused for anyone, with no question. Otherwise returns both.
+    taken from *product_template_id*, or *uom_id* for a product that has none.
+    *excluding_document_id* is the document being weighed. ``None`` when the surplus
+    may stand (permission held, or within tolerance). Past the hard ceiling it is
+    refused for anyone, with no question.
     """
-    await assert_under_ceiling_async(db, org_id, quantity=quantity, basis=remaining)
-    if may_exceed:
-        return None
+    # Other documents may have taken more than was ordered; none is left then.
+    left = max(remaining, Decimal('0'))
+    past_ceiling: ServiceRejectionError | None = None
+    try:
+        await assert_under_ceiling_async(db, org_id, quantity=quantity, basis=left)
+    except ServiceRejectionError as exc:
+        past_ceiling = exc
     tolerance = await over_receipt_tolerance_percent_async(db, org_id)
-    if quantity <= over_receipt_ceiling(remaining, tolerance):
+    if past_ceiling is None and (
+        may_exceed or quantity <= over_receipt_ceiling(left, tolerance)
+    ):
         return None
-    refusal = get_error_message(
-        'document_exceeds_order_line',
-        get_current_lang(),
-        quantity=quantity,
-        remaining=remaining,
-        tolerance=tolerance,
-    )
-    question = surplus_question(
-        product=product,
-        quantity=quantity,
-        basis=remaining,
-        unit=await _unit_symbol_async(
-            db, org_id, uom_id=None, product_template_id=product_template_id
+    holders = [
+        claim
+        for claim in await order_line_claims_async(
+            db, org_id, excluding_document_id, [order_line_id]
         )
-        or await _unit_symbol_async(
-            db, org_id, uom_id=uom_id, product_template_id=None
-        ),
-        order_label=order_label,
+        if claim.status != DocumentStatus.COMPLETED.value and claim.quantity > 0
+    ]
+    if past_ceiling is not None and not holders:
+        raise past_ceiling
+
+    unit = await _unit_symbol_async(
+        db, org_id, uom_id=None, product_template_id=product_template_id
+    ) or await _unit_symbol_async(db, org_id, uom_id=uom_id, product_template_id=None)
+    lang = get_current_lang()
+    where = product or ''
+    if order_label is not None:
+        order_number, line_number = order_label
+        where = get_error_message(
+            'order_line_named',
+            lang,
+            order=order_number,
+            line=line_number,
+            product=where,
+        )
+    figures = {
+        'where': where,
+        'quantity': _figure(quantity, unit),
+        'remaining': _figure(left, unit),
+    }
+    if holders:
+        held = sum((claim.quantity for claim in holders), Decimal('0'))
+        refusal = get_error_message(
+            'document_exceeds_order_line_held',
+            lang,
+            held=_figure(held, unit),
+            **figures,
+        )
+    else:
+        refusal = get_error_message(
+            'document_exceeds_order_line',
+            lang,
+            tolerance=stated_quantity(tolerance, lang),
+            **figures,
+        )
+    question = (
+        None
+        if past_ceiling is not None
+        else surplus_question(
+            product=product,
+            quantity=quantity,
+            basis=left,
+            unit=unit,
+            order_label=order_label,
+        )
     )
-    return refusal, question
+    return OverReceiptRefusedError(refusal, question=question, holders=holders)
 
 
 async def assert_over_receipt_allowed_async(
@@ -319,15 +393,13 @@ async def assert_over_receipt_allowed_async(
     product: str | None = None,
     product_template_id: UUID | None = None,
     uom_id: UUID | None = None,
-    order_line_id: UUID | None = None,
 ) -> None:
     """Refuse *quantity* past *basis* when the caller may not exceed tolerance.
 
     *quantity* is what the line would stand at after this action; *basis* is its
-    expected quantity, or what is left on the order line it names (*order_line_id*). The
-    permission lifts the tolerance up to the hard ceiling. *product* and the order line
-    are what a holder is asked about, in *uom_id*, else the stock unit of
-    *product_template_id*.
+    expected quantity (a line naming an order line goes to ``order_surplus_async``). The
+    permission lifts the tolerance up to the hard ceiling. *product* is what a holder is
+    asked about, in *uom_id*, else the stock unit of *product_template_id*.
     """
     if quantity <= basis:
         return
@@ -337,20 +409,20 @@ async def assert_over_receipt_allowed_async(
     tolerance = await over_receipt_tolerance_percent_async(db, org_id)
     if quantity <= over_receipt_ceiling(basis, tolerance):
         return
+    unit = await _unit_symbol_async(
+        db, org_id, uom_id=uom_id, product_template_id=product_template_id
+    )
     raise OverReceiptRefusedError(
         get_error_message(
             'over_receipt_needs_permission',
             get_current_lang(),
-            quantity=quantity,
-            tolerance=tolerance,
+            quantity=_figure(quantity, unit),
+            tolerance=stated_quantity(tolerance, get_current_lang()),
         ),
         question=surplus_question(
             product=product,
             quantity=quantity,
             basis=basis,
-            unit=await _unit_symbol_async(
-                db, org_id, uom_id=uom_id, product_template_id=product_template_id
-            ),
-            order_label=await _order_label_async(db, org_id, order_line_id),
+            unit=unit,
         ),
     )

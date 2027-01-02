@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
     confirm_document,
     create_document,
 )
@@ -393,3 +394,166 @@ class TestTheOrderSaysWhatArrivedHeld:
         line = read.json()['lines'][0]
         assert Decimal(line['quantity_received']) == 20
         assert Decimal(line['quantity_held']) == 2
+
+
+def _receipt(
+    client: TestClient,
+    headers: dict[str, str],
+    order: dict[str, Any],
+    *,
+    location_id: Any,
+    quantity: str,
+    confirm: bool,
+) -> Any:
+    """The answer to saving a receipt of *quantity* against the order's line."""
+    return client.post(
+        '/api/v1/warehouse/documents',
+        headers=headers,
+        params={'confirm': confirm},
+        json={
+            'type': 'IN',
+            'partner_id': order['partner_id'],
+            'target_location_id': str(location_id),
+            'lines': [
+                {
+                    'product_template_id': order['lines'][0]['product_template_id'],
+                    'expected_quantity': quantity,
+                    'source_po_line_id': order['lines'][0]['id'],
+                }
+            ],
+        },
+    )
+
+
+def _receipts_of(
+    client: TestClient, headers: dict[str, str], order: dict[str, Any]
+) -> list[dict[str, Any]]:
+    response = client.get(
+        f'/api/v1/purchase-orders/{order["id"]}/linked-receipts', headers=headers
+    )
+    assert response.status_code == status.HTTP_200_OK, response.text
+    return cast(list[dict[str, Any]], response.json()['items'])
+
+
+@pytest.mark.integration
+class TestASecondReceiptOfTheSameGoods:
+    def test_a_receipt_saved_and_confirmed_at_once_leaves_nothing_when_refused(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        po_org: Organization,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template: Any,
+        po_location: Any,
+    ) -> None:
+        receiver = _receiver(h, po_org)
+        order = _confirmed_order(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template.id,
+            quantity=6,
+        )
+        first = _receipt(
+            client,
+            receiver,
+            order,
+            location_id=po_location.id,
+            quantity='6',
+            confirm=True,
+        )
+        assert first.status_code == status.HTTP_201_CREATED, first.text
+        assert first.json()['status'] == 'CONFIRMED'
+
+        second = _receipt(
+            client,
+            receiver,
+            order,
+            location_id=po_location.id,
+            quantity='6',
+            confirm=True,
+        )
+
+        assert second.status_code == status.HTTP_400_BAD_REQUEST, second.text
+        receipts = _receipts_of(client, po_auth_headers, order)
+        assert [r['id'] for r in receipts] == [first.json()['id']]
+
+    @pytest.mark.parametrize('door', ['completion', 'counting'])
+    def test_the_refusal_names_the_drafts_that_hold_the_quantity(
+        self,
+        door: str,
+        client: TestClient,
+        h: ModuleTestHelper,
+        po_org: Organization,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template: Any,
+        po_location: Any,
+    ) -> None:
+        receiver = _receiver(h, po_org)
+        order = _confirmed_order(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template.id,
+            quantity=14,
+        )
+        first = _receipt(
+            client,
+            receiver,
+            order,
+            location_id=po_location.id,
+            quantity='14',
+            confirm=True,
+        ).json()
+        drafts = [
+            _receipt(
+                client,
+                receiver,
+                order,
+                location_id=po_location.id,
+                quantity=quantity,
+                confirm=False,
+            ).json()
+            for quantity in ('14', '20')
+        ]
+
+        if door == 'completion':
+            refused = ask_to_complete(client, receiver, first['id'])
+        else:
+            session = client.post(
+                f'/api/v1/warehouse/documents/{first["id"]}/receiving/start',
+                headers=receiver,
+            ).json()
+            refused = client.post(
+                f'/api/v1/warehouse/documents/{first["id"]}/receiving/'
+                f'{session["id"]}/short-receive',
+                headers=receiver,
+                json={
+                    'line_id': session['lines'][0]['id'],
+                    'received_quantity': '15',
+                    'discrepancy_code': 'SURPLUS',
+                },
+            )
+
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        quantity = '14' if door == 'completion' else '15'
+        assert detail['message'] == (
+            f'{order["number"]}, line 1 (Test Product): receiving {quantity} '
+            'is more than the 0 left to receive on the order, because other '
+            'receipts not booked yet hold 34. Book them first, or delete or cancel the ones not needed.'
+        )
+        assert sorted(detail['documents'], key=lambda d: d['id']) == sorted(
+            (
+                {
+                    'id': draft['id'],
+                    'number': draft['number'],
+                    'type': 'IN',
+                    'status': 'DRAFT',
+                }
+                for draft in drafts
+            ),
+            key=lambda d: d['id'],
+        )
