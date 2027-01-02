@@ -278,8 +278,7 @@ export function OrderLinesEditor({
             </Button>
             {canKeep &&
             line.product &&
-            (kept[line.product.id] ||
-              !priceInCurrency(line.product, currency)) ? (
+            !priceInCurrency(line.product, currency) ? (
               <KeepPrice
                 product={line.product}
                 typed={line.unitPrice}
