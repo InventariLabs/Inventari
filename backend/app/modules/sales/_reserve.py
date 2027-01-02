@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import DocumentStateDTO
-from app.core.module_sdk import ServiceRejectionError
+from app.core.module_sdk import QUARANTINE_REASON, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.warehouse.schemas import (
     DocumentCreate,
@@ -34,7 +34,6 @@ from app.modules.warehouse.warehouse_api import (
 
 from ._invoice import follow_returns, write_shipment_records
 from ._orders import MODULE, touch
-from ._settings import QUARANTINE
 from ._shelf_life import expires_from, min_days_left
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
 
@@ -135,7 +134,7 @@ async def dispatch_shelves_many(
             shelf
             for shelf in shelves
             if shelf not in held_back
-            or (place in held_back and held_back[shelf] != QUARANTINE)
+            or (place in held_back and held_back[shelf] != QUARANTINE_REASON)
         ]
         for (place, partner), shelves in zones.items()
     }

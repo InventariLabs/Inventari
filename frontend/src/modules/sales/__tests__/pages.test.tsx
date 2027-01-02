@@ -1135,7 +1135,8 @@ describe("an order", () => {
     const offers = requests.filter((params) => !params.has("ids"));
     expect(offers.length).toBeGreaterThan(0);
     for (const params of offers) {
-      expect(params.get("exclude_held_back")).toBe("true");
+      expect(params.get("exclude_quarantine")).toBe("true");
+      expect(params.has("exclude_held_back")).toBe(false);
     }
   });
 
@@ -2593,7 +2594,7 @@ describe("the prices screen", () => {
       );
     });
 
-    it("asks only for locations goods are not held back in", async () => {
+    it("leaves out quarantine locations only", async () => {
       const requests = serveLocations([
         { id: "loc-main", name: "Main Warehouse" },
       ]);
@@ -2608,7 +2609,8 @@ describe("the prices screen", () => {
       const offers = requests.filter((params) => !params.has("ids"));
       expect(offers.length).toBeGreaterThan(0);
       for (const params of offers) {
-        expect(params.get("exclude_held_back")).toBe("true");
+        expect(params.get("exclude_quarantine")).toBe("true");
+        expect(params.has("exclude_held_back")).toBe(false);
       }
     });
   });

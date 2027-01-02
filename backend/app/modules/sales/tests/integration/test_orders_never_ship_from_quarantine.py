@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -91,6 +92,83 @@ def test_the_settings_refuse_quarantine_and_every_place_inside_it(
     for held in (shelf, inside):
         _refused(_ship_from(client, headers, held))
         assert _settings(client, headers)['dispatch_location_id'] == str(main.id)
+
+
+def _receiving_area(
+    client: TestClient, headers: dict[str, str], warehouse: StorageLocation
+) -> str:
+    response = client.put(
+        f'/api/v1/warehouse/putaway/receiving-modes/{warehouse.id}',
+        headers=headers,
+        json={'two_step': True},
+    )
+    assert response.status_code == 200, response.text
+    area: str = response.json()['receiving_location_id']
+    return area
+
+
+def _offered(client: TestClient, headers: dict[str, str]) -> set[str]:
+    """What a picker of dispatch places asks the location list for."""
+    response = client.get(
+        '/api/v1/locations',
+        headers=headers,
+        params={'limit': 200, 'exclude_quarantine': 'true'},
+    )
+    assert response.status_code == 200, response.text
+    return {row['id'] for row in response.json()['items']}
+
+
+def test_a_receiving_area_is_still_a_place_to_ship_from(
+    client: TestClient,
+    headers: dict[str, str],
+    h: ModuleTestHelper,
+    db_session: Session,
+    sales_org: Organization,
+    sales_user: User,
+    shelf: StorageLocation,
+    main: StorageLocation,
+) -> None:
+    storage_type = db_session.get(StorageType, shelf.storage_type_id)
+    assert storage_type is not None
+    inside = h.create_storage_location(
+        sales_org, storage_type, sales_user, name='Cage', parent_id=shelf.id
+    )
+    area = _receiving_area(client, headers, main)
+    _quarantine(client, headers, shelf)
+
+    offered = _offered(client, headers)
+
+    assert {area, str(main.id)} <= offered
+    assert not {str(shelf.id), str(inside.id)} & offered
+    saved = client.put(
+        f'{API}/settings', headers=headers, json={'dispatch_location_id': area}
+    )
+    assert saved.status_code == 200, saved.text
+
+
+def test_quarantine_inside_a_receiving_area_is_still_quarantine(
+    client: TestClient,
+    headers: dict[str, str],
+    h: ModuleTestHelper,
+    db_session: Session,
+    sales_org: Organization,
+    sales_user: User,
+    shelf: StorageLocation,
+    main: StorageLocation,
+) -> None:
+    storage_type = db_session.get(StorageType, shelf.storage_type_id)
+    assert storage_type is not None
+    area = _receiving_area(client, headers, main)
+    held = h.create_storage_location(
+        sales_org, storage_type, sales_user, name='Held', parent_id=UUID(area)
+    )
+    _quarantine(client, headers, held)
+
+    offered = _offered(client, headers)
+
+    assert area in offered
+    assert str(held.id) not in offered
+    _refused(_ship_from(client, headers, held))
 
 
 def test_an_order_refuses_quarantine_as_its_own_place(
