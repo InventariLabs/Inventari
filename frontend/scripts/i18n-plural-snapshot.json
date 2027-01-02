@@ -525,10 +525,6 @@
     "one": "05f64e303294",
     "other": "9ad8ddb497b4"
   },
-  "warehouse|de|picker.selectedCount": {
-    "one": "678948d4d96f",
-    "other": "5e05e6cc3e0c"
-  },
   "warehouse|de|picking.summary_picked": {
     "one": "6d4266fd3a10",
     "other": "0dd6436afaec"
@@ -660,10 +656,6 @@
   "warehouse|en|picker.lineCount": {
     "one": "d1ecad4ae1d1",
     "other": "34d726f8f741"
-  },
-  "warehouse|en|picker.selectedCount": {
-    "one": "d7f1bf9254f7",
-    "other": "34d93854c76b"
   },
   "warehouse|en|picking.summary_picked": {
     "one": "7677b3faf247",
@@ -797,10 +789,6 @@
     "one": "d8d8608508a6",
     "other": "c48fcd9a97df"
   },
-  "warehouse|es|picker.selectedCount": {
-    "one": "2048319eb975",
-    "other": "ee109852c0ac"
-  },
   "warehouse|es|picking.summary_picked": {
     "one": "6fdbc8c40b39",
     "other": "1c5268151118"
@@ -932,10 +920,6 @@
   "warehouse|fr|picker.lineCount": {
     "one": "b0a381a4b254",
     "other": "e0fa49931663"
-  },
-  "warehouse|fr|picker.selectedCount": {
-    "one": "e59463c28ebf",
-    "other": "bc78b249ba72"
   },
   "warehouse|fr|picking.summary_picked": {
     "one": "627a8a5781c5",
@@ -1122,12 +1106,6 @@
     "many": "b03d681402d6",
     "one": "41e54a0c1620",
     "other": "b03d681402d6"
-  },
-  "warehouse|pl|picker.selectedCount": {
-    "few": "4982e294bb5a",
-    "many": "cae0e9dc6754",
-    "one": "e3cc13dde463",
-    "other": "cae0e9dc6754"
   },
   "warehouse|pl|picking.summary_picked": {
     "few": "0e12a324196d",

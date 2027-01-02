@@ -310,7 +310,7 @@
     "deleted": "Reguła usunięta",
     "saveFailed": "Reguła nie została zapisana. Spróbuj ponownie.",
     "deleteFailed": "Reguła nie została usunięta. Spróbuj ponownie.",
-    "deleteConfirm": "Usunąć tę regułę uzupełniania?",
+    "deleteConfirm": "Usunąć regułę uzupełniania produktu „{{product}}”?",
     "emptyTitle": "Brak reguł uzupełniania",
     "emptyDescription": "Reguła uzupełniania wymaga produktu. Najpierw dodaj produkty w Inwentarzu, a potem dodaj tutaj regułę, aby otrzymywać ostrzeżenia o niskim stanie.",
     "emptyFilteredTitle": "Żadna reguła nie pasuje do filtrów",

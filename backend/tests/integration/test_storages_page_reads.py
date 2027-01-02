@@ -165,6 +165,24 @@ class TestTheListIsPagedInTheDatabase:
         assert _names(response) == ['Shelf 1']
         assert len(_names(from_root)) == 5
 
+    def test_under_lists_each_place_before_what_stands_in_it(
+        self, client, auth_headers, warehouse
+    ):
+        """Places with a walk order lead in it; the rest follow the tree, so no
+        shelf is listed above its own zone."""
+        response = client.get(
+            f'/api/v1/locations?under={warehouse["root"].id}&limit=200',
+            headers=auth_headers,
+        )
+
+        assert _names(response) == [
+            'Shelf 2',
+            'Shelf 1',
+            'Zone A',
+            'Zone B',
+            'Shelf 3',
+        ]
+
     def test_a_place_of_another_organization_is_never_named(
         self, client, auth_headers, warehouse, db_session, test_user
     ):

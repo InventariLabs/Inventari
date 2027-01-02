@@ -362,6 +362,17 @@ describe("ReorderRulesPage edit form state", () => {
     expect(form.product?.product_template_id).toBe("tpl-abc");
   });
 
+  it("names the product in the question before a rule is removed", async () => {
+    render(<PageHost />, { wrapper: createWrapper() });
+    await screen.findByText("Latte cups");
+
+    fireEvent.click(await screen.findByRole("button", { name: /delete/i }));
+
+    expect(
+      await screen.findByText("Remove the reorder rule for “Latte cups”?"),
+    ).toBeInTheDocument();
+  });
+
   it("prefills the thresholds as plain numbers, not as the wire's padded decimals", async () => {
     // "2.000" in a number input reads "2,000" in a comma-decimal browser — two
     // thousand to anyone who reads the digits the English way.

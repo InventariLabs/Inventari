@@ -302,7 +302,7 @@
     "deleted": "Rule removed",
     "saveFailed": "The rule was not saved. Try again.",
     "deleteFailed": "The rule was not removed. Try again.",
-    "deleteConfirm": "Remove this reorder rule?",
+    "deleteConfirm": "Remove the reorder rule for “{{product}}”?",
     "emptyTitle": "No reorder rules yet",
     "emptyDescription": "A reorder rule needs a product. Add products in Inventory first, then add a rule here to warn when stock runs low.",
     "emptyFilteredTitle": "No rule matches the filters",

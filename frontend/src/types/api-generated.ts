@@ -3874,8 +3874,9 @@ export interface paths {
          * Get Storages
          * @description One page of the user's storage locations, with item counts.
          *
-         *     Ordered by walk order, then name. The page is selected and counted from light
-         *     columns, so a request costs what its page holds however many locations the
+         *     Ordered by walk order, then name; with `under`, places without a walk order
+         *     follow the tree instead. The page is selected and counted from light columns,
+         *     so a request costs what its page holds however many locations the
          *     organization has.
          */
         get: operations["get_storages_api_v1_locations_get"];

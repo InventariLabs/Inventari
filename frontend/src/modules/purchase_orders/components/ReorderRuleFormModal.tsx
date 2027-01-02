@@ -78,6 +78,8 @@ function RuleLocationField({
     <div ref={ref}>
       <LocationCombobox
         {...field}
+        // Stock in a receiving area or quarantine is not there to be kept.
+        scope={{ excludeHeldBack: true }}
         label={t("reorderRules.location")}
         placeholder={t("reorderRules.selectLocation")}
         title={t("reorderRules.location")}
@@ -196,6 +198,15 @@ export function ReorderRuleFormModal({
               </div>
             )}
           />
+        )}
+
+        {!!form.id && (
+          <div>
+            <p className="text-xs font-medium text-on-secondary">
+              {t("reorderRules.product")}
+            </p>
+            <p className="text-sm text-on break-words">{form.product?.name}</p>
+          </div>
         )}
 
         <RuleLocationField
