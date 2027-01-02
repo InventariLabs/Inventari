@@ -14,6 +14,7 @@ import {
   PHONE_QUERY,
   PageActions,
   Pagination,
+  type PagingProps,
   PhoneList,
   useMediaQuery,
 } from "@/module-sdk";
@@ -236,7 +237,7 @@ function activeFilterCountOf(values: {
 /** What narrows and orders the list: a bar and a drawer, or a phone's top. */
 function RunListTop({
   address: { list, statusFilter },
-  total,
+  paging,
   onPage,
   found,
   unanswered,
@@ -244,8 +245,8 @@ function RunListTop({
   onViewMode,
 }: {
   address: ReturnType<typeof useRunListAddress>;
-  /** Everything the filters leave, on all pages. */
-  total: number;
+  /** Its total is everything the filters leave, on all pages. */
+  paging: PagingProps;
   /** The rows of this page, and those of them the search leaves. */
   onPage: number;
   found: number;
@@ -293,7 +294,7 @@ function RunListTop({
       <ProductionPhoneTop
         search={searchField}
         statusTabs={statusTabs}
-        total={total}
+        total={paging.total}
         onPage={onPage}
         found={found}
         unanswered={unanswered}
@@ -307,6 +308,7 @@ function RunListTop({
       <ListControlBar
         search={searchField}
         resultCount={list.searchInput && !unanswered ? found : undefined}
+        paging={paging}
         primaryTabs={statusTabs}
         filterButton={{
           activeCount: activeFilterCount,
@@ -386,6 +388,13 @@ function ProductionList() {
     statusFilter !== "ALL" ||
     activeFilterCountOf(list.values) > 0;
   const controlsVisible = showListControls({ isLoading, total, isNarrowed });
+  const paging = {
+    skip: list.skip,
+    limit: list.limit,
+    total,
+    onPrev: list.onPrev,
+    onNext: list.onNext,
+  };
 
   const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
   // Duplicating an order writes one, so a reader is not offered it.
@@ -435,7 +444,7 @@ function ProductionList() {
       {controlsVisible && (
         <RunListTop
           address={{ list, statusFilter }}
-          total={total}
+          paging={paging}
           onPage={orders.length}
           found={filteredOrders.length}
           unanswered={listState === "error" || listState === "loading"}
@@ -599,13 +608,7 @@ function ProductionList() {
           </div>
         ))}
 
-      <Pagination
-        skip={list.skip}
-        limit={list.limit}
-        total={total}
-        onPrev={list.onPrev}
-        onNext={list.onNext}
-      />
+      <Pagination {...paging} />
     </div>
   );
 }
