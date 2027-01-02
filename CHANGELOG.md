@@ -569,6 +569,11 @@ under each release's tag:
 
 ### Fixed
 
+- **Typing into a filled price under Sales → Prices no longer adds digits to
+  the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
+  to later orders. What you type now replaces the price, and the message names
+  the old and the new one with **Undo**. Prices saved that way before are not
+  corrected: look through the list for figures with too many digits.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
@@ -589,6 +594,9 @@ under each release's tag:
   the asset back.** It printed the name of the person who had handed it out. A
   return layout saved in your templates keeps the old line: use **Reset to
   built-in**, or write `{{received_by_name}}` on its receiving line.
+- **A picked dispatch can be completed when its packing does not load.** The
+  button that books the stock stays on the document's page, on a computer and
+  on a phone.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.

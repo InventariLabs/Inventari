@@ -610,6 +610,8 @@
     "added": "Umrechnung gespeichert.",
     "updated": "Umrechnung aktualisiert.",
     "deleted": "Umrechnung gelöscht.",
+    "delete_title": "Umrechnung löschen?",
+    "delete_message": "Umrechnung von „{{name}}“ für die Einheit {{unit}} löschen? Dies kann nicht rückgängig gemacht werden.",
     "cannot_delete_system": "Systemstandards können nicht gelöscht werden. Sie können sie stattdessen überschreiben.",
     "error_save": "Speichern fehlgeschlagen.",
     "error_delete": "Löschen fehlgeschlagen.",

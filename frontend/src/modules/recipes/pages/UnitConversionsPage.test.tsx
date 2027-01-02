@@ -15,7 +15,11 @@ const conversionsMock = vi.hoisted(() => ({
   rows: [] as unknown[],
   failure: null as Error | null,
 }));
-const mutations = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
+const mutations = vi.hoisted(() => ({
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+}));
 
 const SYSTEM_ROW = {
   id: "s1",
@@ -65,7 +69,7 @@ vi.mock("../hooks/useUnitConversions", () => ({
   }),
   useCreateUnitConversion: () => ({ mutateAsync: mutations.create }),
   useUpdateUnitConversion: () => ({ mutateAsync: mutations.update }),
-  useDeleteUnitConversion: () => ({ mutateAsync: vi.fn() }),
+  useDeleteUnitConversion: () => ({ mutateAsync: mutations.remove }),
 }));
 
 describe("UnitConversionsPage — technical keys stay out of the table", () => {
@@ -212,6 +216,20 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     );
   });
 
+  it("asks for an added row's amount once it is cleared", () => {
+    openAddForm();
+    type(/^Display name/, "Flour");
+    type(/^Source unit/, "cup");
+    type(/^Metric quantity/, "5");
+    type(/^Metric quantity/, "");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add conversion" }).at(-1)!,
+    );
+
+    expect(toast.error).toHaveBeenCalledWith("Metric quantity: Required");
+    expect(mutations.create).not.toHaveBeenCalled();
+  });
+
   it("names the quantity an edited row leaves empty", () => {
     render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
@@ -322,6 +340,61 @@ describe("UnitConversionsPage on a phone", () => {
     expect(screen.getByLabelText(/Display name/)).toBeInTheDocument();
   });
 });
+
+describe.each(["desktop", "phone"])(
+  "UnitConversionsPage — deleting an own conversion on a %s",
+  (viewport) => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      if (viewport === "phone") mockPhoneViewport();
+      conversionsMock.rows = [{ ...CUSTOM_ROW, organization_id: "org-1" }];
+      mutations.remove.mockReset().mockResolvedValue(undefined);
+    });
+
+    const pressDelete = () => {
+      render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+      if (viewport === "phone")
+        fireEvent.click(screen.getByRole("button", { name: "My house mix" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      return screen.getByRole("alertdialog");
+    };
+
+    it("asks first, naming the conversion, and keeps it on cancel", () => {
+      const dialog = pressDelete();
+
+      expect(dialog).toHaveTextContent("My house mix");
+      expect(dialog).toHaveTextContent("tbsp");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(mutations.remove).not.toHaveBeenCalled();
+    });
+
+    it("deletes once confirmed", async () => {
+      const dialog = pressDelete();
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      });
+
+      expect(mutations.remove).toHaveBeenCalledWith("c1");
+      expect(toast.success).toHaveBeenCalledWith("Conversion deleted.");
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("stays open with the reason when the delete is refused", async () => {
+      mutations.remove.mockRejectedValue(new Error("offline"));
+      const dialog = pressDelete();
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      });
+
+      expect(screen.getByRole("alertdialog")).toContainElement(
+        within(dialog).getByRole("alert"),
+      );
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe("UnitConversionsPage — a failed read", () => {
   it("says it failed instead of claiming there are no conversions", () => {

@@ -20,8 +20,11 @@ export interface RunWeights {
 export interface RunResult {
   /** Null for an output counted in pieces and for a run nothing weighs. */
   weights: RunWeights | null;
-  /** The recipe's figure for the output, in the output's unit. */
-  expectedOutput: number | null;
+  /**
+   * What the recipe's loss leaves of the weight put in, in the output's unit;
+   * null where the recipe says nothing of this batch's size.
+   */
+  recipeOutput: number | null;
   /** Null while an ingredient has no known cost. */
   unitCost: string | null;
   /** What the recipe priced one unit at when the run closed. */
@@ -67,17 +70,15 @@ export function runResult(
   measured: boolean,
 ): RunResult {
   const weights = measured ? weightsOf(order) : null;
-  let expectedOutput: number | null = null;
+  let recipeOutput: number | null = null;
   if (weights?.expectedG != null && weights.outG > 0) {
     // The recipe's expected weight, counted in the output's own unit.
-    expectedOutput =
+    recipeOutput =
       (Number(order.actual_qty) * weights.expectedG) / weights.outG;
-  } else if (order.recipe_id) {
-    expectedOutput = Number(order.planned_qty);
   }
   return {
     weights,
-    expectedOutput,
+    recipeOutput,
     unitCost:
       unpricedLinesOf(order).length > 0 ? null : (order.unit_cost ?? null),
     recipeUnitCost: recipeUnitCostOf(order),

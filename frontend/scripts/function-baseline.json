@@ -420,11 +420,6 @@
         24
       ]
     },
-    "src/modules/sales/components/OrderLinesEditor.tsx": {
-      "Arrow function": [
-        24
-      ]
-    },
     "src/modules/sales/components/OrderSheets.tsx": {
       "Arrow function": [
         25
@@ -680,7 +675,7 @@
     },
     "src/modules/warehouse/components/packing/DocumentPackingStep.tsx": {
       "PackingStepBody": [
-        24
+        23
       ]
     },
     "src/modules/warehouse/components/picking/WmsPickStep.tsx": {

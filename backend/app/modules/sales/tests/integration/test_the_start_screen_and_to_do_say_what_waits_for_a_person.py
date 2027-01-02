@@ -21,6 +21,7 @@ from app.modules.sales._work_items import list_work_items_async
 from app.modules.sales.models import SalesOrder
 from tests.integration._shelf import run_in_async_session
 
+from ._customer_door import submit
 from ._scene import API, order_of, ship, stock_line
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -82,6 +83,36 @@ class TestTheStartScreenSaysWhatWaitsForAPerson:
         assert body['counts']['owed_orders'] == 1
         assert [o['number'] for o in body['owed']] == [shipped['number']]
         assert {t['kind'] for t in body['todo']} >= {'ready', 'late'}
+
+    def test_a_late_order_stands_above_everything_else_on_start(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        """Neither a customer's order to confirm nor an urgent one not yet due
+        stands above a broken promise date."""
+        urgent = order_of(
+            client, headers, customer, [stock_line(syrup, '1')], urgent=True
+        )
+        late = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '1')],
+            promised_date=_yesterday(),
+        )
+        submit(async_engine_fixture, sales_org, customer, (syrup, '1'))
+        todo = client.get(f'{API}/start', headers=headers).json()['todo']
+        assert [t['late'] for t in todo] == [True, False, False]
+        assert todo[0]['order_id'] == late['id']
+        assert [t['kind'] for t in todo[1:]] == ['confirm', 'ready']
+        assert todo[2]['order_id'] == urgent['id']
 
     def test_an_order_that_is_done_is_still_an_order(
         self,

@@ -24,6 +24,7 @@ import { buildSubmissionPayload } from "./buildSubmissionPayload";
 import {
   apiFieldNames,
   fieldRuleErrors,
+  pieceMeasureError,
   settleUnitOnPayload,
   typedValueError,
 } from "./submitUnit";
@@ -38,6 +39,7 @@ import { useModuleValidation } from "@/hooks/useModuleValidation";
 import { changedSince } from "@/modules/shared/hooks/useRecordFields";
 import { useFieldDefinitions, useProfileContext } from "./useFieldDefinitions";
 import {
+  askableOnForm,
   useSaveAfterUnitAnswer,
   useUnitChoice,
   type PendingUnitChoice,
@@ -626,6 +628,7 @@ export function useItemForm({
     askIfDifferent,
     isConfirmedChoice,
     isDifferentFromTemplate,
+    lacksPieceMeasure,
     unitLookupFailed,
     retryUnitLookup,
     matchedTemplate,
@@ -742,13 +745,15 @@ export function useItemForm({
         }
       }
 
+      // The weight's unit is picked inside the weight field, and shares its message.
+      const field = name === "weight_uom_id" ? "weight" : name;
       const typedError = isMetadata
         ? undefined
-        : typedValueError(name, value, t);
-      if (errors[name] !== typedError) {
+        : typedValueError(field, field === name ? value : formData.weight, t);
+      if (errors[field] !== typedError) {
         setErrors((prev) => {
-          const { [name]: _, ...rest } = prev;
-          return typedError ? { ...rest, [name]: typedError } : rest;
+          const { [field]: _, ...rest } = prev;
+          return typedError ? { ...rest, [field]: typedError } : rest;
         });
       }
     },
@@ -784,7 +789,11 @@ export function useItemForm({
     (e?: React.FormEvent) => {
       if (e) e.preventDefault();
 
-      const newErrors = fieldRuleErrors(fieldDefinitions, formData, t);
+      const newErrors = {
+        ...(lacksPieceMeasure(formData) &&
+          pieceMeasureError(fieldDefinitions, templateUnit?.uomSymbol, t)),
+        ...fieldRuleErrors(fieldDefinitions, formData, t),
+      };
 
       const nameError = typedValueError("name", formData.name, t);
       if (nameError) newErrors.name = nameError;
@@ -864,6 +873,8 @@ export function useItemForm({
       askIfDifferent,
       isConfirmedChoice,
       isDifferentFromTemplate,
+      lacksPieceMeasure,
+      templateUnit,
       unitLookupFailed,
       retryUnitLookup,
       templateUomId,
@@ -926,7 +937,10 @@ export function useItemForm({
     /** The matched template's unit, when the catalogue knows the typed product. */
     templateUnit,
     /** A chosen unit the template does not keep, waiting on the reader. */
-    pendingUnitChoice,
+    pendingUnitChoice: askableOnForm(
+      pendingUnitChoice,
+      fieldDefinitions.some((f) => f.key === "weight" && f.visible),
+    ),
     resolveUnitChoice: answerUnitChoice,
     /** The date the product's shelf life last proposed, or "". */
     proposedExpiry,

@@ -11,11 +11,6 @@ import {
   useAttentionCounts,
 } from "@/modules/shared/hooks/useAttentionCounts";
 
-/** Why a record is on the overview, most urgent first. */
-export type AttentionKind = "expired" | "expiring" | "low";
-
-const KIND_ORDER: readonly AttentionKind[] = ["expired", "expiring", "low"];
-
 /** How far ahead "expiring" looks, in days. */
 const EXPIRING_HORIZON_DAYS = 7;
 
@@ -25,35 +20,18 @@ const EXPIRING_HORIZON_DAYS = 7;
  */
 const ATTENTION_LIMIT = 100;
 
-export interface AttentionRecord {
-  item: Item;
-  kind: AttentionKind;
-}
-
-/**
- * One row per record, at its most urgent reason, so nothing is counted twice in heading
- * or bar.
- */
-export function mergeAttention(
-  lists: Record<AttentionKind, readonly Item[]>,
-): AttentionRecord[] {
-  const seen = new Set<string>();
-  const merged: AttentionRecord[] = [];
-  for (const kind of KIND_ORDER) {
-    for (const item of lists[kind]) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      merged.push({ item, kind });
-    }
-  }
-  return merged;
+/** The records behind each reason; one record may stand in several. */
+interface AttentionLists {
+  expired: readonly Item[];
+  expiring: readonly Item[];
+  low: readonly Item[];
 }
 
 export interface StorageComposition {
   zoneId: string;
   /** Records (or products) anywhere under the zone — the count shown beside it. */
   count: number;
-  segments: { bad: number; warn: number; low: number; ok: number };
+  segments: { bad: number; warn: number; low: number };
 }
 
 function collectSubtreeIds(zone: StorageLocationNode, into: Set<string>) {
@@ -69,18 +47,18 @@ export interface PlaceLink {
 
 /**
  * Each zone's composition in records: one counts where its location is anywhere below
- * the zone (as `subtree_items_count`); records outside every zone (hidden module
- * locations) count toward none; `ok` is the rest.
+ * the zone (as `subtree_items_count`), under every reason it is listed for; records
+ * outside every zone (hidden module locations) count toward none.
  *
  * Zones arrive with only the loaded levels, so deeper records climb `parentOf` to a
  * zone.
  *
  * With `perProduct` a zone counts products: several packs of one count once, at their
- * most urgent reason (`records` come most urgent first).
+ * most urgent reason, against `subtree_products_count`.
  */
 export function buildStorageComposition(
   zones: readonly StorageLocationNode[],
-  records: readonly AttentionRecord[],
+  lists: AttentionLists,
   parentOf: ReadonlyMap<string, string | null> = new Map(),
   perProduct = false,
 ): StorageComposition[] {
@@ -102,38 +80,32 @@ export function buildStorageComposition(
     return undefined;
   };
   const segmentsOf = new Map(
-    zones.map((zone) => [zone.id, { bad: 0, warn: 0, low: 0, ok: 0 }]),
+    zones.map((zone) => [zone.id, { bad: 0, warn: 0, low: 0 }]),
   );
   const counted = new Set<string>();
-  for (const { item, kind } of records) {
-    const zoneId = owner(item.location_id) ?? "";
-    const segments = segmentsOf.get(zoneId);
-    if (!segments) continue;
-    if (perProduct) {
-      const once = `${zoneId}:${productKeyOf(item)}`;
-      if (counted.has(once)) continue;
-      counted.add(once);
+  const add = (items: readonly Item[], segment: "bad" | "warn" | "low") => {
+    for (const item of items) {
+      const zoneId = owner(item.location_id) ?? "";
+      const segments = segmentsOf.get(zoneId);
+      if (!segments) continue;
+      if (perProduct) {
+        const once = `${zoneId}:${productKeyOf(item)}`;
+        if (counted.has(once)) continue;
+        counted.add(once);
+      }
+      segments[segment] += 1;
     }
-    if (kind === "expired") segments.bad += 1;
-    else if (kind === "expiring") segments.warn += 1;
-    else segments.low += 1;
-  }
-  return zones.map((zone) => {
-    const segments = segmentsOf.get(zone.id) ?? {
-      bad: 0,
-      warn: 0,
-      low: 0,
-      ok: 0,
-    };
-    const count = perProduct
+  };
+  add(lists.expired, "bad");
+  add(lists.expiring, "warn");
+  add(lists.low, "low");
+  return zones.map((zone) => ({
+    zoneId: zone.id,
+    count: perProduct
       ? (zone.subtree_products_count ?? 0)
-      : zone.subtree_items_count;
-    segments.ok = Math.max(
-      0,
-      count - segments.bad - segments.warn - segments.low,
-    );
-    return { zoneId: zone.id, count, segments };
-  });
+      : zone.subtree_items_count,
+    segments: segmentsOf.get(zone.id) ?? { bad: 0, warn: 0, low: 0 },
+  }));
 }
 
 /** The most places one request names (the endpoint's own cap is 200). */
@@ -216,16 +188,19 @@ export function useDashboardAttention({
   });
   const low = useItems({ ...base, only_low_stock: true });
 
-  const records = useMemo(
-    () =>
-      mergeAttention({
-        expired: expired.data?.items ?? [],
-        expiring: expiring.data?.items ?? [],
-        low: low.data?.items ?? [],
-      }),
+  const lists = useMemo(
+    () => ({
+      expired: expired.data?.items ?? [],
+      expiring: expiring.data?.items ?? [],
+      low: low.data?.items ?? [],
+    }),
     [expired.data, expiring.data, low.data],
   );
-  const places = useRecordPlaces(records.map(({ item }) => item.location_id));
+  const places = useRecordPlaces(
+    Object.values(lists)
+      .flat()
+      .map((item) => item.location_id),
+  );
   const locations = useMemo(
     () => places.data ?? new Map<string, PlaceLink>(),
     [places.data],
@@ -234,11 +209,11 @@ export function useDashboardAttention({
     () =>
       buildStorageComposition(
         zones,
-        records,
+        lists,
         new Map([...locations].map(([id, place]) => [id, place.parent_id])),
         perProduct,
       ),
-    [zones, records, locations, perProduct],
+    [zones, lists, locations, perProduct],
   );
 
   // Counts come from the statistics health card's endpoint (expired + expiring soon +

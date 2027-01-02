@@ -364,6 +364,7 @@
   "quantityAndDates": "Daten & Details",
   "validation": {
     "storageRequired": "Lagerort auswählen",
+    "pieceMeasureRequired": "Geben Sie an, wie viel ein Stück wiegt oder fasst – in einer Einheit, die sich in {{unit}} umrechnen lässt.",
     "storageUnavailable": "Dieser Lagerort steht nicht mehr auf der Liste — wählen Sie einen der verfügbaren Lagerorte",
     "categoryUnavailable": "Diese Kategorie steht nicht mehr auf der Liste — wählen Sie eine der verfügbaren Kategorien",
     "nameRequired": "Name ist erforderlich"
@@ -705,6 +706,9 @@
   "unitChoice": {
     "title": "„{{product}}“ in einer anderen Einheit eingeben?",
     "message": "„{{product}}“ wird in {{template_unit}} geführt. Eine in {{chosen_unit}} eingegebene Menge wird beim Speichern in {{template_unit}} umgerechnet, und die Entscheidung wird in der Produkthistorie festgehalten.",
+    "messageNeedsPieceMeasure": "„{{product}}“ wird in {{template_unit}} geführt. Eine Menge in {{chosen_unit}} wird nur dann in {{template_unit}} umgerechnet, wenn im Formular steht, wie viel ein Stück wiegt oder fasst – die Entscheidung wird in der Produkthistorie festgehalten.",
+    "titleRefused": "„{{product}}“ kann keine Menge in {{chosen_unit}} annehmen",
+    "messageRefused": "„{{product}}“ wird in {{template_unit}} geführt, und {{chosen_unit}} lässt sich nicht in {{template_unit}} umrechnen. Geben Sie die Menge in {{template_unit}} ein.",
     "keepChosen": "In {{unit}} eingeben",
     "keepTemplate": "{{unit}} behalten"
   },
