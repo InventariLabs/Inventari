@@ -22,6 +22,7 @@ import {
   useAddRecipeToCollection,
   type RecipeTagFilters,
 } from "../hooks/useRecipes";
+import { useRecipeSelection } from "../hooks/useRecipeSelection";
 import { RecipeDeleteConfirm } from "../components/RecipeDeleteConfirm";
 import { TagFilterChips } from "../components/TagFilterChips";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -331,9 +332,6 @@ export default function RecipesPage() {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 50;
 
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(
     null,
   );
@@ -400,11 +398,6 @@ export default function RecipesPage() {
   const dragSensors = useDndSensors(6, false);
   const dndA11y = useDndA11y();
 
-  const toggleSelectionMode = useCallback(() => {
-    setSelectionMode((v) => !v);
-    setSelectedIds(new Set());
-  }, []);
-
   const activeQuery =
     tab === "all"
       ? allRecipesQuery
@@ -434,6 +427,28 @@ export default function RecipesPage() {
     activeQuery.isError,
   );
   const { isLoading, isError, error: queryError } = activeQuery;
+
+  const {
+    selectionMode,
+    selectedIds,
+    allSelected,
+    toggleSelectionMode,
+    toggleSelect,
+    toggleSelectAll,
+    keepOnly,
+    finishSelection,
+  } = useRecipeSelection(
+    recipes,
+    JSON.stringify([
+      search,
+      tab,
+      cookScope,
+      sort,
+      tagsParam,
+      activeCollectionId,
+      page,
+    ]),
+  );
 
   const controlsVisible = showListControls({
     isLoading,
@@ -519,29 +534,6 @@ export default function RecipesPage() {
     }
   };
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  // Select or deselect the whole current page.
-  const allSelected =
-    recipes.length > 0 && recipes.every((r) => selectedIds.has(r.id));
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(recipes.map((r) => r.id)));
-    }
-  };
-
   const handleBulkAddToCollection = async (collectionId: string) => {
     if (selectedIds.size === 0) return;
     const recipeIds = Array.from(selectedIds);
@@ -562,7 +554,7 @@ export default function RecipesPage() {
       return;
     }
     // Only the ones not added stay selected, so the next press adds exactly those.
-    setSelectedIds(new Set(left.map(({ recipeId }) => recipeId)));
+    keepOnly(left.map(({ recipeId }) => recipeId));
     const { reason } = left[0];
     if (left.length === recipeIds.length) throw new ReadableError(reason);
     const added = t("collections.added_some", {
@@ -579,8 +571,7 @@ export default function RecipesPage() {
         Array.from(selectedIds),
       );
       toast.success(t("bulk.deleted", { count: result.deleted }));
-      setSelectedIds(new Set());
-      setSelectionMode(false);
+      finishSelection();
     } catch (error) {
       toast.error(extractApiError(error, t("bulk.error")));
     }

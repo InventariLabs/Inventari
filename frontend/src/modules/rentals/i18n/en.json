@@ -279,7 +279,13 @@
     "kitUnitsMissing": "Not enough free units to hand out the kit {{name}}.",
     "kitPart": "kit {{name}}",
     "documentNumber": "Document number (optional)",
-    "documentHint": "Erased after the return and settlement; it stays on the signed agreement."
+    "documentHint": "Erased after the return and settlement; it stays on the signed agreement.",
+    "sharedCode": "Several units carry this code. Scan the serial number or asset tag, or choose the unit from the list.",
+    "specificUnitHeld": "Not free: {{reason}}",
+    "specificUnitGone": "Retired or out of stock, so it cannot be handed out.",
+    "noneFree": "No unit is left that is free until the return.",
+    "heldOption": "{{name}} (not free: {{reason}})",
+    "early": "Early hand-out: the booking starts on {{date}}."
   },
   "blocks": {
     "title": "Service blocks",

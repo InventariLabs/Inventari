@@ -83666,6 +83666,39 @@
             ],
             "title": "Item Name"
           },
+          "item_serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Serial Number"
+          },
+          "item_asset_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Asset Tag"
+          },
+          "item_label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Label Code"
+          },
           "model": {
             "anyOf": [
               {
@@ -96261,6 +96294,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 99999999.999999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -96489,6 +96523,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 99999999.999999,
                 "exclusiveMinimum": 0.0
               },
               {

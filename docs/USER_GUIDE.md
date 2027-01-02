@@ -1322,11 +1322,12 @@ Administrator roles book and hand out; a Viewer reads.
 
 - **Hand out** takes a scan (barcode, serial number, asset tag or label code)
   or a choice for every unit, and is confirmed only when every line is
-  covered. Each unit is then checked out in the equipment register to the
-  borrower, due on the booking's return. A hand-out before the booking starts
-  holds the unit from that moment, and is refused if somebody else has it
-  before then. A booking whose time is over has to be extended before it is
-  handed out.
+  covered. The code has to match whole; one that several units share names none
+  of them. A unit that is not free stays in the list with what holds it. Each
+  unit is then checked out in the equipment register to the borrower, due on
+  the booking's return. A hand-out before the booking starts holds the unit
+  from that moment, and is refused if somebody else has it before then. A
+  booking whose time is over has to be extended before it is handed out.
 
 A unit is named with its serial number, or else its asset tag or label code.
 Units that share a name and have none of the three get **#** and a short code,

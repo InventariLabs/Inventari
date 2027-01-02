@@ -677,3 +677,116 @@ describe("RecipesPage", () => {
     expect(await screen.findByText("Pasta Carbonara")).toBeInTheDocument();
   });
 });
+
+describe("RecipesPage — selection and what the list shows", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    signInWith(["recipes:read", "recipes:write"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  /** A book of two favorites that answers the search and the favorites tab. */
+  function serveBook() {
+    const book = ["Shakshuka", "Banana Bread"].map((name, i) => ({
+      id: `r-${i}`,
+      name,
+      tags: [],
+      is_favorite: true,
+      servings: 2,
+      prep_time: 10,
+      cook_time: 0,
+      ingredients_count: 1,
+      incomparable_names: [],
+      image_url: null,
+      created_at: new Date().toISOString(),
+    }));
+    server.use(
+      http.get("/api/v1/recipes", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        const search = query.get("search")?.toLowerCase() ?? "";
+        const items = book.filter(
+          (recipe) =>
+            recipe.name.toLowerCase().includes(search) &&
+            (query.get("is_favorite") !== "true" || recipe.is_favorite),
+        );
+        return HttpResponse.json({ items, total: items.length });
+      }),
+      http.put("/api/v1/recipes/:id", ({ params }) => {
+        const recipe = book.find((r) => r.id === params.id)!;
+        recipe.is_favorite = false;
+        return HttpResponse.json(recipe);
+      }),
+    );
+  }
+
+  async function selectEverything() {
+    const user = userEvent.setup();
+    render(<RecipesPage />, { wrapper: createWrapper() });
+    await screen.findByText("Banana Bread");
+    await user.click(screen.getByRole("button", { name: "Select recipes" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(
+      screen.getByRole("toolbar", { name: "2 recipes selected" }),
+    ).toBeInTheDocument();
+    return user;
+  }
+
+  it("drops the selection when a search changes what is shown", async () => {
+    serveBook();
+    const user = await selectEverything();
+    const search = screen.getByPlaceholderText("Search recipes…");
+
+    await user.type(search, "Shakshuka");
+
+    await waitFor(() => {
+      expect(screen.queryByText("Banana Bread")).not.toBeInTheDocument();
+    });
+    const bar = screen.getByRole("toolbar", { name: "0 recipes selected" });
+    expect(within(bar).getByRole("button", { name: "Delete" })).toBeDisabled();
+
+    // The ticks do not come back with the rows.
+    await user.clear(search);
+    await screen.findByText("Banana Bread");
+    expect(
+      screen.getByRole("toolbar", { name: "0 recipes selected" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out of a bulk delete a recipe that left the list", async () => {
+    serveBook();
+    let deleted: unknown;
+    server.use(
+      http.post("/api/v1/recipes/bulk-delete", async ({ request }) => {
+        deleted = await request.json();
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<RecipesPage />, { wrapper: createWrapper() });
+    await screen.findByText("Banana Bread");
+    await user.click(screen.getByRole("tab", { name: /Favorites/i }));
+    await screen.findByText("Banana Bread");
+    await user.click(screen.getByRole("button", { name: "Select recipes" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+
+    await user.click(screen.getAllByRole("button", { name: "Favorite" })[0]);
+    await waitFor(() => {
+      expect(screen.queryByText("Shakshuka")).not.toBeInTheDocument();
+    });
+
+    const bar = screen.getByRole("toolbar", { name: "1 recipe selected" });
+    await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(deleted).toEqual({ recipe_ids: ["r-1"] });
+    });
+  });
+});
