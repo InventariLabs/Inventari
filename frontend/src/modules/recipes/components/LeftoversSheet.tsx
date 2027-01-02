@@ -67,7 +67,7 @@ function useProposalByName(name: string | undefined) {
     retry: false,
   });
   const proposal = (): DishProduct | null => {
-    if (!dish || (searchable && !matches.data)) return null;
+    if (!dish || matches.isError || (searchable && !matches.data)) return null;
     const namesakes = (matches.data ?? []).filter(
       (found) => found.name.trim().toLowerCase() === dish.toLowerCase(),
     );
