@@ -35073,6 +35073,56 @@
         ]
       }
     },
+    "/api/v1/sales/orders/preview": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Preview",
+        "description": "What the typed lines would be saved with; no order is stored.",
+        "operationId": "preview_api_v1_sales_orders_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/sales/orders/{order_id}": {
       "get": {
         "tags": [
@@ -89236,6 +89286,81 @@
         ],
         "title": "OrderOut"
       },
+      "OrderPreviewIn": {
+        "properties": {
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewLineIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "OrderPreviewIn",
+        "description": "The lines of an order being typed; nothing is saved."
+      },
+      "OrderPreviewOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total_net": {
+            "type": "string",
+            "title": "Total Net"
+          },
+          "total_tax": {
+            "type": "string",
+            "title": "Total Tax"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "total_net",
+          "total_tax",
+          "total_gross"
+        ],
+        "title": "OrderPreviewOut",
+        "description": "The sent lines, in their order, and what the priced ones come to."
+      },
       "OrderRow": {
         "properties": {
           "id": {
@@ -98529,6 +98654,176 @@
         ],
         "title": "PreviewIngredient",
         "description": "Parsed ingredient returned inside a recipe import preview."
+      },
+      "PreviewLineIn": {
+        "properties": {
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Discount Percent",
+            "default": "0"
+          },
+          "tax_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "PreviewLineIn",
+        "description": "What prices one typed line."
+      },
+      "PreviewLineOut": {
+        "properties": {
+          "list_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Price"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "price_source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source Name"
+          },
+          "price_from_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From Quantity"
+          },
+          "line_net": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Net"
+          },
+          "line_tax": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Tax"
+          },
+          "line_gross": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Gross"
+          }
+        },
+        "type": "object",
+        "required": [
+          "list_price",
+          "price_source",
+          "price_source_name",
+          "price_from_quantity",
+          "line_net",
+          "line_tax",
+          "line_gross"
+        ],
+        "title": "PreviewLineOut",
+        "description": "What one line would be saved with; all empty when nothing prices it."
       },
       "PreviousMeasurement": {
         "properties": {
