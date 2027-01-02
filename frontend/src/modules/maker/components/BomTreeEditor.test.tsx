@@ -234,6 +234,14 @@ describe("BomTreeEditor", () => {
       );
     });
 
+    it("says what of it is on hold", () => {
+      renderTree(withSubAssembly({ stock_on_hand: "0", stock_held: "2" }));
+
+      expect(screen.getByTestId("maker-tree-on-hand")).toHaveTextContent(
+        /0.* on hand · on hold: 2/i,
+      );
+    });
+
     it("stops saying so once the line is made fresh every time", () => {
       renderTree(withSubAssembly({ make_fresh: true }));
 

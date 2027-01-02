@@ -4,6 +4,7 @@ import { Checkbox } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useUpdateBomLine } from "@/modules/maker/hooks/useRecipes";
+import { heldText } from "@/modules/maker/lib/heldText";
 import type { BomLine } from "@/modules/maker/types/maker";
 
 /**
@@ -20,6 +21,7 @@ export function MakeFreshToggle({
 }) {
   const { t } = useTranslation("maker");
   const update = useUpdateBomLine();
+  const held = heldText(t, { held: line.stock_held, uom_symbol: line.unit });
 
   return (
     <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
@@ -28,6 +30,7 @@ export function MakeFreshToggle({
           {t("tree.onHand", {
             qty: formatQuantityLocalized(t, line.stock_on_hand, line.unit),
           })}
+          {held && ` · ${held}`}
         </span>
       )}
       <Checkbox

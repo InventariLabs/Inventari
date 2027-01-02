@@ -16535,6 +16535,8 @@ export interface components {
             qty_taken?: string | null;
             /** Stock On Hand */
             stock_on_hand?: string | null;
+            /** Stock Held */
+            stock_held?: string | null;
             /**
              * Unit Mismatch
              * @default false
@@ -25619,6 +25621,8 @@ export interface components {
             needed_by?: string | null;
             /** Output Location Id */
             output_location_id?: string | null;
+            /** Held */
+            held?: string | null;
         };
         /**
          * NeedsRead

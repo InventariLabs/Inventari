@@ -135,8 +135,12 @@ export function RecipeShortageNotice({
     />
   );
 
-  // Held stock is there to be released, which the quiet line cannot say.
-  if (!used && mismatched.length === 0 && !short.some((i) => heldText(t, i))) {
+  // The quiet line cannot say that a unit does not compare, or that stock on
+  // hold is there to be released.
+  const needsNaming = short.some(
+    (item) => item.shortage === null || heldText(t, item),
+  );
+  if (!used && !needsNaming) {
     const total = availability?.ingredients.length ?? 0;
     return (
       <>

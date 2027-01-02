@@ -572,3 +572,34 @@ def test_the_recipe_availability_names_what_is_held(
     body = response.json()
     assert _figure(body['max_batches']) == Decimal('0')
     assert _figure(_row(body['ingredients'], bakery.dough)['held']) == Decimal('8')
+
+
+def test_the_recipe_tree_and_the_plan_name_what_is_held(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    bakery = _Bakery(
+        db_session, mk_org, client, mk_auth_headers, mk_input_loc, dough='1', flour='10'
+    )
+    _held_dough(db_session, async_engine_fixture, bakery, mk_input_loc, '8')
+
+    tree = client.get(f'{API}/bom/tree/{bakery.bread.id}', headers=mk_auth_headers)
+    needs = client.get(
+        f'{API}/production/needs?order_id={bakery.draft(mk_output_loc, "5")}',
+        headers=mk_auth_headers,
+    )
+
+    assert tree.status_code == 200, tree.text
+    (dough,) = tree.json()['root']['children']
+    assert _figure(dough['line']['stock_on_hand']) == Decimal('1')
+    assert _figure(dough['line']['stock_held']) == Decimal('8')
+    assert needs.status_code == 200, needs.text
+    (row,) = needs.json()['rows']
+    assert _figure(row['in_stock']) == Decimal('1')
+    assert _figure(row['missing']) == Decimal('4')
+    assert _figure(row['held']) == Decimal('8')

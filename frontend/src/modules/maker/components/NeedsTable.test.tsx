@@ -67,6 +67,30 @@ describe("NeedsTable", () => {
     expect(screen.getByText("Make")).toBeInTheDocument();
   });
 
+  it.each(["a computer", "a phone"])(
+    "says on %s what of a missing ingredient is on hold",
+    (screenSize) => {
+      const realMatchMedia = window.matchMedia;
+      if (screenSize === "a phone") mockPhoneViewport("(max-width: 639px)");
+      try {
+        render(
+          <NeedsTable
+            view={view({
+              rows: [
+                { ...row, name: "Dough", action: "make", held: "8" },
+                { ...row, template_id: "t-2", missing: "0", held: "9" },
+              ],
+            })}
+          />,
+        );
+        expect(screen.getByText("on hold: 8 kg")).toBeInTheDocument();
+        expect(screen.queryByText("on hold: 9 kg")).not.toBeInTheDocument();
+      } finally {
+        window.matchMedia = realMatchMedia;
+      }
+    },
+  );
+
   it("says how much of a sub-assembly is already planned, and nothing otherwise", () => {
     render(
       <NeedsTable

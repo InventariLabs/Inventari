@@ -60543,6 +60543,17 @@
             ],
             "title": "Stock On Hand"
           },
+          "stock_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Held"
+          },
           "unit_mismatch": {
             "type": "boolean",
             "title": "Unit Mismatch",
@@ -87421,6 +87432,17 @@
               }
             ],
             "title": "Output Location Id"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
           }
         },
         "type": "object",

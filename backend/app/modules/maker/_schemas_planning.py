@@ -42,6 +42,8 @@ class NeedRowRead(BaseModel):
     action: Literal['buy', 'make']
     needed_by: date | None = None
     output_location_id: UUID | None = None
+    #: What stands in batches on hold, which ``in_stock`` leaves out.
+    held: Decimal | None = None
 
 
 class NeedsRead(BaseModel):

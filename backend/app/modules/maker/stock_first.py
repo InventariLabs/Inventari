@@ -163,7 +163,19 @@ class StockPool:
         ``None`` when the line's unit cannot be converted to the stock's,
         where :meth:`take` takes nothing.
         """
-        qty = self.on_hand(template_id)
+        return self._in_line_unit(template_id, self.on_hand(template_id), line_uom_id)
+
+    def held_in(self, template_id: UUID, line_uom_id: UUID | None) -> Decimal | None:
+        """What stands on hold of *template_id*, in the unit a line names.
+
+        ``None`` where nothing does, or the units cannot be converted.
+        """
+        held = self._loaded.held.get(template_id)
+        return self._in_line_unit(template_id, held, line_uom_id) if held else None
+
+    def _in_line_unit(
+        self, template_id: UUID, qty: Decimal, line_uom_id: UUID | None
+    ) -> Decimal | None:
         product = self._loaded.products.get(template_id)
         stock_uom_id = product.uom_id if product else None
         if line_uom_id is None or stock_uom_id is None or line_uom_id == stock_uom_id:

@@ -2547,8 +2547,10 @@ An ingredient that has a recipe of its own — the dough in the bread, a sauce i
 a dish — is taken from its own stock first, and only what the stock does not
 cover is made from its recipe. The preview, the shortage list and the batch
 itself all work out the same split, so a batch is not short of flour for dough
-that is already on the shelf. Tick **Always make fresh** on the line in
-**Recipes inside recipes** to make that ingredient every time.
+that is already on the shelf. Dough on hold is not made again either: the batch
+comes up short of it, and the screens say how much is on hold. Tick **Always
+make fresh** on the line in **Recipes inside recipes** to make that ingredient
+every time.
 
 **Start making** takes the materials off the shelves on the day you named and
 leaves the batch **In progress**, on a page of its own that leads with the next

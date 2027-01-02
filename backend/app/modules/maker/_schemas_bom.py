@@ -68,6 +68,9 @@ class BoMLineRead(BaseModel):
     #: line's unit; a run takes it before making more. Null without a recipe,
     #: or when the line's unit cannot be converted to the stock's.
     stock_on_hand: Decimal | None = None
+    #: What stands in batches on hold beside ``stock_on_hand``, in the same unit.
+    #: A run comes up short of it rather than making it again. Null without any.
+    stock_held: Decimal | None = None
     #: The line's unit cannot be converted to the ingredient's stock unit. A
     #: run refuses such a line, so the composition tab marks it beforehand.
     unit_mismatch: bool = False
