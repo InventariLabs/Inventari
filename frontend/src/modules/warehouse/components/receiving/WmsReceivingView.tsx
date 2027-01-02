@@ -153,6 +153,37 @@ function withLotDate(
 }
 
 /**
+ * Whether a count adds goods to a line in several lots without saying which of
+ * them they are: the server would give them to the lot booked last.
+ */
+function addsToUnnamedLot(
+  line: WmsReceiveLine,
+  quantity: number,
+  tracking: WmsReceiveCountTracking | undefined,
+): boolean {
+  return (
+    (line.parts?.length ?? 0) > 1 &&
+    quantity > line.received_quantity &&
+    !tracking?.batch_number &&
+    !tracking?.expiry_date &&
+    !tracking?.parts
+  );
+}
+
+/** A count being shared out between the lots of its line. */
+interface Splitting {
+  line: WmsReceiveLine;
+  quantity: number;
+  tracking?: WmsReceiveTracking;
+  /** Opened to ask which lot the added goods are of. */
+  asked?: boolean;
+  /** Why the count was short, and what of it was held back. */
+  code?: string;
+  reason?: string;
+  held?: number;
+}
+
+/**
  * Opens the short-receive sheet from the phone's card, starting from the count
  * set there instead of the scans.
  */
@@ -583,24 +614,25 @@ export default function WmsReceivingView({
   // A carton's code, waiting for the person to say which line it is of.
   const [carton, setCarton] = useState<WmsReceiveScanResult | null>(null);
   // The line whose count is being shared out between lots, from the phone.
-  const [splitting, setSplitting] = useState<{
-    line: WmsReceiveLine;
-    quantity: number;
-    tracking?: WmsReceiveTracking;
-  } | null>(null);
+  const [splitting, setSplitting] = useState<Splitting | null>(null);
 
-  // Which lots a line is in is read from the server: the rows here only keep
-  // counts. A booking can only change them on a line that is in several
-  // already, by sharing a count out, or by naming a lot over goods it holds.
+  // Which lot and date a line holds is read from the server: the rows here only
+  // keep counts. Until they are read the phone's card would show the old ones,
+  // so its buttons wait. A scanned line stays open, so what the scan named is
+  // read at once; a confirmed count closes its line, which the card then leaves.
+  const [readingLots, setReadingLots] = useState(0);
   const refreshLots = (
     lineId: string | null,
     tracking?: WmsReceiveCountTracking,
+    scanned = false,
   ) => {
     const line = state.lines.find((ln) => ln.id === lineId);
-    const namedOverHeld = tracking && (line?.received_quantity ?? 0) > 0;
-    if (line?.parts?.length || tracking?.parts || namedOverHeld) {
-      void refreshPlans();
-    }
+    const named = scanned
+      ? tracking?.batch_number || tracking?.expiry_date
+      : tracking && (line?.received_quantity ?? 0) > 0;
+    if (!line?.parts?.length && !tracking?.parts && !named) return;
+    setReadingLots((count) => count + 1);
+    void refreshPlans().finally(() => setReadingLots((count) => count - 1));
   };
 
   // The last refused scan, said beside the scan field.
@@ -642,7 +674,9 @@ export default function WmsReceivingView({
     // The product is known already: the phone shows its card while the question
     // about its lot is open.
     if (question) return result;
-    if (result?.status === "received") refreshLots(result.line_id, tracking);
+    if (result?.status === "received") {
+      refreshLots(result.line_id, tracking, true);
+    }
     // A refusal stays beside the scan field, as a toast is gone before the
     // worker looks up from the goods. A scan sent again with an answer is not
     // read by that field, so its refusal is a toast. The phone card holds its
@@ -668,6 +702,18 @@ export default function WmsReceivingView({
     tracking?: WmsReceiveCountTracking,
     confirmSurplus = false,
   ): Promise<void> => {
+    const line = state.lines.find((ln) => ln.id === lineId);
+    if (line && addsToUnnamedLot(line, qty, tracking)) {
+      setSplitting({
+        line,
+        quantity: qty,
+        asked: true,
+        code,
+        reason,
+        held: heldQty,
+      });
+      return;
+    }
     const result = await confirmShort(
       lineId,
       qty,
@@ -894,7 +940,7 @@ export default function WmsReceivingView({
           documentId={documentId}
           session={state.session!}
           lines={state.lines}
-          isLoading={isLoading || firstCountHeld}
+          isLoading={isLoading || firstCountHeld || readingLots > 0}
           error={sessionError}
           locations={shelves.choices}
           targetChangePending={shelves.pending}
@@ -962,22 +1008,25 @@ export default function WmsReceivingView({
           line={splitting.line}
           initialQuantity={splitting.quantity}
           initialLot={splitting.tracking}
+          asked={splitting.asked}
           isLoading={isLoading}
           serverError={sessionError}
           // Both sheets share one layer: hidden under the question it raised,
           // so cancelling that brings back what was typed.
           hidden={lotExpiryAsk !== null}
-          onConfirm={(total, parts) =>
+          onConfirm={(total, parts) => {
+            // A reason for a short count says nothing once the count is whole.
+            const short = total < splitting.line.expected_quantity;
             void handleShortReceiveConfirm(
               splitting.line.id,
               total,
-              "",
-              undefined,
+              short ? (splitting.code ?? "") : "",
+              short ? splitting.reason : undefined,
               true,
-              undefined,
+              splitting.held,
               { parts },
-            )
-          }
+            );
+          }}
           onCancel={() => setSplitting(null)}
         />
       )}
@@ -1026,7 +1075,7 @@ export default function WmsReceivingView({
             )
           }
           onCancel={cancelShortReceive}
-          hidden={lotExpiryAsk !== null}
+          hidden={lotExpiryAsk !== null || splitting !== null}
         />
       )}
     </div>

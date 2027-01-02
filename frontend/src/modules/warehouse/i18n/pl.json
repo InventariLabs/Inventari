@@ -1705,6 +1705,7 @@
       "open": "Kilka partii",
       "title": "Partie w tej dostawie",
       "hint": "Podaj dla każdej partii jej datę „ważne do” i ilość.",
+      "which": "Z której partii jest pozostała ilość ({{quantity}})? Podaj numer i datę.",
       "group": "Partia nr {{number}}",
       "quantity": "Ilość",
       "add": "Dodaj kolejną partię",

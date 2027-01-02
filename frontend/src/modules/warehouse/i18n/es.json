@@ -1571,6 +1571,7 @@
       "open": "Varios lotes",
       "title": "Lotes de esta entrega",
       "hint": "Indica para cada lote su fecha de caducidad y su cantidad.",
+      "which": "¿De qué lote es el resto ({{quantity}})? Indica el número y la fecha.",
       "group": "Lote n.º {{number}}",
       "quantity": "Cantidad",
       "add": "Añadir otro lote",

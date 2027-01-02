@@ -1571,6 +1571,7 @@
       "open": "Plusieurs lots",
       "title": "Lots de cette livraison",
       "hint": "Indiquez pour chaque lot sa date de péremption et sa quantité.",
+      "which": "De quel lot vient le reste ({{quantity}}) ? Indiquez le numéro et la date.",
       "group": "Lot nº {{number}}",
       "quantity": "Quantité",
       "add": "Ajouter un autre lot",

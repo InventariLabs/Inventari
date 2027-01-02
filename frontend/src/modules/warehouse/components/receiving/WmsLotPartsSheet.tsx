@@ -27,6 +27,8 @@ interface Props {
   initialQuantity: number;
   /** The lot and date the card showed, read off the goods' code. */
   initialLot?: WmsReceiveTracking;
+  /** The sheet opened by itself, to ask which lot the added goods are of. */
+  asked?: boolean;
   isLoading: boolean;
   serverError?: string | null;
   /** Kept mounted, out of sight, while a question it raised is open. */
@@ -69,7 +71,19 @@ function withLot(rows: LotRow[], read: WmsReceiveTracking): LotRow[] {
   );
 }
 
-/** The lots the line already holds, and one more to fill in. */
+/** What the count on the card adds to the lots the line holds. */
+function addedTo(line: WmsReceiveLine, quantity: number): number {
+  const held = (line.parts ?? []).reduce(
+    (sum, part) => sum + Number(part.quantity),
+    0,
+  );
+  return Number(Math.max(0, quantity - held).toFixed(6));
+}
+
+/**
+ * The lots the line already holds, and one to fill in with what the count adds
+ * to them.
+ */
 function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
   const held = (line.parts ?? []).map((part) => ({
     key: newUuid(),
@@ -79,8 +93,10 @@ function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
     suggested: false,
     rejected: part.rejected_expiry_date ?? null,
   }));
-  if (held.length > 1) return held;
-  return [...(held.length ? held : [blankRow(quantity)]), blankRow()];
+  if (held.length === 0) return [blankRow(quantity), blankRow()];
+  const added = addedTo(line, quantity);
+  if (held.length > 1 && !added) return held;
+  return [...held, blankRow(added || null)];
 }
 
 /**
@@ -92,6 +108,7 @@ export default function WmsLotPartsSheet({
   line,
   initialQuantity,
   initialLot,
+  asked,
   isLoading,
   serverError,
   hidden,
@@ -149,7 +166,16 @@ export default function WmsLotPartsSheet({
       />
       <SheetBody className="space-y-4 p-5">
         <p className="text-sm text-on-secondary">
-          {line.product_name} — {t("receiving.lots.hint")}
+          {line.product_name} —{" "}
+          {asked
+            ? t("receiving.lots.which", {
+                quantity: formatQuantityLocalized(
+                  t,
+                  addedTo(line, initialQuantity),
+                  line.uom_symbol,
+                ),
+              })
+            : t("receiving.lots.hint")}
         </p>
         {rows.map((row, index) => {
           const number = index + 1;

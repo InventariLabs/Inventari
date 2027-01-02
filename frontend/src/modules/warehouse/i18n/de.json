@@ -1571,6 +1571,7 @@
       "open": "Mehrere Chargen",
       "title": "Chargen in dieser Lieferung",
       "hint": "Geben Sie für jede Charge Verfallsdatum und Menge an.",
+      "which": "Aus welcher Charge stammt die übrige Menge ({{quantity}})? Geben Sie Nummer und Datum an.",
       "group": "Charge Nr. {{number}}",
       "quantity": "Menge",
       "add": "Weitere Charge hinzufügen",

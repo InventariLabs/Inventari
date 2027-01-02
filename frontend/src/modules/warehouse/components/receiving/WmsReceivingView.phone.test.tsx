@@ -3285,3 +3285,221 @@ describe("the lot and expiry fields on a phone card", () => {
     ).toHaveTextContent(formatDate(heldExpiry));
   });
 });
+
+describe("the lot of goods already counted on a phone", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  const held = { batch_number: "LOT-7", expiry_date: EXPIRY, quantity: "1" };
+
+  /**
+   * The server's side of a code with a lot: the scan asks, the answer books one
+   * piece under it, and the session read back names the lot.
+   */
+  function serve(
+    start: Partial<WmsReceiveLine> = {},
+    read: Promise<void> = Promise.resolve(),
+  ) {
+    const bodies: Record<string, unknown>[] = [];
+    let booked = false;
+    const stored = () =>
+      session([
+        line("plums", "Damson Plums", {
+          ...start,
+          ...(booked && {
+            received_quantity: 1,
+            batch_number: "LOT-7",
+            expiry_date: EXPIRY,
+            parts: [held],
+          }),
+        }),
+      ]);
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(stored())),
+      http.get(`${BASE}/session-1`, async () => {
+        await read;
+        return HttpResponse.json(stored());
+      }),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        booked = body.batch_number !== undefined;
+        return HttpResponse.json({
+          status: booked ? "received" : "confirm_lot",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: "LOT-7",
+          expiry_date: EXPIRY,
+          received_quantity: booked ? 1 : 0,
+          expected_quantity: 10,
+          session_complete: false,
+        });
+      }),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 6,
+          expected_quantity: 10,
+          session_complete: false,
+        });
+      }),
+    );
+    return bodies;
+  }
+
+  async function open() {
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    return screen.findByRole("region", { name: "Damson Plums" });
+  }
+
+  async function acceptScannedLot() {
+    scanIntoField(
+      "0109506000134352",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+    const question = await screen.findByRole("dialog", {
+      name: "Lot and expiry",
+    });
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Receive" }),
+    );
+  }
+
+  const more = async (card: HTMLElement, times: number) => {
+    for (let tap = 0; tap < times; tap += 1) {
+      await userEvent.click(
+        within(card).getByRole("button", { name: "Increase" }),
+      );
+    }
+  };
+
+  const next = () => screen.getByRole("button", { name: /Correct, finish/ });
+
+  it("shows the accepted lot and date, and gives them to the pieces added with +", async () => {
+    const bodies = serve();
+    const card = await open();
+
+    await acceptScannedLot();
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText("Lot")).toHaveValue("LOT-7"),
+    );
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate(EXPIRY));
+
+    await more(card, 5);
+    await userEvent.click(next());
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      received_quantity: 6,
+      batch_number: "LOT-7",
+      expiry_date: EXPIRY,
+      whole_count: true,
+    });
+  });
+
+  it("holds the confirm button until the accepted lot is read", async () => {
+    const read = gate();
+    serve({}, read.promise);
+    const card = await open();
+
+    await acceptScannedLot();
+
+    await waitFor(() =>
+      expect(within(card).getByRole("spinbutton")).toHaveValue(1),
+    );
+    await turns();
+    expect(next()).toBeDisabled();
+
+    read.open();
+    await waitFor(() => expect(next()).toBeEnabled());
+    expect(within(card).getByLabelText("Lot")).toHaveValue("LOT-7");
+  });
+
+  it("drops what was typed on the card once a scan books the goods under a lot", async () => {
+    serve();
+    const card = await open();
+    await userEvent.type(within(card).getByLabelText("Lot"), "OLD-1");
+
+    await acceptScannedLot();
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText("Lot")).toHaveValue("LOT-7"),
+    );
+  });
+
+  it("states no date for empty fields nobody touched", async () => {
+    const bodies = serve();
+    await open();
+
+    await userEvent.click(next());
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).not.toHaveProperty("expiry_date");
+    expect(bodies[0]).not.toHaveProperty("batch_number");
+  });
+
+  const twoLots = {
+    received_quantity: 4,
+    parts: [
+      { batch_number: "L-1", expiry_date: EXPIRY, quantity: "2" },
+      { batch_number: "L-2", expiry_date: EXPIRY, quantity: "2" },
+    ],
+  };
+
+  it("asks which lot the added pieces are of on a line in several lots", async () => {
+    const bodies = serve(twoLots);
+    const card = await open();
+
+    await more(card, 2);
+    await userEvent.click(next());
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    expect(sheet).toHaveTextContent(
+      "Which lot are the other goods (2 pcs.) from?",
+    );
+    expect(bodies).toHaveLength(0);
+    const added = within(sheet).getAllByRole("group")[2];
+    expect(within(added).getByRole("spinbutton")).toHaveValue(2);
+
+    await userEvent.type(within(added).getByLabelText("Lot"), "L-3");
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      received_quantity: 6,
+      // Still short of the order: the card's reason goes with the count.
+      discrepancy_code: "SHORTAGE",
+      parts: [
+        { batch_number: "L-1", quantity: "2" },
+        { batch_number: "L-2", quantity: "2" },
+        { batch_number: "L-3", quantity: "2" },
+      ],
+    });
+  });
+
+  it("puts what the card counts beyond the one lot held on the new row", async () => {
+    serve({ received_quantity: 1, parts: [held] });
+    const card = await open();
+
+    await more(card, 5);
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(sheet).getAllByRole("group");
+    expect(within(first).getByRole("spinbutton")).toHaveValue(1);
+    expect(within(second).getByRole("spinbutton")).toHaveValue(5);
+  });
+});

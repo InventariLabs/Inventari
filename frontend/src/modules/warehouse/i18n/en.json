@@ -1571,6 +1571,7 @@
       "open": "Several lots",
       "title": "Lots in this delivery",
       "hint": "Give each lot its own expiry date and quantity.",
+      "which": "Which lot are the other goods ({{quantity}}) from? Give the number and the date.",
       "group": "Lot {{number}}",
       "quantity": "Quantity",
       "add": "Add another lot",
