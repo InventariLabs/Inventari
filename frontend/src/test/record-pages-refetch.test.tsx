@@ -161,7 +161,7 @@ const CASES: Case[] = [
       [`rentals/bookings/${ID}`]: booking,
       "rentals/assets": [],
       "rentals/kits": [],
-      "rentals/calendar": { from: NOW, to: LATER, units: [] },
+      "rentals/calendar": { starts_at: NOW, ends_at: LATER, groups: [] },
     },
     shows: "To hand out · 0 of 0",
   },

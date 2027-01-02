@@ -280,7 +280,13 @@
     "kitUnitsMissing": "Pas assez d'unités libres pour remettre le kit {{name}}.",
     "kitPart": "kit {{name}}",
     "documentNumber": "Numéro de pièce d'identité (facultatif)",
-    "documentHint": "Effacé après le retour et le règlement ; il reste sur le contrat signé."
+    "documentHint": "Effacé après le retour et le règlement ; il reste sur le contrat signé.",
+    "sharedCode": "Plusieurs biens portent ce code. Scannez le numéro de série ou l’étiquette, ou choisissez le bien dans la liste.",
+    "specificUnitHeld": "Pas libre : {{reason}}",
+    "specificUnitGone": "Retiré ou sans stock : il ne peut pas être remis.",
+    "noneFree": "Plus aucun bien n’est libre jusqu’au retour.",
+    "heldOption": "{{name}} (pas libre : {{reason}})",
+    "early": "Remise anticipée : la réservation commence le {{date}}."
   },
   "blocks": {
     "title": "Blocages de service",
