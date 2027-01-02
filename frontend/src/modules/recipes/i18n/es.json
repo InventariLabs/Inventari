@@ -611,6 +611,8 @@
     "added": "Conversión guardada.",
     "updated": "Conversión actualizada.",
     "deleted": "Conversión eliminada.",
+    "delete_title": "¿Eliminar la conversión?",
+    "delete_message": "¿Eliminar la conversión de «{{name}}» para la unidad {{unit}}? Esta acción no se puede deshacer.",
     "cannot_delete_system": "Los valores predeterminados del sistema no se pueden eliminar. Puede anularlos en su lugar.",
     "error_save": "Error al guardar.",
     "error_delete": "Error al eliminar.",

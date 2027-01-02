@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   useUnitConversions,
   useCreateUnitConversion,
@@ -66,6 +67,8 @@ export default function UnitConversionsPage() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<ConversionDraft | null>(null);
+  /** The own conversion whose deletion waits for an answer. */
+  const [deleting, setDeleting] = useState<UnitConversion | null>(null);
 
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { setHeader } = useModulePageHeader();
@@ -174,23 +177,23 @@ export default function UnitConversionsPage() {
     }
   };
 
-  const handleDelete = async (row: UnitConversion) => {
+  const handleDelete = (row: UnitConversion) => {
     if (row.is_system) {
       toast.error(t("unit_conversions.cannot_delete_system"));
       return;
     }
-    try {
-      await deleteMutation.mutateAsync(row.id);
-      toast.success(
-        row.organization_id
-          ? t("unit_conversions.deleted")
-          : t("unit_conversions.override_reset", {
-              name: row.ingredient_name,
-            }),
-      );
-    } catch (error) {
-      toast.error(extractApiError(error, t("unit_conversions.error_delete")));
-    }
+    setDeleting(row);
+  };
+
+  // A refusal is thrown on to the dialog, which stays open and says it.
+  const deleteRow = async (row: UnitConversion) => {
+    await deleteMutation.mutateAsync(row.id);
+    toast.success(
+      row.organization_id
+        ? t("unit_conversions.deleted")
+        : t("unit_conversions.override_reset", { name: row.ingredient_name }),
+    );
+    setDeleting(null);
   };
 
   const handleAdd = async () => {
@@ -536,6 +539,24 @@ export default function UnitConversionsPage() {
           {t("unit_conversions.showing", { count: totalFiltered })}
         </p>
       )}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        variant="danger"
+        title={t("unit_conversions.delete_title")}
+        message={
+          deleting
+            ? t("unit_conversions.delete_message", {
+                name: deleting.ingredient_name,
+                unit: unitLabel(t, deleting.source_unit),
+              })
+            : ""
+        }
+        confirmLabel={t("common:actions.delete")}
+        errorFallback={t("unit_conversions.error_delete")}
+        onConfirm={() => deleteRow(deleting!)}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

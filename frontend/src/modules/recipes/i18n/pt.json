@@ -611,6 +611,8 @@
     "added": "Conversão salva.",
     "updated": "Conversão atualizada.",
     "deleted": "Conversão excluída.",
+    "delete_title": "Excluir a conversão?",
+    "delete_message": "Excluir a conversão de “{{name}}” para a unidade {{unit}}? Esta ação não pode ser desfeita.",
     "cannot_delete_system": "Os padrões do sistema não podem ser excluídos. Você pode personalizá-los.",
     "error_save": "Falha ao salvar.",
     "error_delete": "Falha ao excluir.",

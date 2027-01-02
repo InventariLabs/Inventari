@@ -18,6 +18,8 @@ export interface TemplateUnitHint {
   /** The unit's symbol (`kg`), and its name (`Kilogram`). */
   uomSymbol: string;
   uomName: string;
+  /** Unit categories besides its own that the product converts an amount from. */
+  bridgedCategoryIds: string[];
   /**
    * Days the product keeps sealed and frozen, when its card says: the form proposes the
    * new record's dates from them.
@@ -74,6 +76,7 @@ export function useTemplateUnitHint(
         uomId: result.uom_id,
         uomSymbol: result.uom_symbol,
         uomName: result.uom_name ?? result.uom_symbol,
+        bridgedCategoryIds: result.bridged_uom_category_ids ?? [],
         shelfLifeDays: result.shelf_life_days ?? null,
         frozenShelfLifeDays: result.frozen_shelf_life_days ?? null,
       } satisfies TemplateUnitHint;

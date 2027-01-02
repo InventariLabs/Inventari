@@ -30567,6 +30567,8 @@ export interface components {
             uom_symbol: string | null;
             /** Uom Name */
             uom_name?: string | null;
+            /** Bridged Uom Category Ids */
+            bridged_uom_category_ids?: string[];
             /** Image Url */
             image_url: string | null;
             /** Description */

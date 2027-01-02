@@ -101519,6 +101519,14 @@
             ],
             "title": "Uom Name"
           },
+          "bridged_uom_category_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Bridged Uom Category Ids"
+          },
           "image_url": {
             "anyOf": [
               {
