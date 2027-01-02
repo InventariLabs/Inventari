@@ -419,6 +419,20 @@ describe("the inventory overview", () => {
     await settle();
   });
 
+  it("counts on a place every record of each reason, one with two reasons too", async () => {
+    const salmon = record("salmon", "Smoked salmon", "fridge");
+    serve({
+      expiring: [salmon],
+      low: [salmon, record("ham", "Chicken ham", "fridge")],
+    });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("img", { name: "1 expiring, 2 low stock" }),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
   it("leaves out a cause chip whose count is missing", async () => {
     serve({
       expired: [record("milk", "UHT milk", "fridge")],

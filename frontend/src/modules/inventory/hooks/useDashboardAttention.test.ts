@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Item, StorageLocationNode } from "@/types";
 import {
   buildStorageComposition,
-  mergeAttention,
   useDashboardAttention,
 } from "@/modules/inventory/hooks/useDashboardAttention";
 import { useItems } from "@/modules/inventory/hooks/useItems";
@@ -64,32 +63,6 @@ function item(id: string, location: string, template = `t-${id}`): Item {
   } as Item;
 }
 
-describe("mergeAttention", () => {
-  it("counts a record that is both expiring and short once, as expiring", () => {
-    const yoghurt = item("yoghurt", "fridge");
-    const merged = mergeAttention({
-      expired: [],
-      expiring: [yoghurt],
-      low: [yoghurt, item("peas", "freezer")],
-    });
-    expect(merged.map((r) => [r.item.id, r.kind])).toEqual([
-      ["yoghurt", "expiring"],
-      ["peas", "low"],
-    ]);
-  });
-
-  it("lets expired outrank everything else", () => {
-    const milk = item("milk", "fridge");
-    const merged = mergeAttention({
-      expired: [milk],
-      expiring: [milk],
-      low: [milk],
-    });
-    expect(merged).toHaveLength(1);
-    expect(merged[0].kind).toBe("expired");
-  });
-});
-
 describe("buildStorageComposition", () => {
   const fridge = node("fridge", 24, [node("fridge-door", 4)]);
   const freezer = node("freezer", 52, [
@@ -98,24 +71,21 @@ describe("buildStorageComposition", () => {
   const empty = node("closet", 0);
 
   it("rolls nested locations up to the zone that holds them", () => {
-    const comp = buildStorageComposition(
-      [fridge, freezer],
-      mergeAttention({
-        expired: [item("milk", "fridge-door")],
-        expiring: [item("yog", "fridge")],
-        low: [item("peas", "drawer-top")],
-      }),
-    );
+    const comp = buildStorageComposition([fridge, freezer], {
+      expired: [item("milk", "fridge-door")],
+      expiring: [item("yog", "fridge")],
+      low: [item("peas", "drawer-top")],
+    });
     expect(comp).toEqual([
       {
         zoneId: "fridge",
         count: 24,
-        segments: { bad: 1, warn: 1, low: 0, ok: 22 },
+        segments: { bad: 1, warn: 1, low: 0 },
       },
       {
         zoneId: "freezer",
         count: 52,
-        segments: { bad: 0, warn: 0, low: 1, ok: 51 },
+        segments: { bad: 0, warn: 0, low: 1 },
       },
     ]);
   });
@@ -125,11 +95,11 @@ describe("buildStorageComposition", () => {
     // known only by the chain of places above it, read by id.
     const comp = buildStorageComposition(
       [node("fridge", 24)],
-      mergeAttention({
+      {
         expired: [item("milk", "shelf-3")],
         expiring: [],
         low: [],
-      }),
+      },
       new Map([
         ["shelf-3", "rack-2"],
         ["rack-2", "fridge"],
@@ -137,58 +107,55 @@ describe("buildStorageComposition", () => {
         ["site", null],
       ]),
     );
-    expect(comp[0].segments).toEqual({ bad: 1, warn: 0, low: 0, ok: 23 });
+    expect(comp[0].segments).toEqual({ bad: 1, warn: 0, low: 0 });
+  });
+
+  it("counts a record under every reason it is listed for", () => {
+    const yoghurt = item("yoghurt", "fridge");
+    const [comp] = buildStorageComposition([fridge], {
+      expired: [],
+      expiring: [yoghurt],
+      low: [yoghurt, item("ham", "fridge")],
+    });
+    expect(comp.segments).toEqual({ bad: 0, warn: 1, low: 2 });
   });
 
   it("does not loop on a chain that closes on itself", () => {
     const comp = buildStorageComposition(
       [node("fridge", 2)],
-      mergeAttention({
+      {
         expired: [item("milk", "a")],
         expiring: [],
         low: [],
-      }),
+      },
       new Map([
         ["a", "b"],
         ["b", "a"],
       ]),
     );
-    expect(comp[0].segments).toEqual({ bad: 0, warn: 0, low: 0, ok: 2 });
+    expect(comp[0].segments).toEqual({ bad: 0, warn: 0, low: 0 });
   });
 
   it("gives an empty zone an empty composition", () => {
-    const [comp] = buildStorageComposition([empty], []);
+    const [comp] = buildStorageComposition([empty], {
+      expired: [],
+      expiring: [],
+      low: [],
+    });
     expect(comp).toEqual({
       zoneId: "closet",
       count: 0,
-      segments: { bad: 0, warn: 0, low: 0, ok: 0 },
+      segments: { bad: 0, warn: 0, low: 0 },
     });
   });
 
   it("ignores records outside the tree (locations a module owns)", () => {
-    const [comp] = buildStorageComposition(
-      [fridge],
-      mergeAttention({
-        expired: [item("asset", "module-owned-room")],
-        expiring: [],
-        low: [],
-      }),
-    );
-    expect(comp.segments).toEqual({ bad: 0, warn: 0, low: 0, ok: 24 });
-  });
-
-  it("never lets the neutral mass go below zero", () => {
-    // The lists are capped and the tree counts separately; a zone whose
-    // count lags behind its anomalies must not draw a negative segment.
-    const [comp] = buildStorageComposition(
-      [node("shelf", 1)],
-      mergeAttention({
-        expired: [item("a", "shelf"), item("b", "shelf")],
-        expiring: [],
-        low: [],
-      }),
-    );
-    expect(comp.segments.ok).toBe(0);
+    const [comp] = buildStorageComposition([fridge], {
+      expired: [item("asset", "module-owned-room")],
+      expiring: [],
+      low: [],
+    });
+    expect(comp.segments).toEqual({ bad: 0, warn: 0, low: 0 });
   });
 });
 

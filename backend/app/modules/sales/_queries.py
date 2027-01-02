@@ -475,6 +475,8 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         )
         for w in [*failures, *work]
     ]
+    # A broken promise date comes first; the sort keeps the order within each half.
+    todo.sort(key=lambda row: not row.late)
     owed_rows: list[StartOwed] = []
     owed_total = ZERO
     owed = await owed_orders(db, org_id)
