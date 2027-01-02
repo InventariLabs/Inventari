@@ -459,15 +459,10 @@
     "requests": "Mis solicitudes"
   },
   "picker": {
-    "receiveTitle": "Recepción de mercancías",
     "receiveSubtitle": "Agregue artículos a su inventario desde un proveedor",
-    "dispatchTitle": "Entrega",
     "dispatchSubtitle": "Seleccione artículos para despachar desde su inventario",
-    "transferTitle": "Transferencia interna",
     "transferSubtitle": "Mueva artículos entre ubicaciones",
-    "findItem": "Buscar artículo",
     "manualEntry": "Entrada manual",
-    "searchItems": "Buscar artículos por nombre, código de barras…",
     "noResults": "No se encontraron artículos",
     "allReserved": "Encontrado, pero todo está reservado",
     "allReservedHere": "Todo lo que coincide aquí está reservado",
@@ -476,13 +471,8 @@
     "inOtherLocation": "en {{location}}",
     "changeSource": "Cambiar la ubicación de origen",
     "addItemsHint": "Busque artículos existentes o agregue líneas manualmente",
-    "selectSourceFirst": "Seleccione una ubicación origen para ver artículos disponibles",
-    "selectTargetFirst": "Seleccione una ubicación destino",
-    "noItemsInLocation": "No hay artículos en esta ubicación",
     "inStock": "En stock",
     "added": "Añadido el",
-    "selectedCount": "{{count}} artículos seleccionados",
-    "noItemsSelected": "Seleccione al menos un artículo",
     "createDispatch": "Crear despacho",
     "createTransfer": "Crear transferencia",
     "createReceipt": "Crear recepción",
@@ -499,8 +489,6 @@
     "createNamed": "Crear: {{type}}",
     "correctionSubtitle": "Ajustar cantidades de stock para un documento existente",
     "scrapSubtitle": "Dar de baja stock dañado, caducado u obsoleto",
-    "selectedCount_one": "1 artículo seleccionado",
-    "selectedCount_other": "{{count}} artículos seleccionados",
     "lineCount_one": "1 artículo",
     "lineCount_other": "{{count}} artículos",
     "newProduct": "Producto nuevo",
@@ -592,6 +580,7 @@
       "receiving": "Una regla coincidente apunta a una zona de recepción ({{rule}}) — no aplicada; la línea irá a {{location}}",
       "quarantine": "Una regla coincidente apunta a la ubicación de cuarentena ({{rule}}) — no aplicada; la línea irá a {{location}}"
     },
+    "netPrice": "Precio neto",
     "lineTargetLabel": "Destino de la línea",
     "lineTargetFollowPlan": "Automático",
     "lineTargetFollowPlanNamed": "Automático: {{location}}",
@@ -1437,6 +1426,7 @@
       "shortOfExpected": "{{quantity}} menos de lo esperado.",
       "shortBesideHeld": "La mercancía que falta se registra como faltante y sigue pendiente. El motivo de arriba es solo para la mercancía en cuarentena.",
       "countNotSaved": "Tu recuento ({{counted}}) no se guardó, porque esta recepción espera aprobación. Cuando se apruebe, cuenta toda la entrega desde el principio.",
+      "countNotSavedDraft": "Tu recuento ({{counted}}) no se guardó, porque no se pudo confirmar esta recepción. Cuando se confirme, cuenta toda la entrega desde el principio.",
       "overExpected": "{{quantity}} más de lo esperado.",
       "putOn": "Colocar en",
       "elsewhere": "Lo pongo en otro sitio",
@@ -2372,6 +2362,7 @@
       "notice_one": "{{number}} ya tiene una recepción abierta que cubre parte de lo que aún debe. Recibe el resto a través de ella, o esta entrega puede rechazarse por superar el pedido.",
       "notice_other": "{{number}} ya tiene {{count}} recepciones abiertas que cubren parte de lo que aún debe. Recibe el resto a través de ellas, o esta entrega puede rechazarse por superar el pedido.",
       "receiveThrough": "Recibir a través de {{number}}",
+      "finishDraft": "Terminar borrador {{suffix}}",
       "loadFailed": "No se pudo comprobar si este pedido ya tiene una recepción abierta."
     },
     "shortLine": "Menos de lo pedido",
@@ -2420,8 +2411,7 @@
       "openPartner": "Abrir el socio",
       "saveFailed": "No se ha podido guardar el borrador.",
       "countFailed": "No se ha guardado la cantidad ni se ha recibido nada. Inténtelo de nuevo.",
-      "previewFailed": "No se ha podido determinar dónde van las líneas. El plan seguirá las reglas al recibir.",
-      "startFailed": "No se pudo iniciar la recepción. Queda pendiente como borrador."
+      "previewFailed": "No se ha podido determinar dónde van las líneas. El plan seguirá las reglas al recibir."
     },
     "success": {
       "heading": "Mercancías recibidas",

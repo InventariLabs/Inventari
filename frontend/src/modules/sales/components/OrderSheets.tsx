@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import {
   currencySymbol,
   DateInput,
   decimalForInput,
+  extractApiError,
   moneyForInput,
   formatQuantityLocalized,
   unitLabel,
@@ -47,6 +50,7 @@ import {
 } from "../lib/fulfillments";
 import { useMoney } from "../lib/money";
 import { termsDaysOf } from "../lib/terms";
+import { queryKeys } from "../queryKeys";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 import { UrgentField } from "./Urgent";
 
@@ -429,6 +433,9 @@ export function LineSheet({
   );
 }
 
+/** What a drafted line is called, as its editor shows it. */
+const nameOf = (line: LineDraft) => line.product?.name ?? line.name.trim();
+
 /** More lines on an order that is not shipped in full. */
 export function AddLinesSheet({
   order,
@@ -445,9 +452,10 @@ export function AddLinesSheet({
     order.partner_id ?? "",
     order.currency || undefined,
   );
-  const payloads = priced.lines
-    .map((line) => payloadOf(line, order.currency || undefined))
-    .filter((line) => line !== null);
+  const ready = priced.lines.flatMap((draft) => {
+    const line = payloadOf(draft, order.currency || undefined);
+    return line ? [{ key: draft.key, line, name: nameOf(draft) }] : [];
+  });
   useFormGuard(
     lines.length > 1 ||
       lines.some(
@@ -461,65 +469,114 @@ export function AddLinesSheet({
     t("guardName"),
   );
 
-  // One line at a time, each on the version the last one left; a refusal is toasted by
-  // the mutation and stops the rest.
+  const queryClient = useQueryClient();
+  const version = useRef(order.version);
+  /** The order's lines this sheet knows of: there when it opened, or added by it. */
+  const known = useRef(new Set(order.lines.map((line) => line.id)));
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [added, setAdded] = useState<string[]>([]);
+  const [found, setFound] = useState<string[]>([]);
   const blocked =
-    payloads.length === 0 ||
+    ready.length === 0 ||
     needsRunDay(lines) ||
     priced.lines.some((line) =>
       lineNumberError(line, order.currency || undefined),
     );
-  const save = () => {
-    if (blocked) return;
-    const queue = [...payloads];
-    const next = (version: number) => {
-      const line = queue.shift();
-      if (!line) {
-        onClose();
-        return;
+  // One line at a time, each on the version the last one left. An added line leaves the
+  // sheet, so the next press sends only what a refusal stopped.
+  const save = async () => {
+    if (blocked || saving) return;
+    // After a lost answer the order may hold the line that seemed refused. The older
+    // version stays refused until the order is read again and such a line is named.
+    const unknown = order.lines.filter((line) => !known.current.has(line.id));
+    if (failed && unknown.length > 0) {
+      unknown.forEach((line) => known.current.add(line.id));
+      setFound(unknown.map((line) => line.name));
+      return;
+    }
+    version.current = Math.max(version.current, order.version);
+    setFound([]);
+    setSaving(true);
+    try {
+      for (const { key, line, name } of ready) {
+        const saved = await add.mutateAsync({
+          id: order.id,
+          line,
+          version: version.current,
+        });
+        version.current = saved.version;
+        saved.lines.forEach((one) => known.current.add(one.id));
+        setLines((current) => current.filter((draft) => draft.key !== key));
+        setAdded((current) => [...current, name]);
       }
-      add.mutate(
-        { id: order.id, line, version },
-        { onSuccess: (saved) => next(saved.version) },
-      );
-    };
-    next(order.version);
+      onClose();
+    } catch (error) {
+      toast.error(extractApiError(error, t("common:errors.actionFailed")));
+      setFailed(true);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sales.all });
+    } finally {
+      setSaving(false);
+    }
+  };
+  // Leaving halfway would hide which lines were added.
+  const close = () => {
+    if (!saving) onClose();
   };
 
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={close}
       maxWidth="2xl"
       aria-label={t("detail.addLines")}
     >
-      <SheetHeader title={t("detail.addLines")} onClose={onClose} />
+      <SheetHeader title={t("detail.addLines")} onClose={close} />
       <SheetBody className="p-5">
-        <OrderLinesEditor
-          lines={lines}
-          partnerId={order.partner_id ?? ""}
-          currency={order.currency || undefined}
-          onChange={setLines}
-          supply={
-            order.status === "CONFIRMED"
-              ? {
-                  dispatchLocationId: order.dispatch_location_id,
-                  wantedOn: order.promised_date ?? undefined,
-                }
-              : undefined
-          }
-        />
+        {failed ? (
+          <div
+            role="status"
+            className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-on-warning [overflow-wrap:anywhere]"
+          >
+            {added.length > 0 ? (
+              <p className="m-0">
+                {t("detail.linesAdded", { names: added.join(", ") })}
+              </p>
+            ) : null}
+            <p className="m-0">
+              {found.length > 0
+                ? t("detail.linesFound", { names: found.join(", ") })
+                : t("detail.linesNotAdded")}
+            </p>
+          </div>
+        ) : null}
+        <fieldset disabled={saving} className="contents">
+          <OrderLinesEditor
+            lines={lines}
+            partnerId={order.partner_id ?? ""}
+            currency={order.currency || undefined}
+            onChange={setLines}
+            supply={
+              order.status === "CONFIRMED"
+                ? {
+                    dispatchLocationId: order.dispatch_location_id,
+                    wantedOn: order.promised_date ?? undefined,
+                  }
+                : undefined
+            }
+          />
+        </fieldset>
       </SheetBody>
       <FormSheetFooter
-        isPending={add.isPending}
+        isPending={saving}
         lineCount={0}
         cancelText={t("common.cancel")}
         submitText={t("detail.addLines")}
         submitDisabled={blocked}
-        onCancel={onClose}
+        onCancel={close}
         onSubmit={(event) => {
           event.preventDefault();
-          save();
+          void save();
         }}
       />
     </Sheet>

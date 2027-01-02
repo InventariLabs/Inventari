@@ -3,6 +3,7 @@ import {
   expect,
   type APIRequestContext,
   type Locator,
+  type Page,
 } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
@@ -40,6 +41,19 @@ async function submitToReview(dialog: Locator): Promise<Locator> {
     timeout: 15000,
   });
   return review;
+}
+
+/** Plans the batch from the review and answers what the one request saved. */
+async function planFromReview(
+  page: Page,
+  review: Locator,
+): Promise<{ id: string; order_id: string }> {
+  const planned = page.waitForResponse(
+    (r) => r.url().endsWith("/maker/recipes/from-recipe") && r.ok(),
+    { timeout: 15000 },
+  );
+  await review.getByTestId("cook-for-stock-continue").click();
+  return (await planned).json();
 }
 
 test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
@@ -98,9 +112,9 @@ test.afterAll(async () => {
 });
 
 test.describe("Maker — recipes → maker bridge (Phase D)", () => {
-  // The three tests share beforeAll-seeded data and build on each other
-  // (bridge → reuse → where-used), so the file must NOT be parallelized
-  // despite fullyParallel: true in the config.
+  // The tests share beforeAll-seeded data and the last one reuses what the
+  // first saved, so the file must NOT be parallelized despite
+  // fullyParallel: true in the config.
   test.describe.configure({ mode: "serial" });
 
   test("cooks a batch for stock end-to-end (recipe → modal → DRAFT order)", async ({
@@ -159,16 +173,12 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     expect(searchBox.width).toBeGreaterThan(sheetBox.width / 2);
     await review.getByTestId("maker-missing-link").click();
 
-    const orderResponsePromise = page.waitForResponse(
-      (r) =>
-        r.url().endsWith("/maker/production/orders") &&
-        r.request().method() === "POST" &&
-        r.ok(),
-      { timeout: 15000 },
+    const planned = await planFromReview(page, review);
+    const order = await ctx.get(
+      `/api/v1/maker/production/orders/${planned.order_id}`,
+      { headers: { Authorization: `Bearer ${token}` } },
     );
-    await review.getByTestId("cook-for-stock-continue").click();
-
-    const orderBody = await orderResponsePromise.then((r) => r.json());
+    const orderBody = await order.json();
     expect(orderBody.status).toBe("DRAFT");
     expect(orderBody.output_template_id).toBe(outputTemplateId);
     expect(orderBody.output_location_id).toBe(outputStorageId);
@@ -183,7 +193,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     // The snapshot maker recipe is stamped and has exactly the
     // template-linked ingredients as BoM lines; the free-text one stays on it
     // as missing.
-    const recipe = await api.getMakerRecipe(token, orderBody.recipe_id);
+    const recipe = await api.getMakerRecipe(token, planned.id);
     expect(recipe.source_recipe_id).toBe(culinaryRecipeId);
     expect(recipe.name).toBe(`${stamp} Jam Recipe`);
     expect(recipe.batch_yield_qty).toBe("6.0000");
@@ -199,6 +209,38 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     // culinary recipe row is untouched (no back-reference exists by design).
     const detail = await api.getMakerRecipe(token, orderBody.recipe_id);
     expect(detail.id).toBe(recipe.id);
+  });
+
+  test("a page reloaded on the missing ingredients leaves nothing behind", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    const typed = `${stamp}-Typed`;
+    await page.goto(`/recipes/${culinaryRecipeId}`);
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByTestId("cook-for-stock-button").click();
+    const dialog = page.locator('[role="dialog"]').first();
+    await dialog.getByTestId("cook-for-stock-product-search-input").fill(typed);
+    await page.getByTestId("cook-for-stock-product-search-create").click();
+    await dialog.getByRole("combobox", { name: /to location/i }).click();
+    await page
+      .getByPlaceholder(/search by name or path/i)
+      .fill(outputStorageName);
+    await page
+      .getByRole("option", { name: outputStorageName, exact: false })
+      .last()
+      .click();
+    await submitToReview(dialog);
+
+    await page.reload();
+
+    const left = await ctx.get("/api/v1/items/product-templates", {
+      headers: { Authorization: `Bearer ${token}` },
+      params: { search: stamp },
+    });
+    const names = JSON.stringify(await left.json());
+    expect(names).toContain(`${stamp}-Jam`);
+    expect(names).not.toContain(typed);
   });
 
   test("reusing the bridge for the same product reuses the snapshot recipe", async ({
@@ -233,21 +275,13 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
       .last()
       .click();
     const review = await submitToReview(dialog);
-    const orderResponsePromise = page.waitForResponse(
-      (r) =>
-        r.url().endsWith("/maker/production/orders") &&
-        r.request().method() === "POST" &&
-        r.ok(),
-      { timeout: 15000 },
-    );
-    await review.getByTestId("cook-for-stock-continue").click();
-    const orderBody = await orderResponsePromise.then((r) => r.json());
-    await page.waitForURL(`**/maker/production/${orderBody.id}`, {
+    const planned = await planFromReview(page, review);
+    await page.waitForURL(`**/maker/production/${planned.order_id}`, {
       timeout: 10000,
     });
 
     // Same snapshot recipe id as the first test run — the backend reused it.
-    const recipe = await api.getMakerRecipe(token, orderBody.recipe_id);
+    const recipe = await api.getMakerRecipe(token, planned.id);
     expect(recipe.source_recipe_id).toBe(culinaryRecipeId);
     expect(recipe.lines).toHaveLength(2);
   });

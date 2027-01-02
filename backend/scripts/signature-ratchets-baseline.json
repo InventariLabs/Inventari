@@ -576,7 +576,6 @@
   "backend/app/modules/warehouse/_import_router.py": 8,
   "backend/app/modules/warehouse/_order_side.py": 1,
   "backend/app/modules/warehouse/_picking_scan_ops.py": 1,
-  "backend/app/modules/warehouse/_po_receipt_guard.py": 1,
   "backend/app/modules/warehouse/_profile_router.py": 1,
   "backend/app/modules/warehouse/_receipt_planning.py": 3,
   "backend/app/modules/warehouse/_replenishment_move.py": 2,

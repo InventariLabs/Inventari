@@ -195,6 +195,7 @@ describe("QuickAddModal — what its buttons and children do", () => {
         known,
         stated,
       },
+      lotDateRefusal: "The server is busy",
       answerLotDate,
       dismissLotDate,
     });
@@ -204,6 +205,9 @@ describe("QuickAddModal — what its buttons and children do", () => {
     const question = await screen.findByRole("dialog", {
       name: "Which expiry date is right?",
     });
+    expect(within(question).getByRole("alert")).toHaveTextContent(
+      "The server is busy",
+    );
     await user.click(within(question).getByRole("button", { name: /^Keep/ }));
     expect(answerLotDate).toHaveBeenLastCalledWith(known, stated);
     await user.click(

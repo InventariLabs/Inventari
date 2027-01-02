@@ -8,12 +8,9 @@ import { extractApiError } from "@/lib/errors";
 import { useAuthStore } from "@/store/authStore";
 import { useReceiptPlan } from "@/modules/warehouse/hooks/useReceiptPlan";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
-import {
-  useConfirmDocument,
-  useCreateDocument,
-} from "@/modules/warehouse/hooks/useDocuments";
+import { useCreateDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { useAssignWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
-import { useConfirmRefusalToast } from "@/modules/warehouse/hooks/useConfirmRefusalToast";
+import { useRefusalWayOutToast } from "@/modules/warehouse/hooks/useConfirmRefusalToast";
 import type {
   WmsReceiveCountTracking,
   WmsReceiveLine,
@@ -117,11 +114,10 @@ export default function WmsReceivingPending({
 }: Props) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
-  const createDraft = useCreateDocument();
-  const confirmReceipt = useConfirmDocument();
+  const createReceipt = useCreateDocument();
   const assign = useAssignWorkItem();
   const userId = useAuthStore((state) => state.user?.id);
-  const toastConfirmRefusal = useConfirmRefusalToast(partnerId);
+  const offerWayOut = useRefusalWayOutToast(partnerId);
   const { data: profile } = useDocumentProfile();
   const shelfScanRequired = profile?.confirm_shelf_by_scan === true;
   const [targets, setTargets] = useState<Record<string, string | null>>({});
@@ -256,6 +252,24 @@ export default function WmsReceivingPending({
     };
   };
 
+  /** Says which shelf label a count on this line still waits for, if any. */
+  const shelfMissing = (line: WmsReceiveLine): boolean => {
+    const { waiting } = awaitedShelf(line);
+    if (waiting === null) return false;
+    toast.error(t("receiving.toast.shelf_required", { location: waiting }));
+    return true;
+  };
+
+  /**
+   * Opens a sheet the count is typed in, unless a shelf label comes first: with the
+   * sheet open nothing can be scanned. An older refusal is not about this count.
+   */
+  const ask = (open: (asked: HeldAsk) => void, asked: HeldAsk) => {
+    if (shelfMissing(asked.line)) return;
+    setError(null);
+    open(asked);
+  };
+
   /** Opens the page of a receipt that no session can be opened on. */
   const handOver = (documentId: string, state?: UnsavedCountState) => {
     handedOver.current = true;
@@ -264,8 +278,9 @@ export default function WmsReceivingPending({
   };
 
   /**
-   * Creates, confirms and claims the receipt; null when nothing can be counted
-   * on it, because that was refused or the receipt waits for an approval.
+   * Creates the confirmed receipt and claims it; null when nothing can be
+   * counted on it, because that was refused, which leaves no receipt, or it
+   * waits for an approval.
    */
   const makeReceipt = async (
     payload: DocumentCreate,
@@ -275,18 +290,17 @@ export default function WmsReceivingPending({
     setError(null);
     let document;
     try {
-      document = await createDraft.mutateAsync({ data: payload });
-    } catch (failure) {
-      setError(extractApiError(failure, t("receive.errors.countFailed")));
-      setSubmitting(false);
-      return null;
-    }
-    let confirmed;
-    try {
-      confirmed = await confirmReceipt.mutateAsync(document.id);
+      document = await createReceipt.mutateAsync({
+        data: payload,
+        confirm: true,
+      });
     } catch (refused) {
-      toastConfirmRefusal(refused, t("receive.errors.startFailed"));
-      handOver(document.id);
+      const fallback = t("receive.errors.countFailed");
+      // Said once: on the card or sheet, unless it comes with a way out.
+      if (!offerWayOut(refused, fallback)) {
+        setError(extractApiError(refused, fallback));
+      }
+      setSubmitting(false);
       return null;
     }
     if (userId) {
@@ -297,7 +311,7 @@ export default function WmsReceivingPending({
         onlyIfUnassigned: true,
       });
     }
-    if (confirmed.status === "PENDING_APPROVAL") {
+    if (document.status === "PENDING_APPROVAL") {
       handOver(document.id, { unsavedCount: count });
       return null;
     }
@@ -338,14 +352,9 @@ export default function WmsReceivingPending({
     if (receipt.current) return;
     const lineIndex = lines.findIndex((line) => line.key === lineId);
     if (lineIndex < 0) return;
-    const shelf = awaitedShelf(provisionalLines[lineIndex]);
-    if (shelf.waiting !== null) {
-      toast.error(
-        t("receiving.toast.shelf_required", { location: shelf.waiting }),
-      );
-      return;
-    }
     const line = provisionalLines[lineIndex];
+    if (shelfMissing(line)) return;
+    const shelf = awaitedShelf(line);
     await openReceipt(
       {
         product: line.product_name ?? "",
@@ -617,14 +626,12 @@ export default function WmsReceivingPending({
           toast(t("receiving.toast.nothing_received"));
           onClose();
         }}
-        onReportHeld={(line, quantity, tracking) => {
-          setError(null);
-          setHeld({ line, quantity, tracking });
-        }}
-        onSplitLots={(line, quantity, tracking) => {
-          setError(null);
-          setSplitting({ line, quantity, tracking });
-        }}
+        onReportHeld={(line, quantity, tracking) =>
+          ask(setHeld, { line, quantity, tracking })
+        }
+        onSplitLots={(line, quantity, tracking) =>
+          ask(setSplitting, { line, quantity, tracking })
+        }
         onComplete={() => undefined}
         onClose={onClose}
         onCameraChange={(open) => {
@@ -683,8 +690,7 @@ export default function WmsReceivingPending({
           lines={provisionalLines}
           onPick={(line, tracking) => {
             setCarton(null);
-            setError(null);
-            setHeld({
+            ask(setHeld, {
               line,
               quantity: Number(line.received_quantity),
               tracking,

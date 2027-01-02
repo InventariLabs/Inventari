@@ -23,8 +23,11 @@ interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   onSelect: (product: T) => void;
   /** Server-side product search, called with the debounced query. */
   search: (query: string) => Promise<T[]>;
-  /** Create a product from the typed name and the chosen unit. */
-  createProduct: (name: string, uomId: string) => Promise<T>;
+  /**
+   * Create a product from the typed name and the chosen unit. `null` for an
+   * account that may not create one: the search then only picks.
+   */
+  createProduct: ((name: string, uomId: string) => Promise<T>) | null;
   label?: string;
   placeholder?: string;
   /** Prefix for `data-testid` on the input, the results and the create panel. */
@@ -270,18 +273,22 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
       renderOptionMeta={renderOptionMeta}
       onQueryChange={onQueryChange}
       focusOnMount={focusOnMount}
-      createsFromQuery
-      renderNoResults={(query, select, besideMatches) => (
-        <ProductQuickCreatePanel
-          query={query}
-          besideMatches={besideMatches}
-          createProduct={createProduct}
-          onSelect={select}
-          testId={testId}
-          defaultUomId={defaultUomId}
-          defaultUomSymbol={defaultUomSymbol}
-        />
-      )}
+      createsFromQuery={!!createProduct}
+      renderNoResults={
+        createProduct
+          ? (query, select, besideMatches) => (
+              <ProductQuickCreatePanel
+                query={query}
+                besideMatches={besideMatches}
+                createProduct={createProduct}
+                onSelect={select}
+                testId={testId}
+                defaultUomId={defaultUomId}
+                defaultUomSymbol={defaultUomSymbol}
+              />
+            )
+          : undefined
+      }
     />
   );
 }

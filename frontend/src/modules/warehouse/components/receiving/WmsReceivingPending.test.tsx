@@ -14,9 +14,8 @@ import { addDays, format } from "date-fns";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
-  confirm: vi.fn(),
   assign: vi.fn(),
-  refusalToast: vi.fn(),
+  wayOutToast: vi.fn(),
   scan: vi.fn(),
   navigate: vi.fn(),
   proposed: null as string | null,
@@ -70,7 +69,6 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
     data: { partner_snapshot: { name: "Supplier" } },
   }),
   useCreateDocument: () => ({ mutateAsync: state.create }),
-  useConfirmDocument: () => ({ mutateAsync: state.confirm }),
 }));
 
 vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
@@ -78,7 +76,7 @@ vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
 }));
 
 vi.mock("@/modules/warehouse/hooks/useConfirmRefusalToast", () => ({
-  useConfirmRefusalToast: () => state.refusalToast,
+  useRefusalWayOutToast: () => state.wayOutToast,
 }));
 
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
@@ -214,9 +212,8 @@ function renderPending(
 
 beforeEach(() => {
   state.create.mockReset().mockResolvedValue({ id: "doc-9" });
-  state.confirm.mockReset().mockResolvedValue({ id: "doc-9" });
   state.assign.mockReset();
-  state.refusalToast.mockReset();
+  state.wayOutToast.mockReset().mockReturnValue(false);
   state.navigate.mockReset();
   state.scan.mockReset().mockImplementation(async (code: string) => ({
     code,
@@ -242,7 +239,6 @@ describe("WmsReceivingPending", () => {
       await screen.findByRole("region", { name: "Rice" }),
     ).toBeInTheDocument();
     expect(state.create).not.toHaveBeenCalled();
-    expect(state.confirm).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -268,8 +264,12 @@ describe("WmsReceivingPending", () => {
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );
 
-    await waitFor(() => expect(state.confirm).toHaveBeenCalledWith("doc-9"));
-    expect(state.create).toHaveBeenCalledWith({ data: payload });
+    await waitFor(() =>
+      expect(state.create).toHaveBeenCalledWith({
+        data: payload,
+        confirm: true,
+      }),
+    );
     expect(state.assign).toHaveBeenCalledWith({
       sourceKind: "document",
       sourceId: "doc-9",
@@ -290,7 +290,7 @@ describe("WmsReceivingPending", () => {
 
   it("hands the first count over to a receipt that waits for approval, and keeps none of it", async () => {
     sessionStorage.clear();
-    state.confirm.mockResolvedValue({
+    state.create.mockResolvedValue({
       id: "doc-9",
       status: "PENDING_APPROVAL",
     });
@@ -640,7 +640,6 @@ describe("WmsReceivingPending", () => {
 
     await waitFor(() => expect(keptScans()).toEqual(["sugar", "sugar"]));
     expect(state.create).toHaveBeenCalledTimes(1);
-    expect(state.confirm).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -664,53 +663,38 @@ describe("WmsReceivingPending", () => {
     expect(pendingCameraCode("doc-9")).toBe(code);
   });
 
-  it.each([
-    ["waits for approval", { status: "PENDING_APPROVAL" }],
-    ["was refused its confirmation", new Error("refused")],
-  ])(
-    "keeps no scan and makes no second receipt when the first %s",
-    async (_case, answer) => {
-      sessionStorage.clear();
-      state.scan.mockResolvedValue(sugarRead);
-      let settle: () => void = () => undefined;
-      state.confirm.mockReturnValue(
-        new Promise((resolve, reject) => {
-          settle = () =>
-            answer instanceof Error
-              ? reject(answer)
-              : resolve({ id: "doc-9", ...answer });
-        }),
-      );
-      renderPending(withSugar());
-      await screen.findByRole("region", { name: "Rice" });
-      const field = screen.getByRole<HTMLInputElement>("textbox", {
-        name: "Scan any product",
-      });
+  it("keeps no scan and makes no second receipt when the first waits for approval", async () => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    let made: (document: object) => void = () => undefined;
+    state.create.mockReturnValue(
+      new Promise((resolve) => {
+        made = resolve;
+      }),
+    );
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Scan any product",
+    });
 
-      scanIntoField("sugar", field);
-      pauseBeforeScan(400);
-      scanIntoField("sugar", field);
-      await waitFor(() => expect(state.confirm).toHaveBeenCalled());
-      settle();
+    scanIntoField("sugar", field);
+    pauseBeforeScan(400);
+    scanIntoField("sugar", field);
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    made({ id: "doc-9", status: "PENDING_APPROVAL" });
 
-      await waitFor(() => expect(state.navigate).toHaveBeenCalled());
-      expect(state.navigate).toHaveBeenCalledWith(
-        "/warehouse/documents/doc-9",
-        {
-          replace: true,
-          state:
-            answer instanceof Error
-              ? undefined
-              : { unsavedCount: { product: "Sugar" } },
-        },
-      );
-      // The second scan has had its turn once the queue is through.
-      await act(async () => {});
-      expect(state.scan).toHaveBeenCalledTimes(1);
-      expect(state.create).toHaveBeenCalledTimes(1);
-      expect(keptScans()).toBeUndefined();
-    },
-  );
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+    expect(state.navigate).toHaveBeenCalledWith("/warehouse/documents/doc-9", {
+      replace: true,
+      state: { unsavedCount: { product: "Sugar" } },
+    });
+    // The second scan has had its turn once the queue is through.
+    await act(async () => {});
+    expect(state.scan).toHaveBeenCalledTimes(1);
+    expect(state.create).toHaveBeenCalledTimes(1);
+    expect(keptScans()).toBeUndefined();
+  });
 
   it("does not offer to finish without the rest while a card holds a count", async () => {
     const ordered = draft({
@@ -852,6 +836,54 @@ describe("WmsReceivingPending", () => {
     );
   });
 
+  it("keeps the held answer typed when the receipt could not be created, and sends it again", async () => {
+    state.create.mockRejectedValueOnce(new Error("down"));
+    const user = userEvent.setup();
+    const build = vi.fn((): DocumentCreate => ({
+      type: "IN",
+      lines: [{ product_template_id: "tpl-rice", expected_quantity: "3" }],
+    }));
+    renderPending([draft()], vi.fn(), build);
+    await screen.findByRole("region", { name: "Rice" });
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    const sheet = within(
+      await screen.findByRole("dialog", { name: "Record received quantity" }),
+    );
+    const held = sheet.getByTestId("short-receive-held");
+    await user.clear(held);
+    await user.type(held, "2");
+    await user.click(sheet.getByRole("button", { name: /Confirm/ }));
+
+    expect(await sheet.findByRole("alert")).toHaveTextContent(
+      "The count was not saved and nothing was received. Try again.",
+    );
+    expect(held).toHaveValue(2);
+
+    await user.click(sheet.getByRole("button", { name: /Confirm/ }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+    expect(state.create.mock.calls[1][0].data.lines[0]).toEqual(
+      expect.objectContaining({ held_quantity: 2, discrepancy_code: "DAMAGE" }),
+    );
+  });
+
+  it("asks for the shelf label before the held sheet opens", async () => {
+    state.profile.confirm_shelf_by_scan = true;
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Shelf A"),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Record received quantity" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the typed lots open when the save fails, and saves them on the next press", async () => {
     sessionStorage.clear();
     state.create.mockRejectedValueOnce(new Error("down"));
@@ -982,7 +1014,30 @@ describe("WmsReceivingPending", () => {
         "The count was not saved and nothing was received. Try again.",
       ),
     ).toBeInTheDocument();
-    expect(state.confirm).not.toHaveBeenCalled();
+    expect(state.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole("region", { name: "Rice" })).toBeInTheDocument();
+  });
+
+  it("leaves a refusal that comes with a way out to its toast", async () => {
+    const refusal = new Error("refused");
+    state.create.mockRejectedValue(refusal);
+    state.wayOutToast.mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    await waitFor(() =>
+      expect(state.wayOutToast).toHaveBeenCalledWith(
+        refusal,
+        "The count was not saved and nothing was received. Try again.",
+      ),
+    );
+    await act(async () => {});
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(state.navigate).not.toHaveBeenCalled();
   });
 });

@@ -798,20 +798,21 @@ export function ProductCombobox<T extends ProductComboboxOption>({
 
       {value && (
         <div className="mt-2 flex items-center gap-2">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
             {value.image_url ? (
               <img
                 src={value.image_url}
                 alt=""
                 loading="lazy"
-                className="w-8 h-8 rounded-md object-cover"
+                className="w-8 h-8 shrink-0 rounded-md object-cover"
               />
             ) : (
-              <div className="w-8 h-8 rounded-md bg-surface-raised flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-md bg-surface-raised flex items-center justify-center">
                 <Package size={14} className="text-on-muted" />
               </div>
             )}
-            <div>
+            {/* One long word would push "Clear" out of the form. */}
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <span className="font-medium text-on">{value.name}</span>
               {readableSku(value.sku) && (
                 <span className="ml-2 font-mono text-xs text-on-secondary">
@@ -821,7 +822,13 @@ export function ProductCombobox<T extends ProductComboboxOption>({
             </div>
           </div>
           {onClear && (
-            <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClear}
+              className="shrink-0"
+            >
               {t("actions.clear")}
             </Button>
           )}

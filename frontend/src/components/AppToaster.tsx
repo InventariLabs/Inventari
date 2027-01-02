@@ -40,7 +40,12 @@ export default function AppToaster() {
       // squeezing it into a narrow column.
       toastOptions={{
         closeButtonAriaLabel: t("a11y.closeToast"),
-        classNames: { toast: "!flex-wrap", content: "!flex-[1_1_12rem]" },
+        classNames: {
+          toast: "!flex-wrap",
+          content: "!flex-[1_1_12rem]",
+          // A refusal of several lines arrives with each on its own.
+          title: "whitespace-pre-line",
+        },
       }}
       containerAriaLabel={t("a11y.toastsRegion")}
       duration={SUCCESS_TOAST_DURATION_MS}

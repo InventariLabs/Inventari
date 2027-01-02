@@ -44,7 +44,6 @@ import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 const state = vi.hoisted(() => ({
   postNew: vi.fn(),
   createDraft: vi.fn(),
-  confirm: vi.fn(),
   confirmDraft: vi.fn(),
   assign: vi.fn(),
   undo: vi.fn(),
@@ -238,10 +237,6 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", async (importOriginal) => {
     }),
     useCreateDocument: () => ({
       mutateAsync: state.createDraft,
-      isPending: false,
-    }),
-    useConfirmDocument: () => ({
-      mutateAsync: state.confirm,
       isPending: false,
     }),
     useUndoDocument: () => ({
@@ -3541,10 +3536,10 @@ describe("ReceiveGoodsPage", () => {
       sessionStorage.clear();
       camera.onCode = null;
       state.assign.mockReset();
-      state.createDraft.mockResolvedValue({ id: "doc-9", status: "DRAFT" });
-      state.confirm
-        .mockReset()
-        .mockResolvedValue({ id: "doc-9", status: "CONFIRMED" });
+      state.createDraft.mockResolvedValue({
+        id: "doc-9",
+        status: "CONFIRMED",
+      });
     });
 
     it("puts what the order expects above the question the order has answered", async () => {
@@ -3582,7 +3577,6 @@ describe("ReceiveGoodsPage", () => {
         await screen.findByRole("region", { name: "Jasmine Rice" }),
       ).toBeInTheDocument();
       expect(state.createDraft).not.toHaveBeenCalled();
-      expect(state.confirm).not.toHaveBeenCalled();
       expect(state.assign).not.toHaveBeenCalled();
       // A reload now would lose the lines, so the card claims no saving.
       expect(
@@ -3593,7 +3587,6 @@ describe("ReceiveGoodsPage", () => {
 
       expect(screen.getByRole("button", receiveLines)).toBeInTheDocument();
       expect(state.createDraft).not.toHaveBeenCalled();
-      expect(state.confirm).not.toHaveBeenCalled();
       expect(screen.queryByText(/Document doc-9/)).not.toBeInTheDocument();
     });
 
@@ -3640,6 +3633,7 @@ describe("ReceiveGoodsPage", () => {
         await screen.findByText("Document doc-9#receive"),
       ).toBeInTheDocument();
       expect(state.createDraft).toHaveBeenCalledTimes(1);
+      expect(state.createDraft.mock.calls[0][0].confirm).toBe(true);
       expect(state.createDraft.mock.calls[0][0].data).toEqual(
         expect.objectContaining({
           type: "IN",
@@ -3653,7 +3647,6 @@ describe("ReceiveGoodsPage", () => {
           ],
         }),
       );
-      expect(state.confirm).toHaveBeenCalledWith("doc-9");
       expect(state.postNew).not.toHaveBeenCalled();
       expect(
         JSON.parse(
@@ -3674,7 +3667,7 @@ describe("ReceiveGoodsPage", () => {
         assigneeId: "user-me",
         onlyIfUnassigned: true,
       });
-      expect(state.confirm.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(state.createDraft.mock.invocationCallOrder[0]).toBeLessThan(
         state.assign.mock.invocationCallOrder[0],
       );
     });
@@ -3684,7 +3677,7 @@ describe("ReceiveGoodsPage", () => {
       // between, the order's open receipts include that very receipt, and the
       // warning named it as one to receive through.
       let release: (value: unknown) => void = () => undefined;
-      state.confirm
+      state.createDraft
         .mockReset()
         .mockReturnValue(new Promise((resolve) => (release = resolve)));
       const user = userEvent.setup();
@@ -3696,7 +3689,7 @@ describe("ReceiveGoodsPage", () => {
           name: "Correct, finish receiving",
         }),
       );
-      await waitFor(() => expect(state.confirm).toHaveBeenCalled());
+      await waitFor(() => expect(state.createDraft).toHaveBeenCalled());
 
       expect(openReceiptsHook).toHaveBeenLastCalledWith(null);
       await act(async () => {
@@ -3779,7 +3772,7 @@ describe("ReceiveGoodsPage", () => {
           ],
         }),
       );
-      expect(state.confirm).toHaveBeenCalledWith("doc-9");
+      expect(state.createDraft.mock.calls[0][0].confirm).toBe(true);
     });
 
     it("brings the missing To location into view instead of leaving a dead tap", async () => {
@@ -3806,9 +3799,9 @@ describe("ReceiveGoodsPage", () => {
       expect(state.createDraft).not.toHaveBeenCalled();
     });
 
-    it("takes the reader to the draft when the receipt cannot be confirmed", async () => {
+    it("stays on the card when the receipt is refused, which leaves no draft", async () => {
       const user = userEvent.setup();
-      state.confirm.mockReset().mockRejectedValue(new Error("refused"));
+      state.createDraft.mockRejectedValue(new Error("refused"));
       renderAt("/warehouse/receive?order=po-1");
 
       await user.click(await screen.findByRole("button", receiveLines));
@@ -3818,8 +3811,97 @@ describe("ReceiveGoodsPage", () => {
         }),
       );
 
-      // The receipt exists as a draft: a second press would make another.
-      expect(await screen.findByText("Document doc-9")).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          "The count was not saved and nothing was received. Try again.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Document doc-9/)).not.toBeInTheDocument();
+    });
+
+    it("makes carrying on with the order's open receipt the main action, and still starts another", async () => {
+      const receipt = (id: string, number: string, status: string) => ({
+        id,
+        number,
+        type: "IN",
+        status,
+        created_at: "2026-10-20T08:00:00Z",
+      });
+      // Newest first, as the server lists them.
+      openReceiptsHook.mockImplementation((orderId: string | null) => ({
+        receipts: orderId
+          ? [
+              receipt("doc-draft", "DRAFT-0123456789AF", "DRAFT"),
+              receipt("doc-later", "IN/2026/005", "CONFIRMED"),
+              receipt("doc-first", "IN/2026/004", "CONFIRMED"),
+            ]
+          : [],
+        error: null,
+        isError: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      }));
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+
+      const another = await screen.findByRole("button", receiveLines);
+      const bar = screen.getByTestId("action-bar");
+      expect(
+        within(bar).queryByRole("button", receiveLines),
+      ).not.toBeInTheDocument();
+      expect(another).toBeEnabled();
+      await user.click(
+        within(bar).getByRole("button", {
+          name: "Receive through IN/2026/004",
+        }),
+      );
+
+      expect(
+        await screen.findByText("Document doc-first#receive"),
+      ).toBeInTheDocument();
+      expect(state.createDraft).not.toHaveBeenCalled();
+    });
+
+    it("calls a draft by a label short enough for the bar", async () => {
+      openReceiptsHook.mockImplementation((orderId: string | null) => ({
+        receipts: orderId
+          ? [
+              {
+                id: "doc-draft",
+                number: "DRAFT-0123456789AF",
+                type: "IN",
+                status: "DRAFT",
+                created_at: "2026-10-20T08:00:00Z",
+              },
+            ]
+          : [],
+        error: null,
+        isError: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      }));
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+
+      const bar = await screen.findByTestId("action-bar");
+      await user.click(
+        await within(bar).findByRole("button", { name: "Finish draft 89AF" }),
+      );
+
+      expect(await screen.findByText("Document doc-draft")).toBeInTheDocument();
+    });
+
+    it("holds the start until the order's open receipts are known", async () => {
+      openReceiptsHook.mockImplementation((orderId: string | null) => ({
+        receipts: [],
+        error: null,
+        isError: false,
+        isLoading: Boolean(orderId),
+        refetch: vi.fn(),
+      }));
+      renderAt("/warehouse/receive?order=po-1");
+
+      expect(await screen.findByRole("button", receiveLines)).toBeDisabled();
     });
 
     it("counts goods nobody ordered with the camera and hands them to the session", async () => {
@@ -3886,7 +3968,7 @@ describe("ReceiveGoodsPage", () => {
           ],
         }),
       );
-      expect(state.confirm).toHaveBeenCalledWith("doc-9");
+      expect(state.createDraft.mock.calls[0][0].confirm).toBe(true);
     });
 
     it("lists a camera's supplier code with its lot and date", async () => {

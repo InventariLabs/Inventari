@@ -377,6 +377,22 @@ describe("TemplateEditorModal", () => {
     });
   });
 
+  it("heads the insertable fields in Polish words", async () => {
+    await withLanguage("pl", async () => {
+      render(
+        <TemplateEditorModal
+          module="warehouse"
+          documentTypes={documentTypes}
+          placeholderDescriptions={[]}
+          onClose={onClose}
+        />,
+        { wrapper: createWrapper() },
+      );
+
+      expect(await screen.findByText("Pola do wstawienia")).toBeInTheDocument();
+    });
+  });
+
   it("speaks the reader's language where a screen passes no hint or message of its own", async () => {
     // The documents and equipment screens pass neither prop; the dialog
     // answered a Polish reader with its English literals.

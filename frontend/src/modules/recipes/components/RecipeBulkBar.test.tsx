@@ -1,5 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import { ReadableError } from "@/lib/errors";
 import { RecipeBulkBar } from "./RecipeBulkBar";
 import en from "@/modules/recipes/i18n/en.json";
 import common from "@/i18n/locales/en/common.json";
@@ -85,6 +92,32 @@ describe("RecipeBulkBar — add to collection", () => {
     expect(baseProps.onAddToCollection).toHaveBeenCalledWith("c1");
     // The menu's close transition settles one tick after the click.
     await act(async () => {});
+  });
+
+  it("keeps the picker, the choice and the reason when adding fails", async () => {
+    const onAddToCollection = vi
+      .fn()
+      .mockRejectedValueOnce(new ReadableError("Added: 1 of 2."))
+      .mockResolvedValue(undefined);
+    render(
+      <RecipeBulkBar
+        {...baseProps}
+        collections={[collection("c1", "Dinners"), collection("c2", "Lunches")]}
+        onAddToCollection={onAddToCollection}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));
+    fireEvent.click(screen.getByText("Lunches"));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Added: 1 of 2.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Lunches")).not.toBeInTheDocument(),
+    );
+    expect(onAddToCollection.mock.calls).toEqual([["c2"], ["c2"]]);
   });
 
   it("gives the collection rows room for their focus ring", () => {

@@ -28,12 +28,17 @@ import { useScanResolver } from "@/hooks/useScanResolver";
 import { queryKeys } from "@/hooks/queries/keys";
 import { api, getEveryPage } from "@/lib/api/client";
 import { invalidation } from "@/lib/api/invalidation";
-import { storagesApi } from "@/lib/api/storages";
+import { storagesApi, type StoragePageParams } from "@/lib/api/storages";
 import { cn } from "@/lib/utils";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { LocationCombobox, useDebounce, useLocationsById } from "@/module-sdk";
+import {
+  LocationCombobox,
+  useDebounce,
+  useLocalStorage,
+  useLocationsById,
+} from "@/module-sdk";
 import {
   putawayCapacityApi,
   type PutawayCapacityEntry,
@@ -138,17 +143,37 @@ const underName = (row: FlatLocation) =>
 const ROWS_PAGE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** The table's default: the first top-level place, read as a one-row page. */
-function useFirstTopLevelPlace() {
+/** Where the place last chosen on this screen is kept, per browser. */
+const PLACE_KEY = "warehouse-shelf-settings-place";
+
+/**
+ * Where the table starts: the place chosen last time while it is still there,
+ * else the first top-level place goods are kept in. A receiving area or a
+ * quarantine location opens only when there is nothing else.
+ */
+function useStartingPlace(remembered: string | null) {
   return useQuery({
-    queryKey: [...queryKeys.storages.all, "shelf-settings", "first"],
-    queryFn: () =>
-      storagesApi.getPage({
-        top_level: true,
-        exclude_module_contexts: true,
-        counts: false,
-        limit: 1,
-      }),
+    queryKey: [
+      ...queryKeys.storages.all,
+      "shelf-settings",
+      "start",
+      remembered,
+    ],
+    queryFn: async () => {
+      const read = (params: StoragePageParams) =>
+        storagesApi.getPage({
+          ...params,
+          exclude_module_contexts: true,
+          counts: false,
+          limit: 1,
+        });
+      if (remembered) {
+        const last = await read({ ids: [remembered] });
+        if (last.items.length > 0) return last;
+      }
+      const kept = await read({ top_level: true, exclude_held_back: true });
+      return kept.items.length > 0 ? kept : read({ top_level: true });
+    },
   });
 }
 
@@ -404,13 +429,19 @@ export default function DocumentsLocationsPage() {
   // The places are edited on a screen the spaces module serves.
   const hasPlacesScreen = useEnabledModulesOptional().includes("spaces");
 
+  const [remembered, remember] = useLocalStorage<string | null>(
+    PLACE_KEY,
+    null,
+  );
+  // Read once: a choice made on this screen is held in `chosenId`.
+  const [startedFrom] = useState(remembered);
   const {
-    data: firstTopLevel,
-    isLoading: topLevelLoading,
-    isError: topLevelError,
-    error: topLevelFailure,
-    refetch: refetchTopLevel,
-  } = useFirstTopLevelPlace();
+    data: startingPlace,
+    isLoading: startLoading,
+    isError: startError,
+    error: startFailure,
+    refetch: refetchStart,
+  } = useStartingPlace(startedFrom);
 
   const {
     data: capacity,
@@ -433,7 +464,7 @@ export default function DocumentsLocationsPage() {
   });
 
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const warehouseId = chosenId ?? firstTopLevel?.items[0]?.id ?? null;
+  const warehouseId = chosenId ?? startingPlace?.items[0]?.id ?? null;
   const [search, setSearch] = useState("");
   const [panelTarget, setPanelTarget] = useState<ShelfSettingsTarget | null>(
     null,
@@ -517,8 +548,13 @@ export default function DocumentsLocationsPage() {
     rowsFailure,
   );
 
-  const selectWarehouse = (id: string | null) => {
+  const choosePlace = (id: string | null) => {
     setChosenId(id);
+    remember(id);
+  };
+
+  const selectWarehouse = (id: string | null) => {
+    choosePlace(id);
     clearSelected();
     setPanelTarget(null);
   };
@@ -542,7 +578,7 @@ export default function DocumentsLocationsPage() {
   // A scan names the row, wherever the filter stands.
   const { resolve } = useShelfScan({
     warehouse,
-    onWarehouse: setChosenId,
+    onWarehouse: choosePlace,
     onSearch: setSearch,
     onOpen: setPanelTarget,
   });
@@ -558,14 +594,14 @@ export default function DocumentsLocationsPage() {
       onDone: clearSelected,
     });
 
-  if (topLevelError || capacityError || settingsError) {
+  if (startError || capacityError || settingsError) {
     return (
       <div className="space-y-4 md:space-y-6">
         <QueryFailure
-          error={topLevelFailure ?? capacityFailure ?? settingsFailure}
+          error={startFailure ?? capacityFailure ?? settingsFailure}
           message={t("errors.loadLocationsFailed")}
           onRetry={() => {
-            void refetchTopLevel();
+            void refetchStart();
             void refetchCapacity();
             void refetchSettings();
           }}
@@ -574,7 +610,7 @@ export default function DocumentsLocationsPage() {
     );
   }
 
-  if (topLevelLoading || !firstTopLevel || !capacity || !settings) {
+  if (startLoading || !startingPlace || !capacity || !settings) {
     return (
       <div className="space-y-4 md:space-y-6">
         <LoadingSpinner />

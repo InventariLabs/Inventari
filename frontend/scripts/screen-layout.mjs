@@ -343,13 +343,32 @@ export function measureLayout(attribute) {
   const scrollsSideways = (el, style) =>
     ["auto", "scroll"].includes(style.overflowX) &&
     /overflow-(x-)?(auto|scroll)/.test(el.getAttribute("class") ?? "");
+  /** What a fixed element inside is placed in, and so cut by. */
+  const holdsFixed = (style) =>
+    [
+      style.transform,
+      style.translate,
+      style.scale,
+      style.rotate,
+      style.perspective,
+      style.filter,
+      style.backdropFilter,
+    ].some((value) => value && value !== "none") ||
+    /transform|translate|scale|rotate|perspective|filter/.test(
+      style.willChange,
+    ) ||
+    /paint|layout|strict|content/.test(style.contain);
   /** With `ellipsis`, a container that marks its cut with one cuts nothing. */
   const cutBy = (el, { ellipsis = false } = {}) => {
     const box = el.getBoundingClientRect();
     let sideways = true;
     let downwards = true;
+    let fixed = getComputedStyle(el).position === "fixed";
     for (let up = el.parentElement; up; up = up.parentElement) {
       const style = getComputedStyle(up);
+      // A fixed dialog leaves the card it is written in, which cuts nothing.
+      if (fixed && !holdsFixed(style)) continue;
+      fixed = style.position === "fixed";
       const edge = up.getBoundingClientRect();
       const page = up === document.body || up === document.documentElement;
       if (sideways && !page && style.overflowX !== "visible") {

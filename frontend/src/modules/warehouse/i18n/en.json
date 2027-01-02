@@ -459,15 +459,10 @@
     "requests": "My requests"
   },
   "picker": {
-    "receiveTitle": "Goods receipt",
     "receiveSubtitle": "Add items to your inventory from a supplier",
-    "dispatchTitle": "Delivery",
     "dispatchSubtitle": "Select items to dispatch from your inventory",
-    "transferTitle": "Internal transfer",
     "transferSubtitle": "Move products between locations",
-    "findItem": "Find item",
     "manualEntry": "Manual entry",
-    "searchItems": "Search items by name, barcode…",
     "noResults": "No items found",
     "allReserved": "Found, but all of it is reserved",
     "allReservedHere": "Everything that matches here is reserved",
@@ -476,13 +471,8 @@
     "inOtherLocation": "in {{location}}",
     "changeSource": "Change source location",
     "addItemsHint": "Search for existing items or add lines manually",
-    "selectSourceFirst": "Select a source location to see available items",
-    "selectTargetFirst": "Select a target location",
-    "noItemsInLocation": "No items at this location",
     "inStock": "In stock",
     "added": "Added",
-    "selectedCount": "{{count}} items selected",
-    "noItemsSelected": "Select at least one item",
     "createDispatch": "Create dispatch",
     "createTransfer": "Create transfer",
     "createReceipt": "Create receipt",
@@ -499,8 +489,6 @@
     "createNamed": "Create {{type}}",
     "correctionSubtitle": "Adjust stock quantities for an existing document",
     "scrapSubtitle": "Write off damaged, expired, or obsolete stock",
-    "selectedCount_one": "1 item selected",
-    "selectedCount_other": "{{count}} items selected",
     "lineCount_one": "1 item",
     "lineCount_other": "{{count}} items",
     "newProduct": "New product",
@@ -592,6 +580,7 @@
       "receiving": "A matching rule points at a receiving area ({{rule}}) — not applied; the line goes to {{location}}",
       "quarantine": "A matching rule points at the quarantine location ({{rule}}) — not applied; the line goes to {{location}}"
     },
+    "netPrice": "Net price",
     "lineTargetLabel": "Line location",
     "lineTargetFollowPlan": "Automatic",
     "lineTargetFollowPlanNamed": "Automatic: {{location}}",
@@ -1437,6 +1426,7 @@
       "shortOfExpected": "{{quantity}} fewer than expected.",
       "shortBesideHeld": "The missing goods are recorded as a shortage and stay expected. The reason above is only for the goods in quarantine.",
       "countNotSaved": "Your count ({{counted}}) was not saved, because this receipt is waiting for approval. Once it is approved, count the whole delivery from the start.",
+      "countNotSavedDraft": "Your count ({{counted}}) was not saved, because this receipt could not be confirmed. Once it is confirmed, count the whole delivery from the start.",
       "overExpected": "{{quantity}} more than expected.",
       "putOn": "Put on",
       "elsewhere": "I'm putting it elsewhere",
@@ -2372,6 +2362,7 @@
       "notice_one": "{{number}} already has an open receipt holding part of what it still owes. Receive the rest through it, or this delivery may be refused as more than the order allows.",
       "notice_other": "{{number}} already has {{count}} open receipts holding part of what it still owes. Receive the rest through them, or this delivery may be refused as more than the order allows.",
       "receiveThrough": "Receive through {{number}}",
+      "finishDraft": "Finish draft {{suffix}}",
       "loadFailed": "Could not check whether this order already has an open receipt."
     },
     "shortLine": "Less than ordered",
@@ -2420,8 +2411,7 @@
       "openPartner": "Open the partner",
       "saveFailed": "Could not save the draft.",
       "countFailed": "The count was not saved and nothing was received. Try again.",
-      "previewFailed": "Could not work out where the lines go. The plan will follow the rules when you post.",
-      "startFailed": "Could not start receiving. The receipt waits as a draft."
+      "previewFailed": "Could not work out where the lines go. The plan will follow the rules when you post."
     },
     "success": {
       "heading": "Goods received",

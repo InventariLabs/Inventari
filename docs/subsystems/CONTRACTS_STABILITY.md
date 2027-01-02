@@ -269,7 +269,7 @@ when one is missing.
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
 | `list_by_source_po_line_ids_async` | experimental | returns document rows |
 | `committed_to_order_lines_async` | experimental | per order line, in the product's stock unit, what documents have already spoken for (a completed receipt what it brought, an open one what it expects), leaving out the document being weighed; for a module's own ceiling on an order |
-| `order_surplus_async` | experimental | the over-receipt rule for a quantity past what is left on an order line: the organization's tolerance and hard ceiling and the `warehouse:receive_over_tolerance` permission; answers `None`, or the refusal and the holder's question to raise as `OverReceiptRefusedError` |
+| `order_surplus_async` | experimental | the over-receipt rule for a quantity past what is left on an order line: the organization's tolerance and hard ceiling and the `warehouse:receive_over_tolerance` permission; answers `None`, or the `OverReceiptRefusedError` to raise, carrying the refusal, the holder's question and the open documents that hold the line |
 | `post_reserve_replenishment_async` | experimental | carries out the reserve move a reorder rule's alert proposes (`ReplenishmentProposalDTO` in, `DocumentStateDTO` out) |
 | `get_target_summaries_by_ids_async` | experimental | approval target summaries; the summary shape is not a contract yet |
 | `get_target_lines_async` | experimental | a document's lines beside an approval decision; the line shape is not a contract yet |

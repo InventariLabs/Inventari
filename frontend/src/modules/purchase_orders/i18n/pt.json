@@ -302,7 +302,7 @@
     "deleted": "Regra removida",
     "saveFailed": "A regra não foi salva. Tente novamente.",
     "deleteFailed": "A regra não foi removida. Tente novamente.",
-    "deleteConfirm": "Remover esta regra de reposição?",
+    "deleteConfirm": "Remover a regra de reposição de «{{product}}»?",
     "emptyTitle": "Nenhuma regra de reposição ainda",
     "emptyDescription": "Uma regra de reposição precisa de um produto. Adicione produtos antes no Inventário e depois cadastre uma regra aqui para ser avisado quando o estoque estiver acabando.",
     "emptyFilteredTitle": "Nenhuma regra corresponde aos filtros",

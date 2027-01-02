@@ -503,6 +503,8 @@ class ErrorMessages(TypedDict):
     document_adjustment_lines_reference_items: str
     recipe_collection_name_taken: str
     recipe_name_taken: str
+    maker_missing_ingredient_not_found: str
+    bridge_missing_ingredients: str
     bridge_yield_differs: str
     bridge_yield_required: str
     recipe_not_found: str
@@ -821,7 +823,9 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock_record_elsewhere: str
     stock_would_go_negative: str
     stock_reserved_over_quantity: str
+    order_line_named: str
     document_exceeds_order_line: str
+    document_exceeds_order_line_held: str
     over_receipt_needs_permission: str
     over_receipt_confirm_surplus: str
     over_receipt_confirm_order_surplus: str

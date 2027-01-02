@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeAll } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/utils";
 
+import { ReadableError } from "@/lib/errors";
 import DocumentDetailModals from "./DocumentDetailModals";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { loadCalendar } from "@/components/ui/DateCalendar";
@@ -105,6 +106,31 @@ describe("DocumentDetailModals confirm dialog", () => {
     );
 
     expect(onConfirmAction).toHaveBeenCalledWith("Ordered by mistake");
+  });
+
+  it("keeps the typed reason in the open dialog when the cancel is refused", async () => {
+    const onConfirmAction = vi
+      .fn()
+      .mockRejectedValue(new ReadableError("Already shipped"));
+    render(
+      <DocumentDetailModals
+        doc={doc}
+        confirmAction="cancel"
+        {...closed}
+        onConfirmAction={onConfirmAction}
+      />,
+    );
+    const reason = screen.getByLabelText("Reason (optional)");
+    await userEvent.type(reason, "Ordered by mistake");
+    const confirm = screen.getByRole("button", { name: "Cancel document" });
+    await userEvent.click(confirm);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Already shipped",
+    );
+    expect(reason).toHaveValue("Ordered by mistake");
+    await userEvent.click(confirm);
+    expect(onConfirmAction).toHaveBeenLastCalledWith("Ordered by mistake");
   });
 
   it("names the one-step action as sending for approval when that is all it does", () => {

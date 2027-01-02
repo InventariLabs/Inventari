@@ -1,5 +1,11 @@
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -223,6 +229,7 @@ const renderOrder = () =>
   );
 
 beforeEach(() => {
+  vi.mocked(toast.error).mockClear();
   signInWith(["sales:read", "sales:write"]);
   withModules("sales", "warehouse", "partners");
   server.use(
@@ -418,6 +425,138 @@ describe("a customer's waiting order", () => {
     await waitFor(() => expect(refused).toBe(true));
     await settle();
     expect(sent).toEqual([]);
+  });
+
+  /** Refuses the first `times` line saves, then records the rest as `serve` does. */
+  const refuseLineSaves = (sent: Sent[], times: number) => {
+    let left = times;
+    server.use(
+      http.patch(
+        "/api/v1/sales/orders/:id/lines/:lineId",
+        async ({ request, params }) => {
+          if (left > 0) {
+            left -= 1;
+            return HttpResponse.json({ detail: "boom" }, { status: 500 });
+          }
+          const body = (await request.json()) as Record<string, unknown>;
+          sent.push({
+            method: "PATCH",
+            path: `/lines/${String(params.lineId)}`,
+            body,
+          });
+          return HttpResponse.json({ ...waiting, version: sent.length + 1 });
+        },
+      ),
+    );
+  };
+  const confirmButton = () =>
+    screen.getByRole("button", { name: "Confirm and reserve" });
+  const cherryBox = () => screen.findByLabelText("You confirm: Cherry jam");
+
+  it("says a quantity was not saved, and the next confirm saves it first", async () => {
+    const sent = serve();
+    refuseLineSaves(sent, 1);
+    const user = renderOrder();
+    const field = await cherryBox();
+    await user.clear(field);
+    await user.type(field, "4");
+    await user.tab();
+
+    const note = "Not saved. The order still has 6 pcs.";
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(field).toHaveValue("4");
+    expect(sent).toEqual([]);
+
+    await user.click(confirmButton());
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]).toMatchObject({
+      path: "/lines/line-cherry",
+      body: { quantity: "4" },
+    });
+    expect(sent[1]).toMatchObject({ path: "/confirm", body: { version: 2 } });
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("confirms nothing while the quantity in the box cannot be saved", async () => {
+    const sent = serve();
+    refuseLineSaves(sent, 2);
+    const user = renderOrder();
+    const field = await cherryBox();
+    await user.clear(field);
+    await user.type(field, "4");
+    await user.tab();
+    await screen.findByText(/^Not saved/);
+
+    await user.click(confirmButton());
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(sent).toEqual([]);
+    expect(field).toHaveValue("4");
+    expect(confirmButton()).toBeEnabled();
+  });
+
+  it("sends nothing more once the box is back on what the order holds", async () => {
+    const sent = serve();
+    refuseLineSaves(sent, 1);
+    const user = renderOrder();
+    const field = await cherryBox();
+    await user.clear(field);
+    await user.type(field, "4");
+    await user.tab();
+    await screen.findByText(/^Not saved/);
+
+    await user.clear(field);
+    await user.type(field, "6");
+    await user.tab();
+    expect(screen.queryByText(/^Not saved/)).not.toBeInTheDocument();
+    await user.click(confirmButton());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ path: "/confirm" });
+  });
+
+  it("confirms the last quantity typed, also when it is typed back before the first is saved", async () => {
+    const sent = serve();
+    const user = renderOrder();
+    const field = await cherryBox();
+    await user.clear(field);
+    await user.type(field, "4");
+    await user.tab();
+    await user.clear(field);
+    await user.type(field, "6");
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent.map(({ path, body }) => body.quantity ?? path)).toEqual([
+      "4",
+      "6",
+      "/confirm",
+    ]);
+  });
+
+  it("keeps a promised day that was not saved and sends it with the next confirm", async () => {
+    const sent = serve();
+    let refused = 0;
+    server.use(
+      http.patch(
+        "/api/v1/sales/orders/:id",
+        () => {
+          refused += 1;
+          return HttpResponse.json({ detail: "boom" }, { status: 500 });
+        },
+        { once: true },
+      ),
+    );
+    const user = renderOrder();
+    const day = await screen.findByLabelText("Delivery date");
+    fireEvent.change(day, { target: { value: "2026-12-09" } });
+    await waitFor(() => expect(refused).toBe(1));
+    await settle();
+    expect(day).toHaveValue("2026-12-09");
+
+    await user.click(confirmButton());
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]).toMatchObject({ body: { promised_date: "2026-12-09" } });
+    expect(sent[1]).toMatchObject({ path: "/confirm" });
   });
 
   it("keeps a rate of three decimals when German leaves its box unchanged", async () => {
@@ -789,6 +928,32 @@ describe("the start screen with a customer's order waiting", () => {
 });
 
 describe("a customer's waiting order on a phone", () => {
+  it("says on the closed line that its quantity was not saved", async () => {
+    mockPhoneViewport();
+    serve();
+    server.use(
+      http.patch("/api/v1/sales/orders/:id/lines/:lineId", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const user = renderOrder();
+    const lines = within(await screen.findByTestId("incoming-lines"));
+    const line = lines.getAllByTestId("incoming-line")[1]!;
+    const toggle = within(line).getByRole("button");
+    await user.click(toggle);
+    const quantity = within(line).getByRole("textbox");
+    await user.clear(quantity);
+    await user.type(quantity, "4");
+    await user.click(toggle);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You confirm: 4 pcs.Not saved. The order still has 6 pcs.",
+    );
+    expect(lines.queryByRole("textbox")).toBeNull();
+    await user.click(toggle);
+    expect(within(line).getByRole("textbox")).toHaveValue("4");
+  });
+
   it("draws the order as rows, with the choices of a short line in sight", async () => {
     mockPhoneViewport();
     const sent = serve({

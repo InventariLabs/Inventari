@@ -200,6 +200,8 @@ class CoreProductTemplatesAPI:
         image_url: str | None = None,
         meta_data: dict[str, Any] | None = None,
         user_id: UUID | None = None,
+        *,
+        uom_id: UUID | None = None,
     ) -> ProductTemplateDTO:
         from app.services._product_template_writes import create_product_template_async
 
@@ -213,6 +215,7 @@ class CoreProductTemplatesAPI:
             description=description,
             image_url=image_url,
             meta_data=meta_data,
+            uom_id=uom_id,
             user_id=user_id,
         )
         return ProductTemplateDTO.model_validate(tpl)

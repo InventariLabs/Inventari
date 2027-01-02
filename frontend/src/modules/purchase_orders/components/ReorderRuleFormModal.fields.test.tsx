@@ -170,3 +170,26 @@ describe("ReorderRuleFormModal — each field writes its own key", () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe("ReorderRuleFormModal — what it offers and names", () => {
+  it("offers no place where goods are only held back", async () => {
+    const requests = serveLocations([{ id: "loc-1", name: "Cold Storage" }]);
+    render(<Harness initial={{ ...emptyForm, product: PRODUCT }} />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: /Location/ }));
+
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    expect(requests.at(-1)?.get("exclude_held_back")).toBe("true");
+  });
+
+  it("names the product of the rule being edited", () => {
+    serveLocations([{ id: "loc-1", name: "Cold Storage" }]);
+    render(
+      <Harness initial={{ ...emptyForm, id: "rule-1", product: PRODUCT }} />,
+    );
+
+    expect(
+      within(screen.getByRole("dialog")).getByText("Latte cups"),
+    ).toBeInTheDocument();
+  });
+});
