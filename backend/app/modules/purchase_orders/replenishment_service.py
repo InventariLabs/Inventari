@@ -393,11 +393,13 @@ async def _templates_made_here_async(
 
 async def _on_its_way_async(
     db: AsyncSession, org_id: UUID, template_ids: set[UUID], made_here: set[UUID]
-) -> dict[UUID, Decimal]:
-    """What is already on its way of each product, in its stock unit.
+) -> tuple[dict[UUID, Decimal], dict[UUID, Decimal]]:
+    """What is already on its way of each product, in its stock unit: all of it,
+    and the part nobody still has to confirm.
 
-    Bought products come from open orders, drafts included; made products from
-    unfinished runs. *made_here* is non-empty only while production is on.
+    Bought products come from open orders, drafts included, and only confirmed
+    orders make the second figure; made products from unfinished runs, in both.
+    *made_here* is non-empty only while production is on.
     """
     from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
 
@@ -405,15 +407,18 @@ async def _on_its_way_async(
     on_its_way = await purchase_orders_api.outstanding_ordered_quantities_async(
         db, org_id, bought
     )
+    confirmed = await purchase_orders_api.outstanding_ordered_quantities_async(
+        db, org_id, bought, confirmed_only=True
+    )
     if made_here:
         from app.modules.maker.maker_api import maker_api
 
-        on_its_way.update(
-            await maker_api.planned_output_quantities_async(
-                db, org_id, sorted(made_here, key=str)
-            )
+        planned = await maker_api.planned_output_quantities_async(
+            db, org_id, sorted(made_here, key=str)
         )
-    return on_its_way
+        on_its_way.update(planned)
+        confirmed.update(planned)
+    return on_its_way, confirmed
 
 
 def _on_its_way_shares(
@@ -452,9 +457,11 @@ async def _compute_alerts_for_rules(
     short_of = {s.rule.product_template_id for s in shortages}
     made_here = await _templates_made_here_async(db, org_id, short_of)
     # What is ordered or planned already is not proposed a second time.
-    coming = _on_its_way_shares(
-        shortages, shares, await _on_its_way_async(db, org_id, short_of, made_here)
-    )
+    on_its_way, confirmed = await _on_its_way_async(db, org_id, short_of, made_here)
+    coming = _on_its_way_shares(shortages, shares, on_its_way)
+    # Shared out in the same turns, so a rule's confirmed part never exceeds its
+    # share, and confirmed goods are handed out first.
+    firm = _on_its_way_shares(shortages, shares, confirmed)
 
     def remaining_of(shortage: _Shortage) -> Decimal:
         rule_id = shortage.rule.id
@@ -524,6 +531,9 @@ async def _compute_alerts_for_rules(
                 ),
                 proposed_move_quantity=float(proposed),
                 on_its_way_quantity=float(coming.get(rule.id, Decimal('0'))),
+                unconfirmed_quantity=float(
+                    coming.get(rule.id, Decimal('0')) - firm.get(rule.id, Decimal('0'))
+                ),
                 remaining_to_buy=float(remaining),
                 # A made product is produced, not bought: no supplier, even if
                 # the rule names one.
