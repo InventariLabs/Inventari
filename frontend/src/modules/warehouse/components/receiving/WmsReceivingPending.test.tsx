@@ -897,7 +897,6 @@ describe("WmsReceivingPending", () => {
     ).not.toBeInTheDocument();
   });
 
-
   it("keeps the typed lots open when the save fails, and saves them on the next press", async () => {
     sessionStorage.clear();
     state.create.mockRejectedValueOnce(new Error("down"));
