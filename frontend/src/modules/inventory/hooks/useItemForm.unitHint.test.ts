@@ -404,8 +404,6 @@ describe("useItemForm — whether the chosen unit can be converted", () => {
     );
   });
 
-  // A default amount of 1 outlives the change of unit, so the save would go
-  // through with a figure nobody read in that unit.
   /** Saves, and answers the question the save raises. */
   async function saveAnswering(
     result: Awaited<ReturnType<typeof pick>>,
@@ -454,7 +452,7 @@ describe("useItemForm — whether the chosen unit can be converted", () => {
       await saveAnswering(result, true);
 
       expect(result.current.errors.weight).toBe(
-        "Say what one piece weighs or holds, in a unit that converts into kg.",
+        "To convert into kg when saved, say what one piece weighs or holds, in a unit of the same kind.",
       );
       expect(onSubmit).not.toHaveBeenCalled();
     },

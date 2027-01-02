@@ -364,7 +364,7 @@
   "quantityAndDates": "Dates & details",
   "validation": {
     "storageRequired": "Select location",
-    "pieceMeasureRequired": "Say what one piece weighs or holds, in a unit that converts into {{unit}}.",
+    "pieceMeasureRequired": "To convert into {{unit}} when saved, say what one piece weighs or holds, in a unit of the same kind.",
     "storageUnavailable": "This location is no longer on the list — choose one of the available locations",
     "categoryUnavailable": "This category is no longer on the list — choose one of the available categories",
     "nameRequired": "Name is required"
@@ -708,7 +708,7 @@
     "message": "“{{product}}” is kept in {{template_unit}} — a quantity entered in {{chosen_unit}} is converted into {{template_unit}} when saved, and the choice is recorded in the product history.",
     "messageNeedsPieceMeasure": "“{{product}}” is kept in {{template_unit}} — an amount in {{chosen_unit}} is converted into {{template_unit}} only if the form says what one piece weighs or holds, and the choice is recorded in the product history.",
     "titleRefused": "“{{product}}” cannot take an amount in {{chosen_unit}}",
-    "messageRefused": "“{{product}}” is kept in {{template_unit}}, and {{chosen_unit}} cannot be converted into {{template_unit}}. Enter the amount in {{template_unit}}.",
+    "messageRefused": "“{{product}}” is kept in {{template_unit}} — an amount in {{chosen_unit}} cannot be converted. Keep {{template_unit}} and enter the amount in that unit.",
     "keepChosen": "Enter in {{unit}}",
     "keepTemplate": "Keep {{unit}}"
   },

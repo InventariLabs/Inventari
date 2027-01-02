@@ -10,17 +10,6 @@ interface Props {
   onResolve: (confirmed: boolean) => void;
 }
 
-/** The dialog's words for each thing saving can do with the chosen unit. */
-const WORDS = {
-  sameMeasure: ["items:unitChoice.title", "items:unitChoice.message"],
-  byPiece: ["items:unitChoice.title", "items:unitChoice.message"],
-  needsPieceMeasure: [
-    "items:unitChoice.title",
-    "items:unitChoice.messageNeedsPieceMeasure",
-  ],
-  refused: ["items:unitChoice.titleRefused", "items:unitChoice.messageRefused"],
-} as const;
-
 /**
  * "This product is kept in kilograms: enter it in grams anyway?" A quantity in another
  * unit is converted into the template's on saving, so a picker left on grams would turn
@@ -32,21 +21,32 @@ export function UnitChoiceDialog({ choice, onResolve }: Props) {
   const { t } = useTranslation(["items", "common"]);
   const templateUnit = unitLabel(t, choice.template.uomSymbol);
   const chosenUnit = unitLabel(t, choice.chosenSymbol);
-  const [title, message] = WORDS[choice.conversion];
+  const refused = choice.conversion === "refused";
   const values = {
     product: choice.template.productName,
     template_unit: templateUnit,
     chosen_unit: chosenUnit,
   };
+  const message = {
+    sameMeasure: () => t("items:unitChoice.message", values),
+    byPiece: () => t("items:unitChoice.message", values),
+    needsPieceMeasure: () =>
+      t("items:unitChoice.messageNeedsPieceMeasure", values),
+    refused: () => t("items:unitChoice.messageRefused", values),
+  }[choice.conversion];
 
   return (
     <ConfirmDialog
       open
-      title={t(title, values)}
-      message={t(message, values)}
+      title={
+        refused
+          ? t("items:unitChoice.titleRefused", values)
+          : t("items:unitChoice.title", values)
+      }
+      message={message()}
       confirmLabel={t("items:unitChoice.keepChosen", { unit: chosenUnit })}
       cancelLabel={t("items:unitChoice.keepTemplate", { unit: templateUnit })}
-      hideConfirm={choice.conversion === "refused"}
+      hideConfirm={refused}
       variant="warning"
       onConfirm={() => onResolve(true)}
       onCancel={() => onResolve(false)}

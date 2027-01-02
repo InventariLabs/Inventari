@@ -418,7 +418,7 @@
   "addToShoppingList": "Dodaj do listy zakupów",
   "validation": {
     "storageRequired": "Wybierz miejsce",
-    "pieceMeasureRequired": "Podaj, ile waży lub mieści jedna sztuka — w jednostce, którą da się przeliczyć na {{unit}}.",
+    "pieceMeasureRequired": "Aby przeliczyć na {{unit}} przy zapisie, podaj, ile waży lub mieści jedna sztuka, w jednostce tego samego rodzaju.",
     "storageUnavailable": "Tego miejsca nie ma już na liście — wybierz jedno z dostępnych",
     "categoryUnavailable": "Tej kategorii nie ma już na liście — wybierz jedną z dostępnych",
     "nameRequired": "Nazwa jest wymagana"
@@ -772,7 +772,7 @@
     "message": "„{{product}}” jest prowadzony w {{template_unit}} — ilość wpisana w {{chosen_unit}} zostanie przy zapisie przeliczona na {{template_unit}} — wybór trafi do historii produktu.",
     "messageNeedsPieceMeasure": "„{{product}}” jest prowadzony w {{template_unit}} — ilość w {{chosen_unit}} przeliczymy na {{template_unit}} tylko wtedy, gdy podasz w formularzu, ile waży lub mieści jedna sztuka. Wybór trafi do historii produktu.",
     "titleRefused": "„{{product}}” nie przyjmie ilości w {{chosen_unit}}",
-    "messageRefused": "„{{product}}” jest prowadzony w {{template_unit}}, a ilości w {{chosen_unit}} nie da się na to przeliczyć. Wpisz ilość w {{template_unit}}.",
+    "messageRefused": "„{{product}}” jest prowadzony w {{template_unit}} — ilości w {{chosen_unit}} nie da się na to przeliczyć. Zostaw {{template_unit}} i wpisz ilość w tej jednostce.",
     "keepChosen": "Wpisz w {{unit}}",
     "keepTemplate": "Zostaw {{unit}}"
   },

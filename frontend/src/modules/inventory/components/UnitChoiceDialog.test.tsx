@@ -4,21 +4,24 @@ import { act, fireEvent, render, screen } from "@/test/utils";
 import { UnitChoiceDialog } from "./UnitChoiceDialog";
 import type { PendingUnitChoice } from "@/modules/inventory/hooks/useItemForm";
 
-const choice = {
-  template: { productName: "Mąka", uomSymbol: "pcs" },
+const choice: PendingUnitChoice = {
+  template: { productName: "Mąka", uomSymbol: "pcs", uomName: "Piece" },
+  chosenUomId: "uom-pcs",
   chosenSymbol: "pcs",
+  chosenName: "Piece",
   conversion: "sameMeasure",
-} as unknown as PendingUnitChoice;
+};
 
 /** A litre amount of something kept in kilograms. */
 const litresOfBananas = (
   conversion: PendingUnitChoice["conversion"],
-): PendingUnitChoice =>
-  ({
-    template: { productName: "Bananas", uomSymbol: "kg" },
-    chosenSymbol: "l",
-    conversion,
-  }) as unknown as PendingUnitChoice;
+): PendingUnitChoice => ({
+  template: { productName: "Bananas", uomSymbol: "kg", uomName: "Kilogram" },
+  chosenUomId: "uom-l",
+  chosenSymbol: "l",
+  chosenName: "Litre",
+  conversion,
+});
 
 describe("UnitChoiceDialog", () => {
   afterEach(async () => {
@@ -50,7 +53,7 @@ describe("UnitChoiceDialog", () => {
     );
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "l cannot be converted into kg",
+      "an amount in l cannot be converted",
     );
     expect(screen.queryByText(/is converted/)).not.toBeInTheDocument();
     expect(

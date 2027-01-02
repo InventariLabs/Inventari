@@ -367,7 +367,7 @@
   "quantityAndDates": "Dates et détails",
   "validation": {
     "storageRequired": "Sélectionner l'emplacement",
-    "pieceMeasureRequired": "Indiquez le poids ou la contenance d'une pièce, dans une unité convertible en {{unit}}.",
+    "pieceMeasureRequired": "Pour convertir en {{unit}} à l'enregistrement, indiquez le poids ou la contenance d'une pièce, dans une unité du même type.",
     "storageUnavailable": "Cet emplacement ne figure plus dans la liste — choisissez-en un parmi ceux proposés",
     "categoryUnavailable": "Cette catégorie ne figure plus dans la liste — choisissez-en une parmi celles proposées",
     "nameRequired": "Le nom est requis"
@@ -711,7 +711,7 @@
     "message": "« {{product}} » est suivi en {{template_unit}} — une quantité saisie en {{chosen_unit}} est convertie en {{template_unit}} à l'enregistrement, et le choix est consigné dans l'historique du produit.",
     "messageNeedsPieceMeasure": "« {{product}} » est suivi en {{template_unit}} — une quantité en {{chosen_unit}} n'est convertie en {{template_unit}} que si le formulaire indique le poids ou la contenance d'une pièce, et le choix est consigné dans l'historique du produit.",
     "titleRefused": "« {{product}} » n'accepte pas de quantité en {{chosen_unit}}",
-    "messageRefused": "« {{product}} » est suivi en {{template_unit}}, et {{chosen_unit}} ne peut pas être converti en {{template_unit}}. Saisissez la quantité en {{template_unit}}.",
+    "messageRefused": "« {{product}} » est suivi en {{template_unit}} — une quantité en {{chosen_unit}} ne peut pas être convertie. Gardez {{template_unit}} et saisissez la quantité dans cette unité.",
     "keepChosen": "Saisir en {{unit}}",
     "keepTemplate": "Garder {{unit}}"
   },

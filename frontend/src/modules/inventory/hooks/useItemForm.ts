@@ -24,6 +24,7 @@ import { buildSubmissionPayload } from "./buildSubmissionPayload";
 import {
   apiFieldNames,
   fieldRuleErrors,
+  pieceMeasureError,
   settleUnitOnPayload,
   typedValueError,
 } from "./submitUnit";
@@ -43,11 +44,7 @@ import {
   useUnitChoice,
   type PendingUnitChoice,
 } from "./useUnitChoice";
-import {
-  formatQuantityLocalized,
-  makeTDynamic,
-  unitLabel,
-} from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
@@ -792,7 +789,11 @@ export function useItemForm({
     (e?: React.FormEvent) => {
       if (e) e.preventDefault();
 
-      const newErrors = fieldRuleErrors(fieldDefinitions, formData, t);
+      const newErrors = {
+        ...(lacksPieceMeasure(formData) &&
+          pieceMeasureError(fieldDefinitions, templateUnit?.uomSymbol, t)),
+        ...fieldRuleErrors(fieldDefinitions, formData, t),
+      };
 
       const nameError = typedValueError("name", formData.name, t);
       if (nameError) newErrors.name = nameError;
@@ -800,21 +801,6 @@ export function useItemForm({
         newErrors.location_id = t("items:validation.storageRequired");
       } else if (chosenOffered === false) {
         newErrors.location_id = t("items:validation.storageUnavailable");
-      }
-
-      // Pieces of something weighed or poured convert only by what one measures.
-      if (
-        fieldDefinitions.some((f) => f.key === "weight" && f.visible) &&
-        isConfirmedChoice(formData.uom_id) &&
-        lacksPieceMeasure(
-          formData.uom_id,
-          formData.weight,
-          formData.weight_uom_id,
-        )
-      ) {
-        newErrors.weight ??= t("items:validation.pieceMeasureRequired", {
-          unit: unitLabel(t, templateUnit?.uomSymbol),
-        });
       }
 
       // Module rules run last and never overwrite a core message.

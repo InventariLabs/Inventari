@@ -224,18 +224,19 @@ export function useUnitChoice({
     resolveUnitChoice,
     askIfDifferent,
     /**
-     * The unit converts only by what one piece measures, and the form has not said it
-     * in a unit that converts into the product's.
+     * The confirmed unit converts only by what one piece measures, and the form has not
+     * said it in a unit that converts into the product's.
      */
-    lacksPieceMeasure: (
-      uomId: string | undefined,
-      measure: unknown,
-      measureUomId: string | undefined,
-    ): boolean =>
-      promptFor(uomId)?.conversion === "needsPieceMeasure" &&
+    lacksPieceMeasure: (form: {
+      uom_id?: string;
+      weight?: unknown;
+      weight_uom_id?: string;
+    }): boolean =>
+      form.uom_id === confirmedUomId &&
+      promptFor(form.uom_id)?.conversion === "needsPieceMeasure" &&
       !(
-        Number(measure) > 0 &&
-        findUom(uomCategories, measureUomId)?.category_id ===
+        Number(form.weight) > 0 &&
+        findUom(uomCategories, form.weight_uom_id)?.category_id ===
           findUom(uomCategories, hint?.uomId)?.category_id
       ),
     /** A differing unit, confirmed or not. */

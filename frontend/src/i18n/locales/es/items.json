@@ -367,7 +367,7 @@
   "quantityAndDates": "Fechas y detalles",
   "validation": {
     "storageRequired": "Seleccionar ubicación",
-    "pieceMeasureRequired": "Indique cuánto pesa o contiene una pieza, en una unidad que se pueda convertir a {{unit}}.",
+    "pieceMeasureRequired": "Para convertir a {{unit}} al guardar, indique cuánto pesa o contiene una pieza, en una unidad del mismo tipo.",
     "storageUnavailable": "Esta ubicación ya no está en la lista — elige una de las disponibles",
     "categoryUnavailable": "Esta categoría ya no está en la lista — elige una de las disponibles",
     "nameRequired": "El nombre es obligatorio"
@@ -711,7 +711,7 @@
     "message": "«{{product}}» se lleva en {{template_unit}} — una cantidad introducida en {{chosen_unit}} se convierte a {{template_unit}} al guardar, y la elección queda registrada en el historial del producto.",
     "messageNeedsPieceMeasure": "«{{product}}» se lleva en {{template_unit}} — una cantidad en {{chosen_unit}} solo se convierte a {{template_unit}} si el formulario indica cuánto pesa o contiene una pieza, y la elección queda registrada en el historial del producto.",
     "titleRefused": "«{{product}}» no admite una cantidad en {{chosen_unit}}",
-    "messageRefused": "«{{product}}» se lleva en {{template_unit}}, y {{chosen_unit}} no se puede convertir a {{template_unit}}. Introduzca la cantidad en {{template_unit}}.",
+    "messageRefused": "«{{product}}» se lleva en {{template_unit}} — una cantidad en {{chosen_unit}} no se puede convertir. Mantenga {{template_unit}} e introduzca la cantidad en esa unidad.",
     "keepChosen": "Introducir en {{unit}}",
     "keepTemplate": "Mantener {{unit}}"
   },
