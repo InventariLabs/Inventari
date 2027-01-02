@@ -231,12 +231,13 @@ def register_price_routes(router: APIRouter) -> None:
     @router.delete('/prices/base/{product_id}', status_code=204, dependencies=[manage])
     async def delete_base_price(
         product_id: UUID,
+        version: int | None = None,
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> None:
         name = await _product_name(db, org_id, product_id)
-        await _prices.remove_base_price(db, org_id, product_id)
+        await _prices.remove_base_price(db, org_id, product_id, version)
         await journal(
             db,
             org_id,
@@ -287,13 +288,14 @@ def register_price_routes(router: APIRouter) -> None:
     async def delete_customer_price(
         partner_id: UUID,
         product_id: UUID,
+        version: int | None = None,
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> None:
         name = await _product_name(db, org_id, product_id)
         partner_name = await _partner_name(db, org_id, partner_id)
-        await _prices.remove_customer_price(db, org_id, partner_id, product_id)
+        await _prices.remove_customer_price(db, org_id, partner_id, product_id, version)
         await journal(
             db,
             org_id,

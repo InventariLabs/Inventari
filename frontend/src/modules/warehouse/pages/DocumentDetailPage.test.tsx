@@ -624,10 +624,13 @@ describe("DocumentDetailPage", () => {
     [{ product: "Rice", quantity: 8, unit: "pcs" }, "Rice · 8 pcs."],
     [{ product: "Rice" }, "Rice"],
   ])(
-    "says the count that opened a receipt waiting for approval was not saved",
+    "says on a receipt that takes no count yet that the count which opened it was not saved",
     async (unsavedCount, counted) => {
       const notice = `Your count (${counted}) was not saved, because this receipt is waiting for approval. Once it is approved, count the whole delivery from the start.`;
-      const show = async (status: "PENDING_APPROVAL" | "CONFIRMED") => {
+      const unconfirmed = `Your count (${counted}) was not saved, because this receipt could not be confirmed. Once it is confirmed, count the whole delivery from the start.`;
+      const show = async (
+        status: "PENDING_APPROVAL" | "DRAFT" | "CONFIRMED",
+      ) => {
         vi.mocked(documentHooks.useDocument).mockReturnValue({
           data: buildDocument({ status }),
           isLoading: false,
@@ -643,8 +646,12 @@ describe("DocumentDetailPage", () => {
       expect(screen.getByText(notice)).toBeInTheDocument();
       waiting.unmount();
 
+      const refused = await show("DRAFT");
+      expect(screen.getByText(unconfirmed)).toBeInTheDocument();
+      refused.unmount();
+
       await show("CONFIRMED");
-      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
     },
   );
 

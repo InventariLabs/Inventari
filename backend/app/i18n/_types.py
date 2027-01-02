@@ -74,6 +74,7 @@ class ErrorMessages(TypedDict):
     sales_payment_method_unknown: str
     sales_nothing_to_pay: str
     sales_no_dispatch_location: str
+    sales_dispatch_from_quarantine: str
     sales_promise_not_found: str
     sales_promise_needs_confirmed: str
     sales_promise_over_line: str
@@ -502,6 +503,8 @@ class ErrorMessages(TypedDict):
     document_adjustment_lines_reference_items: str
     recipe_collection_name_taken: str
     recipe_name_taken: str
+    maker_missing_ingredient_not_found: str
+    bridge_missing_ingredients: str
     bridge_yield_differs: str
     bridge_yield_required: str
     recipe_not_found: str

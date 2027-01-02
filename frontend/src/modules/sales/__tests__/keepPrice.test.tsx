@@ -129,6 +129,42 @@ describe("keeping a typed price as the product's own", () => {
     expect(payloadOf(latest[0])?.unit_price).toBe("12.50");
   });
 
+  it("keeps the typed price once the product is quoted at the kept one", async () => {
+    servePrice(null);
+    const saved = serveSave();
+    const quoted: (string | null)[] = [];
+    server.use(
+      http.post("*/api/v1/sales/orders/preview", () => {
+        const book = saved.length > 0 ? "12.50" : null;
+        quoted.push(book);
+        const line = {
+          list_price: book,
+          price_source: book ? "base" : null,
+          price_source_name: null,
+          price_from_quantity: null,
+          line_net: book,
+          line_tax: book,
+          line_gross: book,
+        };
+        return HttpResponse.json({
+          lines: [line],
+          total_net: "0.00",
+          total_tax: "0.00",
+          total_gross: "0.00",
+        });
+      }),
+    );
+    render(<Harness start={[unpriced()]} />);
+    const user = await typePrice("12.50");
+    await user.click(await screen.findByRole("button", { name: KEEP }));
+    await waitFor(() => expect(quoted).toContain("12.50"));
+
+    expect(await screen.findByLabelText("Price before tax")).toHaveValue(
+      "12.50",
+    );
+    expect(payloadOf(latest[0])?.unit_price).toBe("12.50");
+  });
+
   it("lets a long product name wrap instead of cutting it", async () => {
     servePrice(null);
     render(<Harness start={[unpriced()]} />);

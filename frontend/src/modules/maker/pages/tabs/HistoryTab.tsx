@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { LinkRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight, History } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -12,23 +11,13 @@ import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import type { MakerRecipe, ProductionOrder } from "@/modules/maker/types/maker";
 import { formatDate } from "@/utils/helpers";
+import { plannedNote } from "@/modules/maker/lib/plannedNote";
 import { runDay } from "@/modules/maker/lib/runDay";
-import { useUnitCost, useUnitPrice } from "@/hooks/useMoney";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { useUnitPrice } from "@/hooks/useMoney";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { usePerUnit } from "@/modules/maker/hooks/usePerUnit";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
-
-/** What the run set out to make, beside what it made. */
-function plannedNote(t: TFunction<"maker">, order: ProductionOrder): string {
-  const qty = formatQuantityLocalized(
-    t,
-    order.planned_qty,
-    order.output_uom_symbol,
-  );
-  return order.planned_is_estimate
-    ? t("fromIngredients.estimateSuffix", { qty })
-    : t("detail.card.plannedSuffix", { qty });
-}
 
 interface HistoryTabProps {
   recipe: MakerRecipe;
@@ -39,8 +28,8 @@ interface HistoryTabProps {
  * (UI_GUIDELINES §14.1), and on a phone a row each that opens the run.
  */
 export function HistoryTab({ recipe }: HistoryTabProps) {
-  const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
+  const perUnit = usePerUnit();
   const { t } = useTranslation("maker");
   const resultTerm = useResultTerms();
   const resultDefinitionId = useId();
@@ -53,8 +42,6 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
   });
 
   const orders = data?.items ?? [];
-  // A run's cost per unit is money at the currency's places, keeping finer
-  // places below a grosz; the result beside it is a rate per unit.
 
   if (isLoading) {
     return (
@@ -141,9 +128,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                 className="text-right font-medium py-2 pr-3"
                 aria-describedby={resultDefinitionId}
               >
-                {t("detail.history.resultColumn", {
-                  result: resultTerm.label,
-                })}
+                {resultTerm.label}
               </th>
               <th scope="col" className="text-right font-medium py-2 pr-3">
                 {t("detail.history.totalColumn")}
@@ -187,7 +172,15 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     {/* A rate built from part of a batch total would read as
                         the product's cost, so an unpriced draw withholds it;
                         the note under the total names what is missing. */}
-                    {uncosted > 0 ? "—" : unitCost(order.unit_cost)}
+                    <CostFigure
+                      value={order.unit_cost ?? null}
+                      priced={priced}
+                      unpriced={uncosted}
+                      perUnit
+                      unit={unitLabel(t, order.output_uom_symbol)}
+                      announce={false}
+                      describedBy={gapId}
+                    />
                   </td>
                   <td
                     className={`py-2.5 pr-3 text-right tabular-nums ${
@@ -197,7 +190,10 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                         : "text-accent-700"
                     }`}
                   >
-                    {unitPrice(order.result_per_unit)}
+                    {perUnit(
+                      unitPrice(order.result_per_unit),
+                      order.output_uom_symbol,
+                    )}
                   </td>
                   <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
                     <CostFigure
@@ -238,10 +234,12 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
 /** One run on a phone: its day, state and money, and how much it made. */
 function RunRow({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
-  const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
+  const perUnit = usePerUnit();
   const resultTerm = useResultTerms();
   const uncosted = order.uncosted_ingredients ?? 0;
+  const priced = Number(order.total_cost) > 0 ? 1 : 0;
+  const gapId = `history-cost-gap-row-${order.id}`;
   return (
     <div>
       <LinkRow
@@ -258,7 +256,15 @@ function RunRow({ order }: { order: ProductionOrder }) {
             <span>
               {t("detail.history.unitCostColumn")}:{" "}
               <span className="tabular-nums text-on">
-                {uncosted > 0 ? "—" : unitCost(order.unit_cost)}
+                <CostFigure
+                  value={order.unit_cost ?? null}
+                  priced={priced}
+                  unpriced={uncosted}
+                  perUnit
+                  unit={unitLabel(t, order.output_uom_symbol)}
+                  announce={false}
+                  describedBy={gapId}
+                />
               </span>
             </span>
             {order.result_per_unit !== null && (
@@ -269,10 +275,13 @@ function RunRow({ order }: { order: ProductionOrder }) {
                     : "text-accent-700"
                 }
               >
-                {t("detail.history.resultColumn", {
-                  result: resultTerm.label,
-                })}
-                : <span>{unitPrice(order.result_per_unit)}</span>
+                {resultTerm.label}:{" "}
+                <span>
+                  {perUnit(
+                    unitPrice(order.result_per_unit),
+                    order.output_uom_symbol,
+                  )}
+                </span>
               </span>
             )}
           </span>
@@ -281,8 +290,8 @@ function RunRow({ order }: { order: ProductionOrder }) {
       {uncosted > 0 && (
         <div className="pb-2">
           <CostGapNote
-            id={`history-cost-gap-row-${order.id}`}
-            priced={Number(order.total_cost) > 0 ? 1 : 0}
+            id={gapId}
+            priced={priced}
             unpriced={uncosted}
             perUnit
             names={order.uncosted_ingredient_names}

@@ -121,22 +121,21 @@ function Weights({ order }: { order: ProductionOrder }) {
  * keeps both behind one line that says the cost.
  */
 export function RunSideCards({ order }: { order: ProductionOrder }) {
-  const { t, i18n } = useTranslation("maker");
-  const currency = useOrganizationCurrency();
+  const { t } = useTranslation("maker");
   const isPhone = useRecordOnPhone();
   const lines = order.lines ?? [];
-  // A dash where nothing was priced: a zero would read as free to make.
-  const nothingPriced =
-    lines.length > 0 && unpricedLinesOf(order).length === lines.length;
+  const unpriced = unpricedLinesOf(order).length;
 
   if (isPhone) {
     return (
       <Disclosure
         title={t("making.ingredientsAndCost")}
         hint={
-          nothingPriced
-            ? "—"
-            : formatMoney(order.material_cost, currency, i18n.language)
+          <CostFigure
+            value={order.material_cost ?? null}
+            priced={lines.length - unpriced}
+            unpriced={unpriced}
+          />
         }
         data-testid="maker-run-side"
       >

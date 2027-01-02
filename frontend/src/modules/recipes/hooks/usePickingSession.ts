@@ -190,6 +190,47 @@ async function readChecklist(
   }
 }
 
+/**
+ * After a take of a given amount failed without a clear answer: whether it landed all
+ * the same. Another press would otherwise take the amount a second time.
+ */
+async function readLostTake(
+  recipeId: string,
+  session: PickingStartResponse,
+  before: PickingItem | undefined,
+  quantity: string | undefined,
+): Promise<{
+  fresh: PickingStartResponse;
+  taken?: PickingScanResponse;
+} | null> {
+  if (!before || quantity === undefined) return null;
+  try {
+    const fresh = await recipesApi.readPicking(
+      recipeId,
+      session.picking_session_id,
+    );
+    const now = fresh.items_to_pick.find(
+      (item) => item.ingredient_id === before.ingredient_id,
+    );
+    const moved = (now?.quantity_picked ?? 0) - (before.quantity_picked ?? 0);
+    if (moved <= 0) return { fresh };
+    return {
+      fresh,
+      taken: {
+        status: "picked",
+        ingredient_id: before.ingredient_id,
+        ingredient_name: before.name,
+        quantity_consumed: String(moved),
+        uom_symbol: before.uom_symbol,
+        session_complete: false,
+      },
+    };
+  } catch {
+    // The failure already on the sheet stands for this one too.
+    return null;
+  }
+}
+
 export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<PickingState>({ phase: "idle" });
@@ -280,6 +321,35 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
     [recipeId],
   );
 
+  /** Says why a take failed, unless the session shows that it landed. */
+  const settleFailedTake = useCallback(
+    async (
+      cause: unknown,
+      message: string,
+      session: PickingStartResponse,
+      before: PickingItem | undefined,
+      quantity: string | undefined,
+    ): Promise<PickingScanResponse | undefined> => {
+      const read = await readLostTake(recipeId, session, before, quantity);
+      if (read) {
+        const { fresh } = read;
+        setState({
+          phase: "active",
+          session: fresh,
+          items: fresh.items_to_pick,
+        });
+      }
+      if (!read?.taken) {
+        setError(extractApiError(cause, message));
+        return undefined;
+      }
+      markPicked(read.taken.ingredient_id);
+      invalidateStock();
+      return read.taken;
+    },
+    [recipeId, invalidateStock],
+  );
+
   const scan = useCallback(
     async (data: {
       barcode?: string;
@@ -364,12 +434,25 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         // A tap on a row and a scanned label send the same request, but the
         // reader who tapped scanned nothing.
         const failed = data.from_checklist ? fallback.pick : fallback.scan;
-        setError(extractApiError(e, failed()));
+        return await settleFailedTake(
+          e,
+          failed(),
+          session,
+          items.find((item) => item.recommended_item_id === data.item_id),
+          data.quantity,
+        );
       } finally {
         setIsLoading(false);
       }
     },
-    [state, recipeId, finishInDatabase, showChecklist, invalidateStock],
+    [
+      state,
+      recipeId,
+      finishInDatabase,
+      showChecklist,
+      invalidateStock,
+      settleFailedTake,
+    ],
   );
 
   const resolveDisambiguation = useCallback(
@@ -379,58 +462,82 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       const { session } = state;
       let items = state.items;
       const quantity = amountToRetake(state);
+      setIsLoading(true);
+      setError(null);
       if (state.phase === "opened_suggestion") {
         try {
           items = await putSealedPickBack(recipeId, session, state);
         } catch (e: unknown) {
           setError(extractApiError(e, fallback.undo()));
+          setIsLoading(false);
           return;
         }
         invalidateStock();
       }
-      setState({ phase: "active", session, items });
-      const result = await recipesApi.scanPicking(
-        recipeId,
-        session.picking_session_id,
-        { item_id: itemId, quantity },
-      );
-      if (result.status === "picked") invalidateStock();
-      if (result.status === "picked" && result.session_complete) {
-        markPicked(result.ingredient_id);
-        const closed = await finishInDatabase(
-          session.picking_session_id,
-          items,
-        );
-        setState(
-          afterLastPick(closed, session, pickedIn(items, result, quantity)),
-        );
-      } else if (result.status === "picked" && result.opened_suggestion) {
-        markPicked(result.ingredient_id);
-        setState({
-          phase: "opened_suggestion",
-          session,
-          items: pickedIn(items, result, quantity),
-          scanResult: result,
-          quantity,
-        });
-      } else if (result.status === "picked") {
-        markPicked(result.ingredient_id);
-        setState({
-          phase: "active",
-          session,
-          items: pickedIn(items, result, quantity),
-        });
-        if (isPartialPick(result)) await showChecklist(session);
-      } else {
-        // The chosen candidate can still be refused: the unit bridge is checked
-        // after the item is known.
-        noteRefusal(result.ingredient_id, result.status);
+      try {
         setState({ phase: "active", session, items });
-        if (result.status === "not_in_stock") await showChecklist(session);
+        const result = await recipesApi.scanPicking(
+          recipeId,
+          session.picking_session_id,
+          { item_id: itemId, quantity },
+        );
+        if (result.status === "picked") invalidateStock();
+        if (result.status === "picked" && result.session_complete) {
+          markPicked(result.ingredient_id);
+          const closed = await finishInDatabase(
+            session.picking_session_id,
+            items,
+          );
+          setState(
+            afterLastPick(closed, session, pickedIn(items, result, quantity)),
+          );
+        } else if (result.status === "picked" && result.opened_suggestion) {
+          markPicked(result.ingredient_id);
+          setState({
+            phase: "opened_suggestion",
+            session,
+            items: pickedIn(items, result, quantity),
+            scanResult: result,
+            quantity,
+          });
+        } else if (result.status === "picked") {
+          markPicked(result.ingredient_id);
+          setState({
+            phase: "active",
+            session,
+            items: pickedIn(items, result, quantity),
+          });
+          if (isPartialPick(result)) await showChecklist(session);
+        } else {
+          // The chosen candidate can still be refused: the unit bridge is checked
+          // after the item is known.
+          noteRefusal(result.ingredient_id, result.status);
+          setState({ phase: "active", session, items });
+          if (result.status === "not_in_stock") await showChecklist(session);
+        }
+        return result;
+      } catch (e: unknown) {
+        return await settleFailedTake(
+          e,
+          fallback.pick(),
+          session,
+          items.find(
+            (item) => item.ingredient_id === state.scanResult.ingredient_id,
+          ),
+          quantity,
+        );
+      } finally {
+        setIsLoading(false);
       }
-      return result;
     },
-    [state, recipeId, finishInDatabase, showChecklist, invalidateStock],
+    [
+      state,
+      recipeId,
+      finishInDatabase,
+      showChecklist,
+      invalidateStock,
+      settleFailedTake,
+    ],
   );
 
   const dismissOpenedSuggestion = useCallback(async () => {

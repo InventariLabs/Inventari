@@ -931,6 +931,7 @@ apart.
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
 | `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
 | `SALES_CUSTOMER_REQUIRED` | An order names a customer |
+| `SALES_DISPATCH_FROM_QUARANTINE` | Orders cannot ship from a quarantine location: the goods there are held back. Choose another location. |
 | `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |
 | `SALES_IMPORT_ORDER_SKIPPED` | This order was not made because row {row} of it cannot be read |
 | `SALES_IMPORT_PRODUCT_NOT_FOUND` | No product with the code "{value}" |

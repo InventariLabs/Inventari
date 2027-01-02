@@ -279,7 +279,7 @@
     },
     "src/modules/maker/components/CookForStockModal.tsx": {
       "CookForStockModal": [
-        25
+        24
       ]
     },
     "src/modules/maker/components/IngredientPriceEditor.tsx": {
@@ -417,11 +417,6 @@
     },
     "src/modules/sales/components/IncomingOrder.tsx": {
       "Line": [
-        24
-      ]
-    },
-    "src/modules/sales/components/OrderLinesEditor.tsx": {
-      "Arrow function": [
         24
       ]
     },

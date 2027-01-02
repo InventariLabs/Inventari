@@ -19,6 +19,7 @@ from app.core.exceptions import (
     NotFoundException,
     catalogue_refusal,
 )
+from app.core.held_back_locations import QUARANTINE_REASON
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
 from app.schemas.pagination import PaginatedResponse
@@ -161,6 +162,11 @@ async def get_storages(
         'area, a quarantine location, and everything inside them): what a '
         'picker offers for goods that are to stay where they are put.',
     ),
+    exclude_quarantine: bool = Query(
+        False,
+        description='Hide only the quarantine location and everything inside it, '
+        'receiving areas staying: what a picker offers for goods to be taken from.',
+    ),
     counts: bool = Query(
         True,
         description='Count the records in each location. A picker offering '
@@ -181,11 +187,16 @@ async def get_storages(
     """
     assert current_user.organization_id is not None, 'Organization required'
     claimed_tags = _resolve_claimed_tags(exclude_module_contexts or module_owned_only)
-    held_back = (
-        set(await core_api.locations.held_back_async(db, current_user.organization_id))
-        if exclude_held_back
-        else None
-    )
+    held_back = None
+    if exclude_held_back or exclude_quarantine:
+        held = await core_api.locations.held_back_async(
+            db, current_user.organization_id
+        )
+        held_back = {
+            place
+            for place, reason in held.items()
+            if exclude_held_back or reason == QUARANTINE_REASON
+        }
     storages, total = await list_storages_with_counts_async(
         db,
         current_user.organization_id,

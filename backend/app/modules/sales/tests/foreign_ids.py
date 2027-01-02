@@ -158,6 +158,13 @@ def _from_purchase(quantity: int) -> dict:
 
 CASES = [
     Case(
+        f'POST {_API}/orders/preview',
+        {
+            'partner_id': R('customer'),
+            'lines': [{'product_template_id': R('sold_flour'), 'quantity': 1}],
+        },
+    ),
+    Case(
         f'POST {_API}/orders',
         {
             'partner_id': R('customer'),

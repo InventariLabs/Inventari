@@ -268,7 +268,7 @@ read, not how it is stored. See TECHNICAL_DECISIONS.md §19.
 | `GET /recipes` | Card catalogue (search/sort/pagination; `output_template_id=` narrows to one product's recipes). `unit_cost` = the rate the most recent COMPLETED order of that recipe closed at (six places; total / actual for a legacy run without one), with `uncosted_ingredients`; a recipe never run carries `estimated_unit_cost` instead; also `stock_qty`, `last_produced_at`, `ingredient_count`, `result`. |
 | `GET /recipes/{id}` | Detail: lines (each carrying its product's `typed_unit_price`, and `typed_unit_price_in_use` — whether the estimate actually reached that fallback, since the layers and a supplier quote answer first) + fixed costs + `labour_cost` (the steps' time at the hourly rate) + `estimated_unit_cost` (materials from the shared Core estimate — layer-average rate, then a supplier offer, then the typed price — plus fixed costs and labour, per unit at the yield a run plans — the batch's yield on the quantity column's three places — so the cost tab, the recipe card and a new-batch sheet quote one figure) + `source_recipe_id`/`source_snapshot_at`. |
 | `POST /recipes` | Create (a template's first recipe becomes the default automatically). `source_recipe_id` stamps `source_snapshot_at`. |
-| `POST /recipes/from-recipe` | **The recipes→maker bridge**: snapshots a culinary recipe into a maker recipe plus BoM lines built from ingredients that carry a `template_id` (free-text ingredients are skipped). Idempotent per (output_template_id, source_recipe_id). A culinary recipe that does not exist in the organization returns a plain 404. |
+| `POST /recipes/from-recipe` | **The recipes→maker bridge**: snapshots a culinary recipe into a maker recipe plus BoM lines built from ingredients that carry a `template_id` (free-text ingredients stay on it as missing ingredients). Idempotent per (output_template_id, source_recipe_id). With a `run`, the recipe, the products typed as new (`new_output`, `new_product`; `items:write`), the `missing_answers` and the draft run are saved together or not at all: a recipe with missing ingredients returns 422 `missing_ingredients` with those left until `confirm_missing` is sent, and a shortage is refused as for `POST /production/orders`. A culinary recipe that does not exist in the organization returns a plain 404. |
 | `PATCH/DELETE /recipes/{id}` | Update / delete (deleting the default promotes the oldest remaining recipe; a recipe that a production order references cannot be deleted, 409). |
 | `POST /recipes/{id}/bom-lines` | Add an ingredient to that recipe (the parent comes from the recipe; a duplicate returns 409, a self-reference 400). |
 | `PATCH/DELETE /recipes/{id}/bom-lines[/{line_id}]` | Edit a line in place (qty/uom/yield_loss/notes) / remove it. |
@@ -602,11 +602,14 @@ measures the records against the movement ledger and the cost layers.
 
 1. In the culinary recipe screen's ⋯ menu: "Cook a batch for stock"
    (`RecipeDetailActions` + `CookForStockModal`) — shown only when the `maker`
-   module is enabled (`isModuleEnabled`).
+   module is enabled (`isModuleEnabled`) and the account may plan production
+   (`maker:write` and `maker:manage`).
 2. The modal asks for the output product (search), the scale (× recipe) and the
    output location; `planned_qty = servings × scale`.
-3. `POST /maker/recipes/from-recipe` takes the snapshot (idempotent), then
-   `POST /maker/production/orders` uses the snapshot's `recipe_id`.
+3. `POST /maker/recipes/from-recipe` with a `run` takes the snapshot
+   (idempotent) and plans the draft run in one transaction. Ingredients without a
+   product are shown first; each answer is checked by the same request, and
+   nothing is saved before the run, so a sheet left halfway leaves nothing.
 4. The snapshot is **frozen**: changes to the culinary recipe never propagate.
    The recipe card shows "Based on a recipe (snapshot from {{date}})".
 

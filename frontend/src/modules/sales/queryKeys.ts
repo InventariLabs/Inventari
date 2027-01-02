@@ -9,6 +9,8 @@ export const queryKeys = {
     orders: (params: Record<string, unknown>) =>
       ["sales", "orders", params] as const,
     order: (id: string) => ["sales", "order", id] as const,
+    preview: (partnerId: string, currency: string, lines: unknown[]) =>
+      ["sales", "preview", partnerId, currency, lines] as const,
     payments: (orderId: string) => ["sales", "payments", orderId] as const,
     prices: (params: Record<string, unknown>) =>
       ["sales", "prices", params] as const,

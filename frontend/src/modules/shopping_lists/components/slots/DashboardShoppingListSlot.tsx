@@ -4,7 +4,7 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { useActiveShoppingList } from "../../hooks/useShoppingLists";
 import DashboardShoppingList from "../DashboardShoppingList";
 
-// A home's phone alone draws the tile, and it brings the replenish modal.
+// A phone alone draws the tile, and it brings the replenish modal.
 const ShoppingListTile = lazy(() => import("../ShoppingListTile"));
 
 type Props = { data: SlotDataMap["dashboard_activity_aside"] };

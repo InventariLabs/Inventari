@@ -76,6 +76,35 @@ describe("a recipe's row on a phone", () => {
     expect(onProduce).toHaveBeenCalledWith(recipe);
   });
 
+  it("says what a unit costs and leaves", () => {
+    const row = (over: Partial<RecipeCatalogItem>) => {
+      const { unmount } = render(
+        <RecipePhoneRow recipe={{ ...recipe, ...over }} showMain={false} />,
+      );
+      const text =
+        screen.queryByTestId("maker-recipe-row-money")?.textContent ?? null;
+      unmount();
+      return text;
+    };
+    const none = { unit_cost: null, result: null };
+
+    expect(row({ stock_uom_symbol: "kg" })).toMatch(
+      /^Unit cost: 5\.00\s\S+ per kgSavings vs shop price: 3\.00\s\S+ per kg$/,
+    );
+    // No batch yet: the recipe's own unit, and the word that it is planned.
+    expect(
+      row({
+        ...none,
+        estimated_unit_cost: "4.00",
+        batch_yield_uom_symbol: "l",
+      }),
+    ).toMatch(/^Estimated unit cost: 4\.00\s\S+ per l$/);
+    expect(row({ uncosted_ingredients: 2, result: null })).toMatch(
+      /^Unit cost: —No price on the stock used for 2 ingredients$/,
+    );
+    expect(row(none)).toBeNull();
+  });
+
   it("says when the ingredients do not make a batch, or cannot be compared", () => {
     availability = available("0", { short: 1 });
     const { rerender } = render(

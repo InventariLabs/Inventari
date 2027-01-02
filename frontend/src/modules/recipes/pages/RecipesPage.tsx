@@ -1,4 +1,4 @@
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, ReadableError } from "@/lib/errors";
 import { useDndA11y, useDndSensors } from "@/lib/dndA11y";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -435,6 +435,7 @@ export default function RecipesPage() {
     toggleSelectionMode,
     toggleSelect,
     toggleSelectAll,
+    keepOnly,
     finishSelection,
   } = useRecipeSelection(
     recipes,
@@ -535,16 +536,32 @@ export default function RecipesPage() {
 
   const handleBulkAddToCollection = async (collectionId: string) => {
     if (selectedIds.size === 0) return;
-    try {
-      await Promise.all(
-        Array.from(selectedIds).map((recipeId) =>
-          addToCollectionMutation.mutateAsync({ collectionId, recipeId }),
-        ),
-      );
+    const recipeIds = Array.from(selectedIds);
+    const answers = await Promise.all(
+      recipeIds.map(async (recipeId) => {
+        try {
+          await addToCollectionMutation.mutateAsync({ collectionId, recipeId });
+          return null;
+        } catch (error) {
+          const reason = extractApiError(error, t("collections.error"));
+          return { recipeId, reason };
+        }
+      }),
+    );
+    const left = answers.filter((refusal) => refusal !== null);
+    if (left.length === 0) {
       toast.success(t("collections.added"));
-    } catch (error) {
-      toast.error(extractApiError(error, t("collections.error")));
+      return;
     }
+    // Only the ones not added stay selected, so the next press adds exactly those.
+    keepOnly(left.map(({ recipeId }) => recipeId));
+    const { reason } = left[0];
+    if (left.length === recipeIds.length) throw new ReadableError(reason);
+    const added = t("collections.added_some", {
+      added: recipeIds.length - left.length,
+      total: recipeIds.length,
+    });
+    throw new ReadableError(`${added} ${reason}`);
   };
 
   const handleBulkDelete = async () => {

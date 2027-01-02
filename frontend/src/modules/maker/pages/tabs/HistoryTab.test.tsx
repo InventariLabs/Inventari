@@ -75,9 +75,6 @@ describe("HistoryTab", () => {
   });
 
   it("writes the result's definition where the phone's rows show it too", () => {
-    // The definition was a hover title on the desktop table's heading; the
-    // phone's rows, which hide that table, said only "Savings vs shop
-    // price per unit" with nothing to say what that is.
     read.items = [
       {
         id: "ord-1",
@@ -101,7 +98,7 @@ describe("HistoryTab", () => {
       ),
     ).toHaveLength(2);
     const heading = screen.getByRole("columnheader", {
-      name: /Savings vs shop price per unit/,
+      name: "Savings vs shop price",
     });
     expect(heading).not.toHaveAttribute("title");
     expect(heading).toHaveAccessibleDescription(
@@ -152,8 +149,8 @@ describe("HistoryTab", () => {
     renderBoth();
 
     // The table and the phone's row carry the same figure.
-    expect(screen.getAllByText("PLN 0.007")).toHaveLength(2);
-    expect(screen.queryByText("PLN 0.01")).toBeNull();
+    expect(screen.getAllByText("PLN 0.007 per g")).toHaveLength(2);
+    expect(screen.queryByText(/PLN 0\.01/)).toBeNull();
   });
 
   it("keeps a gram run's result per unit below a grosz", () => {
@@ -175,8 +172,8 @@ describe("HistoryTab", () => {
     renderBoth();
 
     // The table and the phone's row carry the same figure.
-    expect(screen.getAllByText("PLN 0.0093")).toHaveLength(2);
-    expect(screen.queryByText("PLN 0.01")).toBeNull();
+    expect(screen.getAllByText("PLN 0.0093 per g")).toHaveLength(2);
+    expect(screen.queryByText(/PLN 0\.01/)).toBeNull();
   });
 
   it("calls the figure beside a run from ingredients its estimate", () => {

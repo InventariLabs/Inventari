@@ -8,58 +8,104 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
-import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredientForm";
-import { useRemoveMissingIngredient } from "@/modules/maker/hooks/useRecipes";
+import {
+  RecipeIngredientForm,
+  type SaveOutcome,
+} from "@/modules/maker/components/RecipeIngredientForm";
+import {
+  useLinkMissingIngredient,
+  useRemoveMissingIngredient,
+} from "@/modules/maker/hooks/useRecipes";
+import type { ProductOption } from "@/modules/maker/api/products";
+import type { BomLineCreate } from "@/modules/maker/api/recipes";
 import type {
   MakerRecipe,
   MissingIngredient,
 } from "@/modules/maker/types/maker";
 
-interface MissingIngredientsProps {
-  recipe: MakerRecipe;
-  /** The account has maker:manage. */
-  canManage: boolean;
-  /** Shown in a sheet: the link form keeps one column in a wide window too. */
-  stacked?: boolean;
-  /** One of them was linked or removed. */
-  onAnswered?: () => void;
+/** How an answer is saved: on the recipe, or with one that is not saved yet. */
+export interface MissingAnswers {
+  saving: boolean;
+  link: (
+    missingId: string,
+    line: BomLineCreate,
+    product: ProductOption,
+    outcome: SaveOutcome,
+  ) => void;
+  remove: (missingId: string, outcome: SaveOutcome) => void;
+  /** See `ProductSearchInput`. */
+  createProduct?:
+    ((name: string, uomId: string) => Promise<ProductOption>) | null;
 }
 
-/**
- * The ingredients the recipe names but has no line for, each to be linked to a
- * product or removed.
- */
+/** The missing ingredients of a saved recipe, each answer saved at once. */
 export function MissingIngredients({
   recipe,
   canManage,
-  stacked,
-  onAnswered,
-}: MissingIngredientsProps) {
-  const { t } = useTranslation("maker");
+}: {
+  recipe: MakerRecipe;
+  /** The account has maker:manage. */
+  canManage: boolean;
+}) {
+  const link = useLinkMissingIngredient();
   const remove = useRemoveMissingIngredient();
+  const recipeId = recipe.id;
+  return (
+    <MissingIngredientList
+      missing={recipe.missing_ingredients ?? []}
+      outputTemplateId={recipe.output_template_id}
+      canManage={canManage}
+      answers={{
+        saving: link.isPending || remove.isPending,
+        link: (missingId, data, _product, outcome) =>
+          link.mutate({ recipeId, missingId, data }, outcome),
+        remove: (missingId, outcome) =>
+          remove.mutate({ recipeId, missingId }, outcome),
+      }}
+    />
+  );
+}
+
+interface MissingIngredientListProps {
+  missing: MissingIngredient[];
+  /** Null where the product made is not saved yet. */
+  outputTemplateId: string | null;
+  canManage: boolean;
+  /** Shown in a sheet: the link form keeps one column in a wide window too. */
+  stacked?: boolean;
+  answers: MissingAnswers;
+}
+
+/**
+ * The ingredients a recipe names but has no line for, each to be linked to a
+ * product or removed.
+ */
+export function MissingIngredientList({
+  missing,
+  outputTemplateId,
+  canManage,
+  stacked,
+  answers,
+}: MissingIngredientListProps) {
+  const { t } = useTranslation("maker");
   const [linking, setLinking] = useState<string | null>(null);
   const [pendingRemove, setPendingRemove] = useState<MissingIngredient | null>(
     null,
   );
-  const missing = recipe.missing_ingredients ?? [];
   if (missing.length === 0) return null;
 
   function confirmRemove() {
     if (!pendingRemove) return;
-    remove.mutate(
-      { recipeId: recipe.id, missingId: pendingRemove.id },
-      {
-        onSuccess: () => {
-          toast.success(t("composition.ingredientRemoved"));
-          onAnswered?.();
-        },
-        onError: (err) => {
-          toast.error(
-            extractApiError(err, t("composition.errors.removeIngredient")),
-          );
-        },
+    answers.remove(pendingRemove.id, {
+      onSuccess: () => {
+        toast.success(t("composition.ingredientRemoved"));
       },
-    );
+      onError: (err) => {
+        toast.error(
+          extractApiError(err, t("composition.errors.removeIngredient")),
+        );
+      },
+    });
     setPendingRemove(null);
   }
 
@@ -119,6 +165,7 @@ export function MissingIngredients({
                     size="sm"
                     variant="ghost"
                     onClick={() => setPendingRemove(ingredient)}
+                    disabled={answers.saving}
                     aria-label={`${t("composition.removeIngredient")}: ${ingredient.name}`}
                     data-testid="maker-missing-remove"
                     className="min-w-11 md:min-w-0"
@@ -130,14 +177,17 @@ export function MissingIngredients({
             </div>
             {linking === ingredient.id && (
               <RecipeIngredientForm
-                recipeId={recipe.id}
-                outputTemplateId={recipe.output_template_id}
-                missing={ingredient}
-                stacked={stacked}
-                onDone={() => {
-                  setLinking(null);
-                  onAnswered?.();
+                recipeId={null}
+                outputTemplateId={outputTemplateId}
+                link={{
+                  ingredient,
+                  saving: answers.saving,
+                  save: (line, product, outcome) =>
+                    answers.link(ingredient.id, line, product, outcome),
+                  createProduct: answers.createProduct,
                 }}
+                stacked={stacked}
+                onDone={() => setLinking(null)}
               />
             )}
           </li>

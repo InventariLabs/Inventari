@@ -73,8 +73,9 @@ export function IncomingOrder({ order }: { order: Order }) {
   const saves = useOrderedSaves(order);
   const [refusing, setRefusing] = useState(false);
   const { after } = saves;
+  useFormGuard(saves.unsaved, t("guardName"));
   const confirmOrder = confirm.mutate;
-  const confirming = confirm.isPending;
+  const confirming = confirm.isPending || saves.settling;
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const confirmWith = useCallback(
     (version: number) => {
@@ -112,7 +113,7 @@ export function IncomingOrder({ order }: { order: Order }) {
               role: "next",
               variant: "primary",
               isLoading: confirming,
-              onSelect: () => after(confirmWith),
+              onSelect: () => void after(confirmWith),
             },
           ]}
         />
@@ -227,6 +228,10 @@ function Progress({ received }: { received: string }) {
   );
 }
 
+/** A day of the order, or the words for none. */
+const dayOr = (value: string | null | undefined, none: string) =>
+  value ? formatDateInZone(value, undefined) : none;
+
 function Details({
   order,
   canWrite,
@@ -239,22 +244,17 @@ function Details({
   const { t } = useTranslation("sales");
   const onPhone = useRecordOnPhone();
   const asked = order.asked;
-  const [rate, setRate] = useState(decimalForInput(order.exchange_rate, 8));
-  const rateError = typedNumberError(rate);
-  const { holdFor } = saves;
-  useEffect(() => holdFor("rate", rateError), [holdFor, rateError]);
-  const day = (value: string | null | undefined) =>
-    value ? formatDateInZone(value, undefined) : t("incoming.noDay");
   const priceList = order.lines.find((line) => line.price_source_name);
   const termsDays = order.payment_terms_days;
   const terms =
     termsDays == null ? null : t("detail.termsDays", { count: termsDays });
-  const differs =
-    Boolean(asked?.wanted_date) && asked?.wanted_date !== order.promised_date;
   const facts: Array<[string, string | null | undefined]> = [
     [t("incoming.customer"), order.partner_name],
     // On a phone the day is one of the figures above.
-    [t("incoming.wanted"), onPhone ? null : day(asked?.wanted_date)],
+    [
+      t("incoming.wanted"),
+      onPhone ? null : dayOr(asked?.wanted_date, t("incoming.noDay")),
+    ],
     [t("new.reference"), asked?.customer_reference || (onPhone ? null : "—")],
     [t("incoming.priceList"), priceList?.price_source_name],
     [
@@ -264,46 +264,6 @@ function Details({
     [t("new.address"), order.delivery_address],
     [t("incoming.note"), asked?.note],
   ];
-  const saveHeader = (header: {
-    promised_date?: string | null;
-    exchange_rate?: string;
-  }) => saves.save({ header });
-  const inputs = (
-    <>
-      <div className="w-52">
-        <DateInput
-          label={t("incoming.promised")}
-          value={order.promised_date ?? ""}
-          disabled={!canWrite}
-          onChange={(value) => saveHeader({ promised_date: value || null })}
-        />
-      </div>
-      {differs ? (
-        <Badge variant="warning">{t("incoming.differs")}</Badge>
-      ) : null}
-      {order.currency ? (
-        <div className="w-40">
-          <Input
-            label={t("incoming.rate", { currency: order.currency })}
-            inputMode="decimal"
-            value={rate}
-            error={rateError}
-            disabled={!canWrite}
-            onChange={(event) => setRate(event.target.value)}
-            onBlur={() => {
-              const value = typedDecimal(rate);
-              if (
-                Number(value) > 0 &&
-                Number(value) !== Number(order.exchange_rate)
-              ) {
-                saveHeader({ exchange_rate: value });
-              }
-            }}
-          />
-        </div>
-      ) : null}
-    </>
-  );
   if (onPhone) {
     return (
       <RecordFrame title={t("incoming.details")} data-testid="incoming-fields">
@@ -316,7 +276,9 @@ function Details({
             ),
           }))}
         />
-        <div className="flex flex-wrap items-end gap-3 py-3">{inputs}</div>
+        <div className="flex flex-wrap items-end gap-3 py-3">
+          <HeaderBoxes order={order} canWrite={canWrite} saves={saves} />
+        </div>
       </RecordFrame>
     );
   }
@@ -335,8 +297,102 @@ function Details({
             </div>
           ))}
       </dl>
-      <div className="mt-3 flex flex-wrap items-end gap-3">{inputs}</div>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <HeaderBoxes order={order} canWrite={canWrite} saves={saves} />
+      </div>
     </Card>
+  );
+}
+
+/** The promised day and the exchange rate, each saved as it is given. */
+function HeaderBoxes({
+  order,
+  canWrite,
+  saves,
+}: {
+  order: Order;
+  canWrite: boolean;
+  saves: Saves;
+}) {
+  const { t } = useTranslation("sales");
+  const headerOf = (box: "promised_date" | "exchange_rate") => {
+    const entry = saves.pending(box);
+    return {
+      typed: entry && "header" in entry.change ? entry.change.header : order,
+      failed: entry?.state === "failed",
+    };
+  };
+  const promised = headerOf("promised_date");
+  const exchange = headerOf("exchange_rate");
+  // Turning a phone draws the box anew: it starts from what was typed.
+  const [rate, setRate] = useState(() =>
+    decimalForInput(exchange.typed.exchange_rate, 8),
+  );
+  const rateError = typedNumberError(rate);
+  const { holdFor } = saves;
+  useEffect(() => holdFor("rate", rateError), [holdFor, rateError]);
+  const wanted = order.asked?.wanted_date;
+  const leaveRate = () => {
+    // Unreadable text stays in the box, under the reason.
+    if (rateError) return;
+    const value = typedDecimal(rate);
+    if (!(Number(value) > 0)) {
+      setRate(decimalForInput(exchange.typed.exchange_rate, 8));
+      return;
+    }
+    saves.save(
+      "exchange_rate",
+      { header: { exchange_rate: value } },
+      Number(value) === Number(order.exchange_rate),
+    );
+  };
+  return (
+    <>
+      <div className="w-52">
+        <DateInput
+          label={t("incoming.promised")}
+          value={promised.typed.promised_date ?? ""}
+          error={
+            promised.failed
+              ? t("incoming.notSaved", {
+                  value: dayOr(order.promised_date, t("incoming.noDay")),
+                })
+              : undefined
+          }
+          disabled={!canWrite}
+          onChange={(value) =>
+            saves.save(
+              "promised_date",
+              { header: { promised_date: value || null } },
+              (value || null) === (order.promised_date ?? null),
+            )
+          }
+        />
+      </div>
+      {wanted && wanted !== order.promised_date ? (
+        <Badge variant="warning">{t("incoming.differs")}</Badge>
+      ) : null}
+      {order.currency ? (
+        <div className="w-40">
+          <Input
+            label={t("incoming.rate", { currency: order.currency })}
+            inputMode="decimal"
+            value={rate}
+            error={
+              rateError ??
+              (exchange.failed
+                ? t("incoming.notSaved", {
+                    value: decimalForInput(order.exchange_rate, 8) || "—",
+                  })
+                : undefined)
+            }
+            disabled={!canWrite}
+            onChange={(event) => setRate(event.target.value)}
+            onBlur={leaveRate}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -561,8 +617,12 @@ function Line({
     order.promised_date ?? undefined,
   );
   const available = supply.data ? Number(supply.data.available) : null;
-  const saveQuantity = (value: string) =>
-    saves.save({ lineId: line.id, line: { quantity: value } });
+  const {
+    typed,
+    save: saveQuantity,
+    problem,
+    boxProblem,
+  } = useConfirmedQuantity(line, saves);
   const label = "text-on-muted lg:hidden";
   const askedQuantity = asked
     ? formatQuantityLocalized(t, asked.quantity, asked.unit)
@@ -571,8 +631,8 @@ function Line({
   const badges = <LineBadges line={line} asked={asked} />;
   const confirmed = canWrite ? (
     <QuantityField
-      key={line.quantity}
-      quantity={decimalForInput(line.quantity)}
+      quantity={decimalForInput(typed)}
+      problem={boxProblem}
       name={line.name}
       unit={line.unit}
       onSave={saveQuantity}
@@ -606,7 +666,7 @@ function Line({
         canWrite={canWrite}
         name={line.name}
         asked={Number(asked.quantity)}
-        quantity={quantity}
+        quantity={Number(typed)}
         available={available}
         onQuantity={(value) => saveQuantity(quantityOf(value))}
         onRemove={onRemove}
@@ -663,7 +723,10 @@ function Line({
         </LineRow>
         {/* A line the shelf cannot fill needs a decision, so its choices stay
             visible while the line is closed. */}
-        <div className="pb-3 text-sm empty:hidden">{shortage}</div>
+        <div className="pb-3 text-sm empty:hidden">
+          <NotSaved typed={typed} unit={line.unit} problem={problem} />
+          {shortage}
+        </div>
       </div>
     );
   }
@@ -705,9 +768,56 @@ function Line({
   );
 }
 
+/** What a line's quantity box holds, and why the order does not hold it. */
+function useConfirmedQuantity(line: OrderLine, saves: Saves) {
+  const { t } = useTranslation("sales");
+  const onPhone = useRecordOnPhone();
+  const entry = saves.pending(line.id);
+  const typed =
+    (entry && "line" in entry.change && entry.change.line.quantity) ||
+    line.quantity;
+  const save = (value: string) =>
+    saves.save(
+      line.id,
+      { lineId: line.id, line: { quantity: value } },
+      Number(value) === Number(line.quantity),
+    );
+  const problem =
+    entry?.state === "failed"
+      ? t("incoming.notSaved", {
+          value: formatQuantityLocalized(t, line.quantity, line.unit),
+        })
+      : undefined;
+  // A phone says it on the line, which may be closed, not in the box.
+  return { typed, save, problem, boxProblem: onPhone ? undefined : problem };
+}
+
+/** On a phone: what was typed for a line, and that it is not saved. */
+function NotSaved({
+  typed,
+  unit,
+  problem,
+}: {
+  typed: string | number;
+  unit: string | null | undefined;
+  problem: string | undefined;
+}) {
+  const { t } = useTranslation("sales");
+  if (!problem) return null;
+  return (
+    <p role="alert" className="m-0 text-on-danger">
+      <span className="block">
+        {t("incoming.confirming")}: {formatQuantityLocalized(t, typed, unit)}
+      </span>
+      {problem}
+    </p>
+  );
+}
+
 /** The confirmed quantity, saved when the field is left or Enter is pressed. */
 function QuantityField({
   quantity,
+  problem,
   name,
   unit,
   onSave,
@@ -715,6 +825,8 @@ function QuantityField({
   holdFor,
 }: {
   quantity: string;
+  /** Why the order does not hold what the box says. */
+  problem: string | undefined;
   name: string;
   unit: string | null | undefined;
   onSave: (quantity: string) => void;
@@ -723,6 +835,11 @@ function QuantityField({
 }) {
   const { t } = useTranslation("sales");
   const [value, setValue] = useState(quantity);
+  const [given, setGiven] = useState(quantity);
+  if (given !== quantity) {
+    setGiven(quantity);
+    setValue(quantity);
+  }
   const error = typedNumberError(value);
   useEffect(() => {
     holdFor(box, error);
@@ -733,7 +850,7 @@ function QuantityField({
     if (error) return;
     const next = typedDecimal(value);
     if (!(Number(next) > 0)) setValue(quantity);
-    else if (Number(next) !== typedNumber(quantity)) onSave(next);
+    else onSave(next);
   };
   return (
     <Input
@@ -741,7 +858,7 @@ function QuantityField({
       inputMode="decimal"
       suffix={unitLabel(t, unit) || undefined}
       value={value}
-      error={error}
+      error={error ?? problem}
       onChange={(event) => setValue(event.target.value)}
       onBlur={leave}
       onKeyDown={(event) => {
@@ -845,9 +962,7 @@ function Shortage({
           size="sm"
           variant={quantity === choice.value ? "success" : "outline"}
           aria-pressed={quantity === choice.value}
-          onClick={() => {
-            if (quantity !== choice.value) onQuantity(choice.value);
-          }}
+          onClick={() => onQuantity(choice.value)}
         >
           {choice.label}
         </Button>

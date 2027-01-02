@@ -612,15 +612,17 @@ anywhere else.
   zone.
 - It is **running low** when its total across all real locations is at or
   below the minimum set with **Set stock alert**.
-- **Inventory → Overview** shows them in a **Needs attention** strip of four
-  figures: the total, expired, expiring soon and low on stock. The first three
+- **Inventory → Overview** shows them on a computer in a **Needs attention**
+  strip of four figures: the total, expired, expiring soon and low on stock. The first three
   count records, the last counts products, and one can fall under more than
   one. When Shopping Lists is on and something is low, **Review what to
   reorder** opens the proposals to review; tick what to add to your shopping
   list.
-- In a home, on a phone, **Overview** opens with the products added last. Four
-  tiles above them switch the list to your locations, the last moves or the
-  shopping list, where **Review what to reorder** stands too.
+- On a phone, **Overview** opens with the products added last, ten to a page,
+  under a small **Needs attention** card. Tiles above them switch the list to
+  your locations, the last moves or the shopping list, where **Review what to
+  reorder** stands too; a tile shows only what your organization has and your
+  role may read.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
@@ -3063,9 +3065,9 @@ an order holds and ships is a warehouse document (chapter 10).
 the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
 **Owed now**. Under the counts:
 
-- **To do** lists what needs a person, the most urgent first: an order a
-  customer sent, a delivery date that has passed, goods that have arrived for a
-  line that waited. A row opens its order. **Show** narrows the list to one
+- **To do** lists what needs a person, such as an order a customer sent or
+  goods that have arrived for a line that waited. Late orders come first, each
+  marked **Late**. A row opens its order. **Show** narrows the list to one
   kind.
 - **Standing orders that need you** appears when an order that repeats could
   not be written or confirmed, and says why (16.8).
@@ -3317,7 +3319,9 @@ To make a list, unfold **Price lists**:
 
 People who may see costs also see each product's **Cost** and **Profit (% of
 price)**. **Goods ship from** on the same screen sets where goods are taken
-from when an order is confirmed.
+from when an order is confirmed. Quarantine locations are not offered there.
+With nothing chosen, the field names the warehouse's default location, or asks
+you to choose one when there is none.
 
 ![The Prices screen showing the price list Cafés and delis: almonds at $11.50, baking powder at $8.19, bananas at $22.08 and broccoli at $4.97, each marked as coming from the list, with its cost and the profit as a percent of the price — 57.8% on almonds, −3.4% on broccoli — and above the table the folded price lists and the location orders ship from](images/sales-prices.webp)
 

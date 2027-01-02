@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ShoppingCart } from "lucide-react";
 import { http, HttpResponse } from "msw";
@@ -18,6 +18,7 @@ import { buildItem } from "@/test/factories/item";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { withModules } from "@/test/moduleList";
+import { watchScrolling } from "@/test/scrolling";
 import { gate, settle } from "@/test/time";
 import { renderRouted } from "@/test/utils";
 import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
@@ -91,7 +92,7 @@ interface Home {
 
 let asked: string[];
 
-/** A home's answers; every address the page reads is kept in `asked`. */
+/** An organization's answers; every address the page reads is kept in `asked`. */
 function serve({
   profile = "food_home",
   items = [jam],
@@ -184,11 +185,13 @@ beforeEach(() => {
   ]);
 });
 afterEach(() => {
+  // Before signing out, or the page left mounted loses its tiles and asks again.
+  cleanup();
   server.events.removeListener("request:start", note);
   signOut();
 });
 
-describe("a home's start page on a phone", () => {
+describe("the start page on a phone", () => {
   it("opens on the products added last, in the product list's own rows", async () => {
     serve({ total: 30 });
     show();
@@ -441,29 +444,149 @@ describe("the states of each list", () => {
   });
 });
 
-describe("where the page stays the overview", () => {
-  it("has no tiles in a company, on a phone too", async () => {
-    serve({ profile: "warehouse_logistics" });
+const company = { profile: "warehouse_logistics" };
+
+/** The query of each read of the page of newest rows. */
+const newestReads = () =>
+  readsOf("/items")
+    .map((url) => new URL(url, "http://x").searchParams)
+    .filter((query) => query.get("sort_by") === "created_at");
+
+describe("the same page in a company", () => {
+  it("opens on the records added last, one row each", async () => {
+    serve({ ...company, total: 30 });
     show();
 
-    expect(
-      await screen.findByRole("heading", { name: "My locations" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(await screen.findByTestId("item-row")).toBeInTheDocument();
+    expect(await tile("Products")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("link", { name: "All (30)" })).toHaveAttribute(
+      "href",
+      "/inventory/items",
+    );
+    expect(screen.queryByRole("heading", { name: "My locations" })).toBeNull();
+    const [query] = newestReads();
+    expect(query.get("per_product")).toBeNull();
+    expect(query.get("limit")).toBe("10");
     await settle();
   });
 
-  it("has no tiles in a home on a wide screen", async () => {
-    mockWideViewport();
+  it("counts a place in records, as its product list does", async () => {
+    serve(company);
+    show("/inventory?tab=places");
+
+    const pantry = (
+      await screen.findByRole("link", { name: "Pantry" })
+    ).closest("li") as HTMLElement;
+    expect(within(pantry).getByText("18 positions")).toBeInTheDocument();
+    expect(readsOf("/locations/tree")[0]).not.toContain("products=true");
+    await settle();
+  });
+});
+
+describe("what the role may not read has no tile", () => {
+  it.each([
+    ["locations", ["items:read"], ["Products", "Movements"]],
+    ["moves", ["locations:read"], ["Products", "Locations"]],
+  ])("%s", async (_, permissions, tiles) => {
+    signInWith(permissions);
     serve();
-    show();
+    show("/inventory?tab=places");
+    await settle();
 
-    expect(
-      await screen.findByRole("heading", { name: "My locations" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(
+      tiles,
+    );
+  });
+});
+
+describe("the pages of the newest products", () => {
+  const offsets = () => newestReads().map((query) => query.get("offset"));
+
+  it("turns under the rows, keeps the page in the address and shows its top", async () => {
+    const user = userEvent.setup();
+    const scrolled = watchScrolling();
+    serve({ total: 560 });
+    const page = show();
+
+    const panel = await screen.findByRole("tabpanel", { name: "Products" });
+    const next = await within(panel).findByRole("button", {
+      name: "Next page",
+    });
+    expect(panel).toHaveTextContent("1–10 of 560");
+    expect(scrolled).toEqual([]);
+
+    await user.click(next);
+    await waitFor(() => expect(page.search()).toBe("page=2"));
+    await waitFor(() => expect(panel).toHaveTextContent("11–20 of 560"));
+    expect(offsets()).toEqual(["0", "10"]);
+    // The section that begins with the search field and the heading of the list.
+    expect(scrolled).toEqual([panel.querySelector("section")]);
+    expect(screen.getByRole("link", { name: "All (560)" })).toBeVisible();
+
+    await user.click(
+      within(panel).getByRole("button", { name: "Previous page" }),
+    );
+    await waitFor(() => expect(page.search()).toBe(""));
     await settle();
   });
+
+  it("opens the page the address names", async () => {
+    serve({ total: 25 });
+    show("/inventory?page=3");
+
+    const panel = await screen.findByRole("tabpanel", { name: "Products" });
+    await waitFor(() => expect(panel).toHaveTextContent("21–25 of 25"));
+    expect(offsets()).toEqual(["20"]);
+    await settle();
+  });
+
+  it("draws no bar when everything fits on one page", async () => {
+    serve({ total: 10 });
+    show();
+
+    await screen.findByTestId("item-row");
+    await settle();
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+  });
+
+  it("gives a page past the end way to the last one", async () => {
+    serve({ total: 11 });
+    server.use(
+      http.get("/api/v1/items", ({ request }) => {
+        const offset = Number(new URL(request.url).searchParams.get("offset"));
+        return HttpResponse.json({
+          items: offset < 11 ? [jam] : [],
+          total: 11,
+          offset,
+          limit: 10,
+          has_more: false,
+        });
+      }),
+    );
+    const page = show("/inventory?page=7");
+
+    await waitFor(() => expect(page.search()).toBe("page=2"));
+    expect(await screen.findByTestId("item-row")).toBeInTheDocument();
+    expect(screen.queryByText("No products")).toBeNull();
+    await settle();
+  });
+});
+
+describe("where the page stays the overview", () => {
+  it.each(["food_home", "warehouse_logistics"])(
+    "has no tiles on a wide screen (%s)",
+    async (profile) => {
+      mockWideViewport();
+      serve({ profile });
+      show();
+
+      expect(
+        await screen.findByRole("heading", { name: "My locations" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("tab")).toBeNull();
+      await settle();
+    },
+  );
 });
 
 describe("what needs attention, over the tiles", () => {

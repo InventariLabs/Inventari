@@ -5,6 +5,10 @@ import { useCanManage } from "@/hooks/useCanWrite";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { PhoneListRow } from "@/module-sdk";
+import { useUnitPrice } from "@/hooks/useMoney";
+import { RecipeUnitCost } from "@/modules/maker/components/RecipeUnitCost";
+import { usePerUnit } from "@/modules/maker/hooks/usePerUnit";
+import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { useMakerRecipeAvailability } from "@/modules/maker/hooks/useRecipes";
 import { availabilityCounts } from "@/modules/maker/lib/availabilityCounts";
 import { productUnderName } from "@/modules/maker/lib/productUnderName";
@@ -18,8 +22,8 @@ interface RecipePhoneRowProps {
 }
 
 /**
- * One recipe of the catalog on a phone. Its cost, result and past batches are
- * on the recipe's page.
+ * One recipe of the catalog on a phone. How its cost and result came about, and
+ * its past batches, are on the recipe's page.
  */
 export function RecipePhoneRow({
   recipe,
@@ -62,6 +66,7 @@ export function RecipePhoneRow({
           />
         ) : undefined
       }
+      footer={<MoneyLine recipe={recipe} />}
       action={<RowAction recipe={recipe} onProduce={onProduce} />}
     >
       <div className="mt-0.5 space-y-0.5 text-xs text-on-muted">
@@ -69,6 +74,38 @@ export function RecipePhoneRow({
         {recipe.ingredient_count > 0 && <IngredientsLine recipe={recipe} />}
       </div>
     </PhoneListRow>
+  );
+}
+
+/** What one unit costs and leaves, for a recipe with either figure. */
+function MoneyLine({ recipe }: { recipe: RecipeCatalogItem }) {
+  const { t } = useTranslation("maker");
+  const unitPrice = useUnitPrice();
+  const perUnit = usePerUnit();
+  if (recipe.unit_cost == null && recipe.estimated_unit_cost == null) {
+    return null;
+  }
+  const term = resultTerms(t, recipe.reference_direction, "lastBatch");
+  return (
+    <p
+      className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-on-muted"
+      data-testid="maker-recipe-row-money"
+    >
+      <RecipeUnitCost recipe={recipe} layout="brief" />
+      {recipe.result != null && (
+        <span className="min-w-0">
+          {term.label}:{" "}
+          <span
+            className={cn(
+              "font-medium tabular-nums",
+              Number(recipe.result) < 0 ? "text-on-danger" : "text-on-success",
+            )}
+          >
+            {perUnit(unitPrice(recipe.result), recipe.stock_uom_symbol)}
+          </span>
+        </span>
+      )}
+    </p>
   );
 }
 

@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import DocumentStateDTO
-from app.core.module_sdk import ServiceRejectionError
+from app.core.module_sdk import QUARANTINE_REASON, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.warehouse.schemas import (
     DocumentCreate,
@@ -120,8 +120,9 @@ async def dispatch_shelves_many(
 ) -> dict[tuple[UUID, UUID | None], list[UUID]]:
     """The shelves each (dispatch place, customer) takes from: the place and all under it.
 
-    Receiving and quarantine areas under the place are left out, but count when the
-    chosen place is one or lies in one.
+    Quarantine is always left out, also when the chosen place has become one since it
+    was chosen. A receiving area is left out unless the chosen place is one or lies in
+    one.
     """
 
     if not draws:
@@ -130,7 +131,10 @@ async def dispatch_shelves_many(
     held_back = await core_api.locations.held_back_async(db, org_id)
     return {
         (place, partner): [
-            shelf for shelf in shelves if place in held_back or shelf not in held_back
+            shelf
+            for shelf in shelves
+            if shelf not in held_back
+            or (place in held_back and held_back[shelf] != QUARANTINE_REASON)
         ]
         for (place, partner), shelves in zones.items()
     }

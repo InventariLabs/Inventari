@@ -1437,6 +1437,7 @@
       "shortOfExpected": "{{quantity}} a menos que o esperado.",
       "shortBesideHeld": "A mercadoria em falta é registrada como falta e continua esperada. O motivo acima vale só para a mercadoria em quarentena.",
       "countNotSaved": "Sua contagem ({{counted}}) não foi salva, porque este recebimento aguarda aprovação. Depois da aprovação, conte toda a entrega desde o início.",
+      "countNotSavedDraft": "Sua contagem ({{counted}}) não foi salva, porque não foi possível confirmar este recebimento. Depois da confirmação, conte toda a entrega desde o início.",
       "overExpected": "{{quantity}} a mais que o esperado.",
       "putOn": "Guardar em",
       "elsewhere": "Vou guardar em outro lugar",

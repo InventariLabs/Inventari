@@ -160,11 +160,11 @@ describe("RecipeTable — the result column", () => {
     expect(heading).not.toHaveAttribute("title");
     expect(
       screen.getByText(
-        "Savings vs shop price: Shop price minus the cost to make it",
+        "Savings vs shop price: Shop price minus the cost of the last batch",
       ),
     ).toBeInTheDocument();
     expect(heading).toHaveAccessibleDescription(
-      "Savings vs shop price: Shop price minus the cost to make it",
+      "Savings vs shop price: Shop price minus the cost of the last batch",
     );
   });
 

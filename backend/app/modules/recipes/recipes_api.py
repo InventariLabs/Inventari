@@ -38,6 +38,8 @@ class RecipeSnapshotIngredient:
     quantity: Decimal
     uom_id: UUID | None = None
     uom_symbol: str | None = None
+    #: The ingredient's own id, the same in every snapshot of the recipe.
+    id: UUID = field(kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -161,6 +163,7 @@ class RecipesAPI:
             servings=recipe.servings,
             ingredients=[
                 RecipeSnapshotIngredient(
+                    id=ing.id,
                     template_id=ing.template_id,
                     name=ing.name,
                     quantity=ing.quantity,

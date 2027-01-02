@@ -1,7 +1,12 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
-import { ListHead, PhoneList, PhoneListRow } from "@/module-sdk";
+import {
+  ListHead,
+  PhoneList,
+  PhoneListRow,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import { PlaceMarkers } from "@/modules/inventory/components/PlaceMarkers";
 import {
   useDashboardAttention,
@@ -18,21 +23,24 @@ const UNMARKED: StorageComposition["segments"] = {
   bad: 0,
   warn: 0,
   low: 0,
-  ok: 0,
 };
 
-/** The places of a home, a row each: what asks for attention and how many products. */
-export function HomePlaces({
+/**
+ * The places, a row each: what asks for attention and how much stands there, counted as
+ * the product list counts it — products in a home, records elsewhere.
+ */
+export function StartPlaces({
   excludeModuleContexts,
 }: {
   excludeModuleContexts: boolean;
 }) {
   const { t } = useTranslation(["inventory", "common"]);
+  const perProduct = useIsHomeProfile();
   const tree = useStoragesTree(undefined, {
     excludeModuleContexts,
     // The places directly under each top level, as on the overview.
     depth: 2,
-    products: true,
+    products: perProduct,
   });
   const zones = useMemo(
     () => (tree.data ? computeZones(tree.data) : []),
@@ -54,7 +62,11 @@ export function HomePlaces({
         linkLabel={t("inventory:home.allPlaces")}
         linkHref="/inventory/locations"
       />
-      <PlaceRows zones={zones} excludeModuleContexts={excludeModuleContexts} />
+      <PlaceRows
+        zones={zones}
+        excludeModuleContexts={excludeModuleContexts}
+        perProduct={perProduct}
+      />
     </section>
   );
 }
@@ -62,15 +74,17 @@ export function HomePlaces({
 function PlaceRows({
   zones,
   excludeModuleContexts,
+  perProduct,
 }: {
   zones: readonly StorageLocationNode[];
   excludeModuleContexts: boolean;
+  perProduct: boolean;
 }) {
-  const { t } = useTranslation(["inventory", "common"]);
+  const { t } = useTranslation(["inventory", "common", "items"]);
   const attention = useDashboardAttention({
     excludeModuleContexts,
     zones,
-    perProduct: true,
+    perProduct,
   });
   const segmentsOf = new Map(
     attention.composition.map(({ zoneId, segments }) => [zoneId, segments]),
@@ -88,7 +102,9 @@ function PlaceRows({
       )}
       <PhoneList>
         {zones.map((zone) => {
-          const products = zone.subtree_products_count ?? 0;
+          const held = perProduct
+            ? (zone.subtree_products_count ?? 0)
+            : zone.subtree_items_count;
           return (
             <PhoneListRow
               key={zone.id}
@@ -102,9 +118,11 @@ function PlaceRows({
                     segments={segmentsOf.get(zone.id) ?? UNMARKED}
                     className="gap-2"
                   />
-                  {products > 0
-                    ? t("common:dashboard.productCount", { count: products })
-                    : t("inventory:home.emptyPlace")}
+                  {held === 0
+                    ? t("inventory:home.emptyPlace")
+                    : perProduct
+                      ? t("common:dashboard.productCount", { count: held })
+                      : t("items:totals.positions", { count: held })}
                 </span>
               }
             />

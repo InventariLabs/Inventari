@@ -310,12 +310,12 @@ under each release's tag:
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.
-- **The Start page of a home on a phone begins with its products**: the ten added
-  last stand under the search field, and a tap opens the same card as on the
-  product list, with **Use** on it. Four small tiles above them switch the list
-  to your locations, the last moves or the shopping list without leaving the
-  page, and what needs attention takes two lines. On a computer and in a company
-  the page is as it was.
+- **The Start page on a phone begins with the products, at home and in a
+  company**: the ten added last stand under the search field, the arrows under
+  them turn to older ones, and a tap opens the same card as on the product list,
+  with **Use** on it. Small tiles above them switch the list to your locations,
+  the last moves or the shopping list without leaving the page, and what needs
+  attention takes two lines. On a computer the page is as it was.
 - At home, the product list has one row per product, and its card lists the packs
   with their dates and marks the one to eat first. The product and order forms
   ask only what a person knows and fold the rest away.
@@ -569,6 +569,16 @@ under each release's tag:
 
 ### Fixed
 
+- **After a save that failed, a second press no longer does something else than
+  the screen shows.** Confirming a customer's order could reserve the old
+  quantity while the box showed the new one, and adding lines to an order again
+  could enter the same line twice. What you typed now stays, the screen says
+  what was not saved, and the next press sends only that.
+- **Typing into a filled price under Sales → Prices no longer adds digits to
+  the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
+  to later orders. What you type now replaces the price, and the message names
+  the old and the new one with **Undo**. Prices saved that way before are not
+  corrected: look through the list for figures with too many digits.
 - **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
   Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
   Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
@@ -585,6 +595,12 @@ under each release's tag:
 - **Scans are no longer discarded on one tap.** Where a delivery is already
   being picked or received, discarding that session's scans now asks first and
   lists what each of its deliveries loses.
+- **Sales no longer ships goods held in quarantine.** A quarantine location
+  could be chosen under **Prices → Goods ship from**, and its goods were then
+  promised to customers. It is no longer offered, and is refused through the API
+  (`SALES_DISPATCH_FROM_QUARANTINE`). With nothing chosen, the field now names
+  the default location. If yours is set to a quarantine location, choose another
+  one: orders reserve nothing from it.
 - **An equipment return protocol signs the receiving side with whoever took
   the asset back.** It printed the name of the person who had handed it out. A
   return layout saved in your templates keeps the old line: use **Reset to
@@ -1041,9 +1057,9 @@ under each release's tag:
 - **Breaking.** The data of the slot `dashboard_activity_aside` is now
   `{ layout?: "tile" }`, where it was always empty. A component that declares it
   as `Record<string, never>` takes `SlotDataMap["dashboard_activity_aside"]`
-  instead. Such a contribution stands under the lists of a home's start page on
-  a phone, and one with a `tab` gets a tile there
-  ([guide](docs/FRONTEND_MODULE_GUIDE.md#a-tile-on-a-homes-start-page)).
+  instead. Such a contribution stands under the lists of the start page on a
+  phone, and one with a `tab` gets a tile there
+  ([guide](docs/FRONTEND_MODULE_GUIDE.md#a-tile-on-the-phones-start-page)).
 
 ## v0.15.0 - 2026-12-24
 

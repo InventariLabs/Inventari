@@ -184,7 +184,6 @@
       "totalCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "closedRunCostGap_one": "{{count}} ingredient has no recorded cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
       "closedRunCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
-      "estimatedAtCompletion": "Estimated at completion",
       "takenSoFar": "Ingredient cost"
     },
     "ingredients": "What went into this batch",
@@ -294,7 +293,6 @@
       "status": "Status",
       "made": "Made",
       "unitCostColumn": "Unit cost",
-      "resultColumn": "{{result}} per unit",
       "totalColumn": "Batch cost",
       "open": "Open batch"
     },
@@ -630,11 +628,17 @@
   "result": {
     "margin": {
       "label": "Margin",
-      "definition": "Sale price minus the cost to make it"
+      "definition": "Sale price minus the cost to make it",
+      "definitionLastBatch": "Sale price minus the cost of the last batch",
+      "definitionPlanned": "Sale price minus the estimated cost",
+      "definitionOfBatch": "Sale price minus the cost to make it, if you sell it all at {{price}}"
     },
     "savings": {
       "label": "Savings vs shop price",
-      "definition": "Shop price minus the cost to make it"
+      "definition": "Shop price minus the cost to make it",
+      "definitionLastBatch": "Shop price minus the cost of the last batch",
+      "definitionPlanned": "Shop price minus the estimated cost",
+      "definitionOfBatch": "Shop price minus the cost to make it, counting all of it at {{price}}"
     }
   },
   "shortage": {
@@ -774,6 +778,7 @@
     "costs": "Costs",
     "materialCost": "Ingredients",
     "totalCost": "Total",
+    "plannedCost": "Planned cost",
     "unitCost": "Per unit",
     "whoAndWhen": "Who and when",
     "plannedBy": "Planned",

@@ -456,7 +456,10 @@ describe("CostResultTab when some ingredients are priced", () => {
 
     expect(screen.getByText("10.00 ?")).toBeInTheDocument();
     const line = screen.getByText(/Savings vs shop price:/);
-    expect(line.textContent).toMatch(/9\.06\s*\?/);
+    expect(line.textContent).toMatch(/9\.06\s*\? per /);
+    expect(
+      screen.getByText("Shop price minus the estimated cost"),
+    ).toBeInTheDocument();
     expect(line.textContent).not.toMatch(/9\.07/);
   });
 

@@ -1988,7 +1988,7 @@ Below `md` the start screens of the modules read the same way:
 
 **Small tiles that switch a list** are for a start screen with two to four lists of its own, each as
 wanted as the next, where stacked they would push the one people came for off the first screen.
-`/inventory` of a home is one: products, locations, moves, and what modules add.
+`/inventory` is one: products, locations, moves, and what modules add.
 
 - **They are the page's tabs** (§2.5), drawn by `TabTiles` inside `Tabs` in place of `TabsList`: icon
   (20) over one word, all in one row. They switch the list under them and never leave the page; a
@@ -1999,6 +1999,8 @@ wanted as the next, where stacked they would push the one people came for off th
   and empty state.
 - **Over the list stands a `ListHead`**: what the list holds in `text-xs`, and the link to all of it.
   The rows are the ones of the list's own page (`PhoneList`), so a tap and a swipe do the same.
+- **A list longer than its first page is paged under its rows** by `Pagination`; the page is in the
+  address (`?page=`), and turning one brings the top of the list into view.
 - **What needs attention stands above the tiles** as an `AttentionCard variant="compact"`: a heading
   with the link to all of it, and the counters above zero in short words.
 - A module adds a tile through a slot whose contribution carries a `tab`; a tile whose module is off,

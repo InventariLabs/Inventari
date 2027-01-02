@@ -9,7 +9,6 @@ import {
   lazyPart,
   PageActions,
   useActiveProfilePending,
-  useIsHomeProfile,
   useRecordOnPhone,
 } from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -26,26 +25,21 @@ import { DashboardRecentMoves } from "@/modules/inventory/components/dashboard/D
 import { useDashboardAttention } from "@/modules/inventory/hooks/useDashboardAttention";
 import { computeZones } from "@/modules/inventory/lib/storageZones";
 
-const HomePhoneStart = lazyPart(
-  () => import("@/modules/inventory/components/home/HomePhoneStart"),
+const PhoneStart = lazyPart(
+  () => import("@/modules/inventory/components/start/PhoneStart"),
 );
 
-/**
- * /inventory: the overview, or on a phone in a home the page that opens with its
- * products.
- */
+/** /inventory: the overview, or on a phone the page that opens with its products. */
 export default function InventoryDashboard() {
   useAddProductHeader();
   const onPhone = useRecordOnPhone();
-  const isHome = useIsHomeProfile();
   const isProfilePending = useActiveProfilePending();
   if (!onPhone) return <Overview />;
-  // The two pages share nothing, so neither is drawn before the profile says which.
+  // The profile says what a row of the lists is, so nothing is asked before it.
   if (isProfilePending) return <StartSkeleton />;
-  if (!isHome) return <Overview />;
   return (
     <Suspense fallback={<StartSkeleton />}>
-      <HomePhoneStart />
+      <PhoneStart />
     </Suspense>
   );
 }

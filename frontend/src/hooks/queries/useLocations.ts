@@ -38,6 +38,9 @@ export interface LocationScope {
   /** Not the places goods are held back in (a receiving area, a quarantine
    *  location): for a flow that puts goods where they are to be kept. */
   excludeHeldBack?: boolean;
+  /** Not the quarantine location, receiving areas staying: for a flow that takes
+   *  goods from where they are. */
+  excludeQuarantine?: boolean;
 }
 
 /** The endpoint's ask for a scope, once the organization's policy is known. */
@@ -56,6 +59,7 @@ export function locationScopeParams(
   if (scope.usage) params.usage = scope.usage;
   if (scope.includeArchived) params.include_archived = true;
   if (scope.excludeHeldBack) params.exclude_held_back = true;
+  if (scope.excludeQuarantine) params.exclude_quarantine = true;
   if (scope.moduleScope && scope.includeUniversal) {
     params.include_universal = true;
   }

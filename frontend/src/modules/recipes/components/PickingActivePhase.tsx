@@ -20,7 +20,7 @@ import type {
 import { isPickingItemPartial, needsProductLink } from "../utils";
 import PickingItemRow from "./PickingItemRow";
 import { DisambiguationOverlay } from "./PickingDisambiguation";
-import { PickingAmountSheet } from "./PickingAmount";
+import { amountNeeded, PickingAmountSheet } from "./PickingAmount";
 import { PickingCompleteConfirm } from "./PickingCompleteConfirm";
 import type { PickingRefusal } from "../hooks/usePickingSession";
 import type { TFunction } from "i18next";
@@ -41,14 +41,19 @@ interface Props {
   onTapIngredient: (item: PickingItem) => void;
   onUndoIngredient: (item: PickingItem) => void;
   /** Takes an amount the cook typed in place of the line's. */
-  onTakeAmount: (item: PickingItem, quantity: string) => void;
+  onTakeAmount: (
+    item: PickingItem,
+    quantity: string,
+  ) => Promise<PickingScanResponse | undefined>;
   recipeId: string;
   /** Re-reads the session after an ingredient was linked in place. */
   onLinked: () => void;
   onComplete: () => void;
   onCancel: () => void;
   onClose: () => void;
-  resolveDisambiguation: (itemId: string) => void;
+  resolveDisambiguation: (
+    itemId: string,
+  ) => Promise<PickingScanResponse | undefined>;
   dismissOpenedSuggestion: () => void;
 }
 
@@ -267,6 +272,127 @@ function SkippedRows({
   );
 }
 
+/** The amount the cook is changing, kept until it left the shelf. */
+interface AmountAsk {
+  ingredientId: string;
+  value: string;
+  /** The last press took nothing. */
+  failed: boolean;
+}
+
+/** Answers that ask the cook something before anything is taken. */
+const QUESTIONS = ["disambiguation_required", "fefo_mismatch"];
+
+/** The amount asked for after the answer to its take. */
+function amountAfter(
+  asked: AmountAsk,
+  result: PickingScanResponse | undefined,
+): AmountAsk | null {
+  if (result?.status === "picked") {
+    // Using the opened pack instead puts this take back and asks it again.
+    return result.opened_suggestion ? asked : null;
+  }
+  const questioned = result && QUESTIONS.includes(result.status);
+  return { ...asked, failed: !questioned };
+}
+
+/** What each refusal says. check-i18n-keys reads every value here as a used key. */
+const REFUSAL_LABEL_KEYS: Record<PickingRefusal, string> = {
+  unit_mismatch: "picking.not_taken.unit_mismatch",
+  not_in_recipe: "picking.not_taken.not_in_recipe",
+  already_picked: "picking.not_taken.already_picked",
+};
+
+/**
+ * The typed amount through its take and the questions it may raise: cleared once it
+ * left the shelf, otherwise still there for the next press.
+ */
+function usePickingAmount({
+  phase,
+  items,
+  refusals,
+  error,
+  onTakeAmount,
+  resolveDisambiguation,
+  dismissOpenedSuggestion,
+}: Pick<
+  Props,
+  | "phase"
+  | "items"
+  | "error"
+  | "onTakeAmount"
+  | "resolveDisambiguation"
+  | "dismissOpenedSuggestion"
+> & { refusals: Record<string, PickingRefusal> }) {
+  const { t } = useTranslation("recipes");
+  const [asked, setAsked] = useState<AmountAsk | null>(null);
+  const item = items.find((i) => i.ingredient_id === asked?.ingredientId);
+
+  const settle = (sent: AmountAsk, result: PickingScanResponse | undefined) => {
+    // A sheet closed, or opened on another line, meanwhile is left as it is.
+    setAsked((current) =>
+      current?.ingredientId === sent.ingredientId
+        ? amountAfter(sent, result)
+        : current,
+    );
+  };
+  const send = async (
+    next: AmountAsk,
+    request: () => Promise<PickingScanResponse | undefined>,
+  ) => {
+    const sent = { ...next, failed: false };
+    setAsked(sent);
+    settle(sent, await request());
+  };
+  const choose = async (itemId: string) => {
+    if (!asked || !item) {
+      await resolveDisambiguation(itemId);
+      return;
+    }
+    // The opened pack takes the whole line again, not only the last amount.
+    const value =
+      phase === "opened_suggestion"
+        ? String(item.quantity_to_pick)
+        : asked.value;
+    await send({ ...asked, value }, () => resolveDisambiguation(itemId));
+  };
+  const why = (ingredientId: string) => {
+    const refusal = refusals[ingredientId];
+    return (
+      error ??
+      (refusal
+        ? t(REFUSAL_LABEL_KEYS[refusal])
+        : t("picking.scan_result.not_in_stock"))
+    );
+  };
+
+  return {
+    open: (line: PickingItem) =>
+      setAsked({
+        ingredientId: line.ingredient_id,
+        value: String(amountNeeded(line)),
+        failed: false,
+      }),
+    choose,
+    ignoreOpened: () => {
+      setAsked(null);
+      dismissOpenedSuggestion();
+    },
+    sheet:
+      asked && item && phase === "active"
+        ? {
+            item,
+            value: asked.value,
+            error: asked.failed ? why(asked.ingredientId) : undefined,
+            onChange: (value: string) => setAsked({ ...asked, value }),
+            onTake: (quantity: string) =>
+              void send(asked, () => onTakeAmount(item, quantity)),
+            onClose: () => setAsked(null),
+          }
+        : null,
+  };
+}
+
 export default function PickingActivePhase({
   phase,
   session,
@@ -293,7 +419,15 @@ export default function PickingActivePhase({
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
-  const [amountFor, setAmountFor] = useState<PickingItem | null>(null);
+  const amount = usePickingAmount({
+    phase,
+    items,
+    refusals,
+    error,
+    onTakeAmount,
+    resolveDisambiguation,
+    dismissOpenedSuggestion,
+  });
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
   const skippedItems = items.filter((i) => i.status === "skipped");
@@ -394,7 +528,7 @@ export default function PickingActivePhase({
               refusal={refusals[item.ingredient_id]}
               onTap={onTapIngredient}
               onUndo={onUndoIngredient}
-              onChangeAmount={setAmountFor}
+              onChangeAmount={amount.open}
               recipeId={recipeId}
               onLinked={onLinked}
             />
@@ -419,7 +553,7 @@ export default function PickingActivePhase({
             {phase === "disambiguation" && scanResult && (
               <DisambiguationOverlay
                 scanResult={scanResult}
-                onChoose={resolveDisambiguation}
+                onChoose={(id) => void amount.choose(id)}
                 onCancel={dismissOpenedSuggestion}
               />
             )}
@@ -428,15 +562,15 @@ export default function PickingActivePhase({
               <OpenedPackSuggestion
                 scanResult={scanResult}
                 suggestion={scanResult.opened_suggestion}
-                onUse={resolveDisambiguation}
-                onIgnore={dismissOpenedSuggestion}
+                onUse={(id) => void amount.choose(id)}
+                onIgnore={amount.ignoreOpened}
               />
             )}
 
             {phase === "fefo_mismatch" && scanResult && (
               <FefoMismatch
                 scanResult={scanResult}
-                onChoose={resolveDisambiguation}
+                onChoose={(id) => void amount.choose(id)}
               />
             )}
           </div>
@@ -465,11 +599,7 @@ export default function PickingActivePhase({
           </SheetActions>
         </SheetFooter>
       </Sheet>
-      <PickingAmountSheet
-        item={amountFor}
-        onTake={onTakeAmount}
-        onClose={() => setAmountFor(null)}
-      />
+      <PickingAmountSheet asked={amount.sheet} isLoading={isLoading} />
       <PickingCompleteConfirm
         open={showCompleteConfirm}
         items={trackableItems}
