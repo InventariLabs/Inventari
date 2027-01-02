@@ -5,9 +5,10 @@ import { ApiHelper } from "./helpers/api";
 import { countApiReads } from "./helpers/request-budget";
 
 /**
- * The start page of a home on a phone: the product added last is on the first
- * screen, one of it is used in three taps, and four tiles switch the list under
- * them. A company's page, and a home's on a wide screen, stay the overview.
+ * The start page on a phone, at home and in a company: the product added last is
+ * on the first screen, one of it is used in three taps, four tiles switch the
+ * list under them, and older products are a page further. On a wide screen the
+ * page stays the overview.
  *
  * The organization is shared, so its newest products are another spec's: the
  * page's own request is narrowed on its way out to the one this run added.
@@ -19,9 +20,17 @@ const tag = `zs${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6
 const PRODUCT = `Plum jam ${tag}`;
 // Long names, the longest a list has to make room for.
 const PLACE = `Cupboard over the fridge in the summer kitchen ${tag}`;
+// A word of its own: it finds neither the product above nor its place.
+const SHELF = `pg${tag.slice(2)}`;
+const ON_SHELF = 12;
+const LONG = `Rhubarb and strawberry preserve from grandmother's garden, unsweetened ${SHELF}`;
 
 let placeId: string;
 let itemId: string;
+const shelfIds: string[] = [];
+
+// One worker for the file: the names below are made once and created once.
+test.describe.configure({ mode: "default" });
 
 test.beforeAll(async ({ request }) => {
   const api = new ApiHelper(request);
@@ -32,20 +41,29 @@ test.beforeAll(async ({ request }) => {
     quantity: 6,
     location_id: placeId,
   }));
+  // Twelve more, the long one added last, so a second page holds the first two.
+  for (let n = 1; n <= ON_SHELF; n += 1) {
+    const { id } = await api.createItem(token, {
+      name: n === ON_SHELF ? LONG : `Jar ${n} ${SHELF}`,
+      quantity: n === ON_SHELF ? 1000 : 3,
+      location_id: placeId,
+    });
+    shelfIds.push(id);
+  }
 });
 test.afterAll(async ({ request }) => {
   const api = new ApiHelper(request);
   const { access_token: token } = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-  await api.deleteItem(token, itemId);
+  for (const id of [itemId, ...shelfIds]) await api.deleteItem(token, id);
   // Its movements keep the place, which the other specs put up with.
   await api.deleteStorage(token, placeId).catch(() => {});
 });
 
-/** The page's list of newest products holds only the one this test added. */
-async function onlyOurNewest(page: Page) {
+/** The page's list of newest products holds only what this spec added. */
+async function onlyOurNewest(page: Page, word = PRODUCT) {
   await page.route("**/api/v1/items?*sort_by=created_at*", async (route) => {
     const url = new URL(route.request().url());
-    url.searchParams.set("search", tag);
+    url.searchParams.set("search", word);
     await route.continue({ url: url.toString() });
   });
 }
@@ -188,40 +206,134 @@ test.describe("on a phone in a home", () => {
       page.getByTestId("item-row").filter({ hasText: PRODUCT }),
     ).toBeVisible();
   });
+});
 
-  test("nothing is cut or wider than a 360 px screen", async ({
+test.describe("on a phone in a company", () => {
+  test.use({ viewport: PHONE });
+
+  test.beforeEach(async ({ page }) => {
+    await asCompany(page);
+    await onlyOurNewest(page, SHELF);
+  });
+
+  test("a product is found and used from the overview", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.goto("/inventory");
+
+    const row = page
+      .getByTestId("item-row")
+      .filter({ hasText: `Jar 11 ${SHELF}` });
+    await expect(row).toContainText("3 pcs.", { timeout: 15000 });
+    await row.getByRole("button", { name: `Jar 11 ${SHELF}` }).click();
+    await page
+      .getByRole("dialog", { name: `Jar 11 ${SHELF}` })
+      .getByRole("button", { name: "Remove 1 pcs." })
+      .click();
+    // A company says why; the button that confirms carries the same words.
+    await page
+      .getByRole("alertdialog", { name: "Remove from stock" })
+      .getByRole("button", { name: "Remove 1 pcs." })
+      .click();
+
+    await expect(row).toContainText("2 pcs.");
+  });
+
+  test("a turned page starts at its top and is there again after a product", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.goto("/inventory");
+    const panel = page.getByRole("tabpanel", { name: "Products" });
+    const rows = panel.getByTestId("item-row");
+    await expect(rows).toHaveCount(10, { timeout: 15000 });
+    await expect(panel.getByText("1–10 of 12")).toBeVisible();
+
+    await panel.getByRole("button", { name: "Next page" }).click();
+    await expect(rows).toHaveCount(2);
+    await expect(page).toHaveURL(/\/inventory\?page=2$/);
+    await expect(
+      panel.getByRole("link", { name: "Search products…" }),
+    ).toBeInViewport();
+    await expect(panel.getByRole("link", { name: "All (12)" })).toBeVisible();
+
+    await rows.getByRole("button", { name: `Jar 1 ${SHELF}` }).click();
+    await page.getByRole("link", { name: "Product details" }).click();
+    await expect(
+      page.getByRole("heading", { name: `Jar 1 ${SHELF}`, level: 1 }),
+    ).toBeVisible();
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/inventory\?page=2$/);
+    await expect(panel.getByText("11–12 of 12")).toBeVisible();
+    await expect(rows).toHaveCount(2);
+  });
+});
+
+for (const profile of ["a home", "a company"]) {
+  test(`nothing in ${profile} is cut or wider than a 360 px screen`, async ({
     page,
     authenticatedPage,
   }) => {
     await page.setViewportSize(NARROW);
-    await onlyOurNewest(page);
+    if (profile === "a company") await asCompany(page);
+    // The longest range the bar can be asked to hold here, four digits each.
+    await page.route("**/api/v1/items?*sort_by=created_at*", async (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("search", SHELF);
+      url.searchParams.set("offset", "0");
+      const response = await route.fetch({ url: url.toString() });
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), total: 9999 },
+      });
+    });
     await page.route("**/api/v1/items/attention-counts*", (route) =>
       route.fulfill({
         json: {
-          expired: 128,
-          expiring_soon: 245,
-          low_stock: 130,
-          records: 503,
+          expired: 1280,
+          expiring_soon: 2450,
+          low_stock: 1300,
+          records: 5030,
         },
       }),
     );
-    await page.goto("/inventory");
-    await expect(page.getByRole("link", { name: "245 expiring" })).toBeVisible({
+    await page.goto("/inventory?page=900");
+    const panel = page.getByRole("tabpanel");
+    await expect(panel.getByTestId("item-row")).toHaveCount(10, {
       timeout: 15000,
     });
 
-    for (const name of ["Products", "Locations", "Movements", "Shopping"]) {
-      await tile(page, name).click();
-      await expect(page.getByRole("tabpanel", { name })).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      expect(await sidewaysScroll(page), name).toBe(0);
+    for (const language of ["en", "pl", "de", "fr", "es", "pt"]) {
+      await page.evaluate(
+        (code) => window.inventariI18n!.changeLanguage(code),
+        language,
+      );
+      await expect(panel.getByText(/8[\s.,\u00a0\u202f]?991/)).toBeVisible();
+      for (const tab of await page.getByRole("tab").all()) {
+        await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await page.waitForLoadState("networkidle");
+        expect(await sidewaysScroll(page), language).toBe(0);
+        expect(
+          await tab.evaluate((t) => t.scrollWidth - t.clientWidth),
+          language,
+        ).toBe(0);
+      }
+      const tops = await page
+        .getByRole("tab")
+        .evaluateAll((tabs) => tabs.map((t) => t.getBoundingClientRect().top));
+      expect(new Set(tops).size, `${language}: one row of tiles`).toBe(1);
+      await page.getByRole("tab").first().click();
+      // The range and the arrows share one line, as tall as an arrow.
+      const bar = panel
+        .getByText(/8[\s.,\u00a0\u202f]?991/)
+        .locator("xpath=ancestor::div[1]");
+      expect((await bar.boundingBox())!.height, language).toBe(36);
     }
-    const tops = await page
-      .getByRole("tab")
-      .evaluateAll((tabs) => tabs.map((t) => t.getBoundingClientRect().top));
-    expect(new Set(tops).size, "the tiles stand in one row").toBe(1);
   });
-});
+}
 
 /**
  * The last letter of a word may reach past its box ("y", "w"), and a label that
@@ -266,22 +378,7 @@ test.describe("on a sharp phone screen", () => {
   });
 });
 
-test("a company's start page on a phone has no tiles", async ({
-  page,
-  authenticatedPage,
-}) => {
-  await page.setViewportSize(PHONE);
-  await asCompany(page);
-  await page.goto("/inventory");
-
-  await expect(page.getByRole("heading", { name: "My locations" })).toBeVisible(
-    { timeout: 15000 },
-  );
-  await expect(page.getByRole("heading", { name: /^Recent/ })).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(0);
-});
-
-test("a home's start page on a wide screen has no tiles", async ({
+test("the start page on a wide screen has no tiles", async ({
   page,
   authenticatedPage,
 }) => {

@@ -38,8 +38,8 @@ export interface SlotContribution {
   /**
    * Names the contribution where a page draws each one behind a tab. Required on
    * `partner_tab`, where a contribution without it is not drawn. On
-   * `dashboard_activity_aside` it gives the module a tile on a home's start page
-   * on a phone; without it the contribution stands under the open list there.
+   * `dashboard_activity_aside` it gives the module a tile on the start page of a
+   * phone; without it the contribution stands under the open list there.
    * Ignored on other slots.
    */
   tab?: SlotTab | PartnerTab;

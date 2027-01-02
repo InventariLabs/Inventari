@@ -1,10 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { QueryError } from "@/components/ui/QueryResult";
+import { useFilteredList } from "@/hooks/useFilteredList";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
-import { ListHead, PhoneList, useLocationsById } from "@/module-sdk";
+import { cn } from "@/lib/utils";
+import {
+  ListHead,
+  Pagination,
+  PhoneList,
+  useIsHomeProfile,
+  useLocationsById,
+} from "@/module-sdk";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import ItemEditModal from "@/modules/inventory/components/ItemEditModal";
 import ItemPhoneRow from "@/modules/inventory/components/items/ItemPhoneRow";
@@ -24,37 +32,55 @@ import { pageTotal } from "@/modules/inventory/utils/pageTotal";
 import type { Item } from "@/types";
 import { RowsSkeleton } from "./RowsSkeleton";
 
-/** How many products the page names; the product list holds the rest. */
-const NEWEST_LIMIT = 10;
+/** A page of the newest products; the product list holds them all. */
+const PAGE_SIZE = 10;
 
-interface HomeProductsProps {
+interface StartProductsProps {
   excludeModuleContexts: boolean;
-  /** The page's address writes, which the edit dialog's `?open=` joins. */
-  writeParams: Parameters<typeof useOpenProductParam>[0];
 }
 
-/** The newest products in the product list's own rows, and the way to search them all. */
-export function HomeProducts({
-  excludeModuleContexts,
-  writeParams,
-}: HomeProductsProps) {
+/**
+ * The newest products in the product list's own rows, a page at a time, and the way to
+ * search them all: one row per product in a home, per record elsewhere. The page is in
+ * the address, so Back from a product returns to it.
+ */
+export function StartProducts({ excludeModuleContexts }: StartProductsProps) {
   const { t } = useTranslation(["items", "inventory", "common"]);
-  const scope = { exclude_module_contexts: excludeModuleContexts };
+  const perProduct = useIsHomeProfile();
+  const { skip, limit, setSkip, onPrev, onNext, writeParams } = useFilteredList(
+    {},
+    { limit: PAGE_SIZE },
+  );
   const list = useItems(
     {
-      ...scope,
-      per_product: true,
+      exclude_module_contexts: excludeModuleContexts,
+      per_product: perProduct || undefined,
       sort_by: "created_at",
       sort_order: "desc",
-      offset: 0,
-      limit: NEWEST_LIMIT,
+      offset: skip,
+      limit,
     },
     true,
   );
   const { total, totalCapped } = pageTotal(list.data);
 
+  // A page past the end (its last product used up, an old address) gives way to the
+  // last page there is.
+  const pastTheEnd =
+    !list.isPlaceholderData && list.data?.items.length === 0 && skip > 0;
+  useEffect(() => {
+    if (pastTheEnd) setSkip(total - 1);
+  }, [pastTheEnd, total, setSkip]);
+
+  // Turning a page starts reading at the top of the list, not where the arrows are.
+  const top = useRef<HTMLElement>(null);
+  const turn = (step: () => void) => () => {
+    step();
+    top.current?.scrollIntoView?.({ block: "start" });
+  };
+
   return (
-    <section className="space-y-2">
+    <section ref={top} className="space-y-2">
       {total > 0 && <SearchLink label={t("items:searchPlaceholder")} />}
       <ListHead
         title={t("inventory:home.recentlyAdded")}
@@ -71,12 +97,28 @@ export function HomeProducts({
           message={t("items:loadFailed")}
           onRetry={() => void list.refetch()}
         />
-      ) : !list.data ? (
+      ) : !list.data || pastTheEnd ? (
         <RowsSkeleton />
       ) : list.data.items.length === 0 ? (
         <NoProducts excludeModuleContexts={excludeModuleContexts} />
       ) : (
-        <NewestProducts rows={list.data.items} writeParams={writeParams} />
+        <div
+          className={cn(
+            list.isPlaceholderData && "pointer-events-none opacity-50",
+          )}
+        >
+          <NewestProducts rows={list.data.items} writeParams={writeParams} />
+        </div>
+      )}
+      {!list.isError && (
+        <Pagination
+          skip={skip}
+          limit={limit}
+          total={total}
+          totalCapped={totalCapped}
+          onPrev={turn(onPrev)}
+          onNext={turn(onNext)}
+        />
       )}
     </section>
   );
@@ -101,7 +143,7 @@ function NewestProducts({
   writeParams,
 }: {
   rows: ListRow[];
-  writeParams: HomeProductsProps["writeParams"];
+  writeParams: Parameters<typeof useOpenProductParam>[0];
 }) {
   const canWrite = useCanWrite("items");
   const card = useOpenRow(rows);
