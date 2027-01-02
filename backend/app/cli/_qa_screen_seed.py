@@ -25,8 +25,10 @@ import app.modules.purchase_orders as purchase_orders
 from app import database
 from app.cli._qa_seed_rentals_and_kitchen import seed_rentals_and_kitchen
 from app.cli._qa_seed_trade_and_settings import seed_home, seed_trade_and_settings
+from app.cli._qa_seed_warehouse import seed_warehouse
 from app.core.contracts import UserContextDTO
 from app.core.interceptors import interceptor_pipeline
+from app.core.module_registry import module_registry
 from app.core.public_api import core_api
 from app.database import Base
 from app.models.category import Category
@@ -83,17 +85,6 @@ from app.modules.shopping_lists._item_crud import add_single_item
 from app.modules.shopping_lists._list_crud import create_shopping_list
 from app.modules.shopping_lists.models import ShoppingList
 from app.modules.shopping_lists.schemas import ShoppingListItemCreate
-from app.modules.warehouse import inventory_period_service as periods
-from app.modules.warehouse._document_workflow_crud import create_document
-from app.modules.warehouse._document_workflow_transitions import confirm_document
-from app.modules.warehouse._picking_helpers import (
-    start_pick_session_over_documents_async,
-)
-from app.modules.warehouse._receiving_helpers import start_receive_session_async
-from app.modules.warehouse._receiving_session_ops import confirm_short_receive_async
-from app.modules.warehouse.document_profile_service import get_or_create_profile
-from app.modules.warehouse.models import Document
-from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
 from app.schemas.item import ItemCreate
 from app.schemas.storage_location import StorageArchiveRequest
 from app.services.items._create import _default_piece_uom_id_async, create_item_async
@@ -642,118 +633,6 @@ async def _widgets(seed: _Seed) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Warehouse
-# ---------------------------------------------------------------------------
-
-
-async def _warehouse(seed: _Seed, product: ProductTemplate) -> None:
-    """A closed month, a delivery received but not yet booked, a picking walk.
-
-    The delivery stays confirmed with receiving finished: its screen then opens on
-    the receiving summary.
-    """
-
-    # Built and committed on first use: do it before anything here is loaded.
-    await get_or_create_profile(seed.db, seed.org_id)
-
-    # January of the panel's own year; in January, the December before it.
-    today = datetime.now(UTC).date()
-    year, month = (today.year, 1) if today.month > 1 else (today.year - 1, 12)
-    period = await periods.get_period(seed.db, seed.org_id, year, month)
-    if not periods.period_is_closed(period):
-        await periods.close_period(seed.db, seed.org_id, year, month, seed.user.id)
-        seed.note('closed_period')
-
-    if await seed.first(Document, Document.external_reference == 'QA-RECEIVED') is None:
-        supplier = await seed.supplier()
-        document = await _confirmed_document(
-            seed, 'PZ', 'QA-RECEIVED', product, Decimal('2'), supplier.id
-        )
-        session = await start_receive_session_async(
-            seed.db, document.id, seed.org_id, seed.user.id
-        )
-        for line in list(session.lines):
-            await confirm_short_receive_async(
-                seed.db, session.id, seed.org_id, line.id, line.expected_quantity
-            )
-        seed.note('received_delivery')
-
-    # One session over several deliveries takes several documents, and the
-    # one-row board holds exactly one.
-    if not seed.several:
-        return
-    if await seed.first(Document, Document.external_reference == 'QA-PICK-1') is None:
-        customer = await seed.first(Partner, Partner.type.in_(('CUSTOMER', 'BOTH')))
-        ids = [
-            (
-                await _confirmed_document(
-                    seed,
-                    'WZ',
-                    f'QA-PICK-{number}',
-                    product,
-                    Decimal('2'),
-                    customer.id if customer else None,
-                )
-            ).id
-            for number in (1, 2)
-        ]
-        await start_pick_session_over_documents_async(
-            seed.db, ids, seed.org_id, seed.user.id
-        )
-        seed.note('picking_session')
-
-
-async def _confirmed_document(
-    seed: _Seed,
-    doc_type: str,
-    reference: str,
-    product: ProductTemplate,
-    quantity: Decimal,
-    partner_id: UUID | None,
-) -> Document:
-
-    record = (
-        await seed.db.scalars(
-            select(Item)
-            .join(StorageLocation, Item.storage_location_id == StorageLocation.id)
-            .where(
-                Item.organization_id == seed.org_id,
-                Item.template_id == product.id,
-                Item.is_deleted.is_(False),
-                StorageLocation.usage == LocationUsage.INTERNAL,
-                Item.quantity > 0,
-            )
-            .limit(1)
-        )
-    ).one()
-    shelf = record.storage_location_id
-    received = doc_type == 'PZ'
-    document = await create_document(
-        seed.db,
-        seed.org_id,
-        DocumentCreate(
-            type=doc_type,
-            partner_id=partner_id,
-            source_location_id=None if received else shelf,
-            target_location_id=shelf if received else None,
-            external_reference=reference,
-            lines=[
-                DocumentLineCreate(
-                    # A dispatch names the record its goods come off.
-                    item_id=None if received else record.id,
-                    product_template_id=product.id,
-                    expected_quantity=quantity,
-                    unit_price=Decimal('10'),
-                )
-            ],
-        ),
-        seed.user.id,
-    )
-    await seed.db.flush()
-    return await confirm_document(seed.db, seed.org_id, document.id, seed.user.id)
-
-
-# ---------------------------------------------------------------------------
 # Entry points
 # ---------------------------------------------------------------------------
 
@@ -773,7 +652,7 @@ async def seed_screens(
     await _workshop(seed, product)
     await _kitchen(seed, product)
     await _widgets(seed)
-    await _warehouse(seed, product)
+    await seed_warehouse(seed, product)
     await seed_rentals_and_kitchen(seed, product, SHORT_FORMULA)
     # Last: the approval flow it switches on holds what the steps above would write.
     await seed_trade_and_settings(seed, product)
@@ -818,9 +697,13 @@ async def seed_variant(
             await seed_home(seed)
             counts = seed.created
         else:
-            # Startup wires this in a server; without it an equipment-category
-            # record is not an asset anybody can be issued.
+            # Startup wires these in a server; without them an equipment-category
+            # record is not an asset anybody can be issued, and no document waits
+            # for an approval.
             interceptor_pipeline.register_item_interceptor(EquipmentItemInterceptor())
+            approvals = module_registry.get('approvals')
+            if approvals is not None:
+                approvals.register_contributions()
             counts = await seed_screens(db, org, admin, several=variant == 'many')
         await db.commit()
         return counts

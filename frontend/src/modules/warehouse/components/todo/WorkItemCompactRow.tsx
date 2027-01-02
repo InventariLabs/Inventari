@@ -188,7 +188,7 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
             <Button
               variant="outline"
               size="contentSm"
-              className="min-h-control max-w-36 whitespace-normal py-1.5"
+              className="min-h-control max-w-48 whitespace-normal py-1.5"
               onClick={action.onPress}
             >
               {action.label}

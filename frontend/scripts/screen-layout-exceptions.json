@@ -29,10 +29,6 @@
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
     {
-      "match": "@320: wrapped: button \"status.generateFirst\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
       "match": "@320: wrapped: button \"generateKey\"",
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },

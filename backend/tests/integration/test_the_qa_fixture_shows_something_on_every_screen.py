@@ -2,7 +2,9 @@
 
 Each test runs the fixture the way the command does and asks the application
 what a screen would find: a row in the one-record organization is exactly one,
-a list in the large one has several, and the blank one holds nothing.
+a list in the large one has several, and the blank one holds nothing. The
+warehouse records, where one screen's single state needs several documents, are in
+``test_the_qa_fixture_holds_warehouse_records.py``.
 """
 
 from __future__ import annotations
@@ -124,11 +126,16 @@ def _short_products(org: _Org) -> int:
 
 
 def _closed_months(org: _Org) -> int:
-    return org.count(InventoryPeriod, InventoryPeriod.closed_at.is_not(None))
+    """Months closed now: one opened again keeps the day it was first closed."""
+    return org.count(
+        InventoryPeriod,
+        InventoryPeriod.closed_at.is_not(None),
+        InventoryPeriod.reopened_at.is_(None),
+    )
 
 
 def _received_but_not_booked(org: _Org) -> int:
-    """Deliveries whose receiving session is finished and document still open."""
+    """Receipts whose receiving session is finished and document still open."""
     return org.db.scalar(
         select(func.count())
         .select_from(WmsPickSession)
@@ -136,6 +143,7 @@ def _received_but_not_booked(org: _Org) -> int:
         .where(
             WmsPickSession.organization_id == org.org.id,
             WmsPickSession.status == 'completed',
+            Document.type == 'IN',
             Document.status == 'CONFIRMED',
         )
     )
@@ -209,7 +217,6 @@ def test_the_one_row_organization_has_exactly_one_of_each(provisioned):
         ProductionOrder,
         Recipe,
         ShoppingList,
-        Document,
     ):
         assert org.count(model) == 1, model.__name__
     assert org.count(DocumentTemplate, DocumentTemplate.module == 'equipment') == 1
@@ -240,16 +247,14 @@ def test_the_one_row_organization_has_exactly_one_of_each(provisioned):
     # place to leave from, and the location screens with two rows.
     assert _default_dispatch_place(org) == 'Main Warehouse'
     assert org.places('equipment', archived=False) == 1
-    # One live record beside the one asset, on a shelf and not a virtual place.
+    # The one asset, and every live record on a shelf and not a virtual place.
     live = org.db.execute(
         select(Item.name, StorageLocation.usage)
         .join(StorageLocation, Item.storage_location_id == StorageLocation.id)
         .where(Item.organization_id == org.org.id, Item.is_deleted.is_(False))
     ).all()
-    assert sorted(live) == [
-        ('QA Asset', LocationUsage.INTERNAL),
-        ('QA Product', LocationUsage.INTERNAL),
-    ]
+    assert [name for name, _ in live].count('QA Asset') == 1
+    assert {usage for _, usage in live} == {LocationUsage.INTERNAL}
 
 
 def test_the_large_organization_has_several_of_each(provisioned):
@@ -271,7 +276,7 @@ def test_the_large_organization_has_several_of_each(provisioned):
     assert _issued_to(org, org.admin.email) >= 2
     assert _issued_to(org, member) == 1
     assert org.count(DocumentTemplate, DocumentTemplate.module == 'equipment') >= 1
-    assert _closed_months(org) == 1
+    assert _closed_months(org) == 3
     assert _received_but_not_booked(org) == 1
     assert _short_products(org) >= 1
     assert _start_refusal(org) == 'InsufficientStockError'
@@ -281,13 +286,16 @@ def test_the_large_organization_has_several_of_each(provisioned):
         .select_from(WmsPickSession)
         .join(WmsPickLine, WmsPickLine.session_id == WmsPickSession.id)
         .join(DocumentLine, DocumentLine.id == WmsPickLine.document_line_id)
+        .join(Document, Document.id == DocumentLine.document_id)
         .where(
             WmsPickSession.organization_id == org.org.id,
             WmsPickSession.status == 'active',
+            Document.type == 'OUT',
         )
         .group_by(WmsPickSession.id)
     ).scalars()
-    assert deliveries_per_open_walk.all() == [2]
+    # One walk over two dispatches, and one of a single line.
+    assert sorted(deliveries_per_open_walk) == [1, 2]
 
 
 def test_the_blank_organization_has_the_modules_and_nothing_in_them(provisioned):
