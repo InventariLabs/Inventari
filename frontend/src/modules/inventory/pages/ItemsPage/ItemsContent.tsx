@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PHONE_QUERY, PhoneList, TableOrCards } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
+import type { PagingProps } from "@/components/ui/Pagination";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import ItemTable from "@/modules/inventory/components/items/ItemTable";
 import ItemMobileCard from "@/modules/inventory/components/items/ItemMobileCard";
@@ -30,7 +31,7 @@ interface ItemsContentProps {
   itemsResponse:
     { items: ListRow[]; total: number; total_capped?: boolean } | undefined;
   items: ListRow[];
-  total: number;
+  paging: PagingProps;
   /** Whole-set sums for the footer — undefined while the query loads. */
   aggregates?: ItemAggregates;
   /** Group rows under per-category headers. */
@@ -75,9 +76,6 @@ interface ItemsContentProps {
     order: "asc" | "desc",
   ) => void;
   onRefetch: () => void;
-  onPrevPage: () => void;
-  onNextPage: () => void;
-  onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
 }
 
@@ -86,7 +84,7 @@ export default function ItemsContent({
   isLoading,
   itemsResponse,
   items,
-  total,
+  paging,
   aggregates,
   groupByCategory = false,
   hiddenCount,
@@ -108,9 +106,6 @@ export default function ItemsContent({
   onSelectAll,
   onSortChange,
   onRefetch,
-  onPrevPage,
-  onNextPage,
-  onPageChange,
   onLimitChange,
   canWrite = true,
   canAddProduct = canWrite,
@@ -263,15 +258,8 @@ export default function ItemsContent({
       <ItemsTotalsFooter aggregates={aggregates} />
 
       <ItemsPagination
-        skip={filters.skip}
-        limit={filters.limit}
-        total={total}
-        // The list stopped counting at `total` — see `Pagination`.
-        totalCapped={itemsResponse?.total_capped}
+        {...paging}
         hidden={hiddenCount}
-        onPrev={onPrevPage}
-        onNext={onNextPage}
-        onPageChange={onPageChange}
         onLimitChange={onLimitChange}
       />
     </div>

@@ -388,6 +388,10 @@ class IngredientAvailabilityItem(BaseModel):
     to_buy_uom_symbol: str | None = None
     """The unit ``to_buy`` is counted in — the ingredient's stock unit."""
 
+    recorded: Decimal | None = None
+    """Everything on record, in ``uom_symbol``: ``available`` plus what is
+    reserved or held. None when ``convertible`` is false."""
+
 
 class ShortagePurchaseOrderResponse(BaseModel):
     """Output for POST /recipes/{id}/shortages/purchase-order.

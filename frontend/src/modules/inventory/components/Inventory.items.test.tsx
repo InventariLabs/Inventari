@@ -362,8 +362,8 @@ describe("ItemsPagination", () => {
     onNext: noop,
   };
 
-  it("renders page 1/1 and disables both buttons when total <= limit", () => {
-    render(
+  it("draws nothing when total <= limit", () => {
+    const { container } = render(
       <ItemsPagination
         skip={0}
         limit={20}
@@ -372,9 +372,7 @@ describe("ItemsPagination", () => {
         onNext={noop}
       />,
     );
-    expect(screen.getByText("1 / 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    expect(container.firstChild).toBeNull();
   });
 
   it("renders null when total is zero", () => {
@@ -390,17 +388,14 @@ describe("ItemsPagination", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders page count when total > limit", () => {
+  it("names the rows of the page when total > limit", () => {
     render(<ItemsPagination {...defaultProps} />);
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(screen.getByText("1–20")).toBeInTheDocument();
   });
 
-  it("disables prev button on first page", () => {
+  it("offers no prev button on first page", () => {
     render(<ItemsPagination {...defaultProps} />);
-    const prevBtn = screen.getByRole("button", {
-      name: /previous/i,
-    });
-    expect(prevBtn).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /previous/i })).toBeNull();
   });
 
   it("calls onNext when next button clicked", () => {

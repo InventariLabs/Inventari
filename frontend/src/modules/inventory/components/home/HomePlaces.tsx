@@ -18,7 +18,6 @@ const UNMARKED: StorageComposition["segments"] = {
   bad: 0,
   warn: 0,
   low: 0,
-  ok: 0,
 };
 
 /** The places of a home, a row each: what asks for attention and how many products. */

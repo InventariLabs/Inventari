@@ -457,6 +457,19 @@ async function seedLong({ call, list, shortItem }) {
       lines: [{ item_id: asset.id }],
     },
   );
+  // The fixture prices the models already there, which on a fresh stack this one
+  // is not. The same figures as its own: fewer would narrow the name's column to
+  // four lines, which the check takes for a tile and skips.
+  const { rules = [] } = await call("GET", "/api/v1/rentals/price-rules");
+  if (!rules.some((rule) => rule.model === LONG.asset)) {
+    await call("PUT", "/api/v1/rentals/price-rules", {
+      model: LONG.asset,
+      day: "40",
+      week: "200",
+      deposit_amount: "100",
+      late_fee: "25",
+    });
+  }
   const recipe = await named(
     "/api/v1/recipes",
     ["name", LONG.recipe],

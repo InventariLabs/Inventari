@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 
+import { LateBadge } from "./OrderStateBadge";
 import { UrgentBadge } from "./Urgent";
 
 const TONE = {
@@ -17,6 +18,7 @@ export function PhoneTodoRow({
   meta,
   status,
   tone,
+  late,
   urgent,
   children,
 }: {
@@ -25,6 +27,8 @@ export function PhoneTodoRow({
   meta: string;
   status: string;
   tone: keyof typeof TONE;
+  /** Past its promised date, where the status says something else. */
+  late?: boolean;
   urgent?: boolean;
   /** What is short or promised. */
   children?: ReactNode;
@@ -43,6 +47,7 @@ export function PhoneTodoRow({
             <span className={`text-xs font-medium ${TONE[tone]}`}>
               {status}
             </span>
+            {late ? <LateBadge /> : null}
             {urgent ? <UrgentBadge /> : null}
           </span>
         </span>

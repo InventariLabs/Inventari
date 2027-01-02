@@ -1779,15 +1779,14 @@
     "dropped": "Element {{id}} wurde abgelegt."
   },
   "pagination": {
-    "showing": "Zeige",
     "of": "von",
-    "moreThan_one": "mehr als {{count}}",
-    "moreThan_other": "mehr als {{count}}",
-    "page": "Seite",
+    "moreThan_one": "mehr als {{count, number}}",
+    "moreThan_other": "mehr als {{count, number}}",
     "rowsPerPage": "Zeilen pro Seite",
-    "rows_one": "{{count}} Zeile",
-    "rows_other": "{{count}} Zeilen",
-    "hidden": "({{hidden}} ausgeblendet)"
+    "hidden": "{{hidden}} ausgeblendet",
+    "perPage_one": "{{count}} pro Seite",
+    "perPage_other": "{{count}} pro Seite",
+    "top": "Seiten über der Liste"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

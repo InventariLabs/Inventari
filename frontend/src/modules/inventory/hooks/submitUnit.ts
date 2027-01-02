@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { FieldDefinition, ItemCreate } from "@/types";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { ItemFormData } from "./useItemForm";
 
 /** The largest unit weight or volume the server stores; the smallest is 0. */
@@ -68,6 +69,23 @@ export function fieldRuleErrors(
     if (error) errors[key] = error;
   }
   return errors;
+}
+
+/**
+ * Pieces of something weighed or poured convert only by what one measures, so a form
+ * that shows the weight field asks for it there.
+ */
+export function pieceMeasureError(
+  fieldDefinitions: FieldDefinition[],
+  templateSymbol: string | undefined,
+  t: TFunction<["items", "common"]>,
+): Record<string, string> {
+  if (!fieldDefinitions.some((f) => f.key === "weight" && f.visible)) return {};
+  return {
+    weight: t("items:validation.pieceMeasureRequired", {
+      unit: unitLabel(t, templateSymbol),
+    }),
+  };
 }
 
 /** The form's labels, keyed by the name the API refuses a value under. */

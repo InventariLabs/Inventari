@@ -254,7 +254,7 @@ export default function PricesPage() {
                 />
               )
             ) : (
-              <>
+              <div>
                 {onPhone ? (
                   <PriceRows {...shown} lines={data.items} />
                 ) : (
@@ -267,9 +267,8 @@ export default function PricesPage() {
                   totalCapped={data.total_capped}
                   onPrev={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                   onNext={() => setOffset(offset + PAGE_SIZE)}
-                  onPageChange={(next) => setOffset((next - 1) * PAGE_SIZE)}
                 />
-              </>
+              </div>
             )
           }
         </QueryResult>

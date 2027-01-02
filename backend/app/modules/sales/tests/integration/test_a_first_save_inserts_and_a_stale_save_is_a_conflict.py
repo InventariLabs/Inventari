@@ -55,6 +55,41 @@ class TestAFirstSaveInsertsAndAStaleSaveIsAConflict:
         stale = client.put(url, headers=headers, json={'price': '13', 'version': 1})
         assert stale.status_code == 409, stale.text
 
+    @pytest.mark.parametrize('scope', ['base', 'customer'])
+    def test_a_price_removed_on_a_stale_version_is_a_conflict(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        customer: Partner,
+        trading: dict[str, Any],
+        scope: str,
+    ) -> None:
+        url = f'{API}/prices/base/{syrup.id}'
+        if scope == 'customer':
+            url = f'{API}/prices/customers/{customer.id}/{syrup.id}'
+            first = client.put(url, headers=headers, json={'price': '9'})
+            assert first.status_code == 200, first.text
+        newer = client.put(url, headers=headers, json={'price': '12', 'version': 1})
+        assert newer.status_code == 200, newer.text
+        stale = client.delete(url, headers=headers, params={'version': 1})
+        assert stale.status_code == 409, stale.text
+        assert stale.json()['detail']['code'] == 'SALES_PRICE_EXISTS'
+        # Still there: a save with the newer version finds it.
+        kept = client.put(
+            url,
+            headers=headers,
+            json={'price': '12', 'version': newer.json()['version']},
+        )
+        assert kept.status_code == 200, kept.text
+        gone = client.delete(
+            url, headers=headers, params={'version': kept.json()['version']}
+        )
+        assert gone.status_code == 204, gone.text
+        # Nothing left to remove is no conflict, whichever version is named.
+        again = client.delete(url, headers=headers, params={'version': 1})
+        assert again.status_code == 204, again.text
+
     def test_a_price_list_saved_on_a_stale_version_is_a_conflict(
         self,
         client: TestClient,

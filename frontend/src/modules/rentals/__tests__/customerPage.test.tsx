@@ -207,7 +207,7 @@ describe("the customer's page", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("2 of 3 free today")).toBeVisible();
-    expect(screen.getByText(/from .*60\.00 per day/)).toBeVisible();
+    expect(screen.getByText(/from .*60\.00 for 1 day/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Days of Wiertarka" }));
     expect(await screen.findByText("Drills concrete.")).toBeVisible();
     expect(

@@ -520,19 +520,18 @@
     "toastsRegion": "Уведомления"
   },
   "pagination": {
-    "showing": "Показано",
     "of": "из",
-    "moreThan_one": "более {{count}}",
-    "moreThan_few": "более {{count}}",
-    "moreThan_many": "более {{count}}",
-    "moreThan_other": "более {{count}}",
-    "page": "Страница",
+    "moreThan_one": "более {{count, number}}",
+    "moreThan_few": "более {{count, number}}",
+    "moreThan_many": "более {{count, number}}",
+    "moreThan_other": "более {{count, number}}",
     "rowsPerPage": "Строк на странице",
-    "rows_one": "{{count}} строка",
-    "rows_few": "{{count}} строки",
-    "rows_many": "{{count}} строк",
-    "rows_other": "{{count}} строки",
-    "hidden": "(скрыто: {{hidden}})"
+    "hidden": "скрыто: {{hidden}}",
+    "perPage_one": "по {{count}} на странице",
+    "perPage_few": "по {{count}} на странице",
+    "perPage_many": "по {{count}} на странице",
+    "perPage_other": "по {{count}} на странице",
+    "top": "Страницы над списком"
   },
   "nativeValidation": {
     "valueMissing": "Заполните это поле",

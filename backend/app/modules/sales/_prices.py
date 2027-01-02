@@ -89,7 +89,17 @@ async def save_base_price(
     return row
 
 
-async def remove_base_price(db: AsyncSession, org_id: UUID, product_id: UUID) -> None:
+def _refuse_moved_on(
+    record: SalesBasePrice | SalesCustomerPrice, version: int | None
+) -> None:
+    """A removal that names the version it read never takes a newer price away."""
+    if version is not None and version != record.version:
+        raise ConflictRejectionError('sales_price_exists')
+
+
+async def remove_base_price(
+    db: AsyncSession, org_id: UUID, product_id: UUID, version: int | None = None
+) -> None:
     row = await db.scalar(
         select(SalesBasePrice)
         .where(
@@ -99,6 +109,7 @@ async def remove_base_price(db: AsyncSession, org_id: UUID, product_id: UUID) ->
         .with_for_update()
     )
     if row is not None:
+        _refuse_moved_on(row, version)
         await db.delete(row)
         await db.flush()
 
@@ -142,7 +153,11 @@ async def save_customer_price(
 
 
 async def remove_customer_price(
-    db: AsyncSession, org_id: UUID, partner_id: UUID, product_id: UUID
+    db: AsyncSession,
+    org_id: UUID,
+    partner_id: UUID,
+    product_id: UUID,
+    version: int | None = None,
 ) -> None:
     row = await db.scalar(
         select(SalesCustomerPrice)
@@ -154,6 +169,7 @@ async def remove_customer_price(
         .with_for_update()
     )
     if row is not None:
+        _refuse_moved_on(row, version)
         await db.delete(row)
         await db.flush()
 

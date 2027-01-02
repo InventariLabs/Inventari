@@ -96,10 +96,20 @@ describe("ConversionAddForm", () => {
     expect(form()).toEqual({
       ingredient_name: "Flour, wheat",
       source_unit: "cup",
-      metric_quantity: 120,
+      metric_quantity: "120",
       metric_unit: "ml",
       category: "fat",
     });
+  });
+
+  it("leaves a cleared amount empty rather than turning it into zero", () => {
+    const { form } = setup();
+    const amount = screen.getByLabelText(/^Metric quantity/);
+    fireEvent.change(amount, { target: { value: "120" } });
+    fireEvent.change(amount, { target: { value: "" } });
+
+    expect(amount).toHaveDisplayValue("");
+    expect(form().metric_quantity).toBe("");
   });
 
   it("marks required the three fields the Add button waits for", () => {

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from uuid import UUID
 
@@ -55,7 +55,7 @@ from ._charges import (
     quoted_amount,
     sum_of_priced,
 )
-from ._pricing import Prices
+from ._pricing import DAY, Prices
 from .models import RentalBooking, RentalCatalogue, RentalCatalogueEntry, RentalKit
 from .schemas import BookingLineIn, CategoryOption
 from .schemas_catalogue import (
@@ -481,8 +481,9 @@ def _prices_of(
 def _price_from(prices: Prices | None) -> Decimal | None:
     if prices is None:
         return None
-    per_day = [price for price in (prices.day, prices.extra_day) if price is not None]
-    return min(per_day, default=None)
+    # One day, the least the page takes; any one will do, so long as no clock changes.
+    start = datetime(2000, 1, 1, tzinfo=UTC)
+    return quoted_amount(prices, 1, start, start + DAY, UTC)[1]
 
 
 async def things(db: AsyncSession, org_id: UUID) -> CatalogueThings:

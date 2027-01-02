@@ -82,7 +82,6 @@ export default function DocumentsPage() {
     clearFilters,
     onPrev,
     onNext,
-    onPageChange,
     onLimitChange,
     isError,
     error,
@@ -293,15 +292,12 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* Jump-to-page and rows-per-page were already in the shared pager;
-          this list was the one that passed neither. */}
       <Pagination
         skip={skip}
         limit={limit}
         total={total}
         onPrev={onPrev}
         onNext={onNext}
-        onPageChange={onPageChange}
         onLimitChange={onLimitChange}
       />
 

@@ -26,6 +26,10 @@ class ProductTemplateLookupResult(BaseModel):
     #: The unit's own name (`kilogram`), so a form can show the unit without looking it
     #: up.
     uom_name: str | None = None
+    #: Unit categories besides the card's own that an amount can be named in: pieces
+    #: on a card kept by weight or volume, or the reverse, when the card says what
+    #: one piece measures. Any other category is refused on saving.
+    bridged_uom_category_ids: list[UUID] = Field(default_factory=list)
     image_url: str | None
     description: str | None
     weight_value: float | None

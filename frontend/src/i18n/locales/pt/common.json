@@ -1783,15 +1783,14 @@
     "cancelled": "O arrasto foi cancelado. O elemento arrastável {{id}} foi solto."
   },
   "pagination": {
-    "showing": "Exibindo",
     "of": "de",
-    "page": "Página",
     "rowsPerPage": "Linhas por página",
-    "rows_one": "{{count}} linha",
-    "rows_other": "{{count}} linhas",
-    "moreThan_one": "mais de {{count}}",
-    "moreThan_other": "mais de {{count}}",
-    "hidden": "(ocultos: {{hidden}})"
+    "moreThan_one": "mais de {{count, number}}",
+    "moreThan_other": "mais de {{count, number}}",
+    "hidden": "ocultos: {{hidden}}",
+    "perPage_one": "{{count}} por página",
+    "perPage_other": "{{count}} por página",
+    "top": "Páginas acima da lista"
   },
   "notFound": {
     "title": "Página não encontrada",

@@ -51,10 +51,10 @@ async function setPrice(page: Page, productName: string, price: string) {
     .getByRole("searchbox", { name: "Search products" })
     .fill(productName);
   await found;
-  const field = page.getByRole("textbox", { name: `Price of ${productName}` });
+  const field = page.getByRole("textbox", { name: productName });
   await field.fill(price);
   await field.press("Enter");
-  await expect(page.getByText(`Price of ${productName} saved`)).toBeVisible();
+  await expect(page.getByText(`${productName} saved: `)).toBeVisible();
 }
 
 /** Picks a record in a form's search field, by typing its name. */
@@ -102,6 +102,36 @@ test.describe("Sales — from a price to the stock that left", () => {
     await expect(page.getByText(/picked up 3 pcs/)).toBeVisible();
 
     await expectStock(page, productName, 7);
+  });
+});
+
+test.describe("Sales — correcting a price on the price list", () => {
+  test("a price typed after Tab or a click replaces the old one, and Undo brings it back", async ({
+    page,
+    authenticatedPage,
+    request,
+  }) => {
+    const { productName } = await seedShop(request);
+    await setPrice(page, productName, "8.90");
+    const field = page.getByRole("textbox", { name: productName });
+    await expect(field).toHaveValue(/^\D*8\.90\D*$/);
+
+    await field.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(field).toBeFocused();
+    await page.keyboard.type("9");
+    await page.keyboard.press("Enter");
+    const saved = page
+      .getByRole("listitem")
+      .filter({ hasText: /9\.00.*\(was .*8\.90/ });
+    await expect(saved).toBeVisible();
+    await saved.getByRole("button", { name: "Undo" }).click();
+    await expect(field).toHaveValue(/^\D*8\.90\D*$/);
+
+    await field.click();
+    await page.keyboard.type("7");
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue(/^\D*7\.00\D*$/);
   });
 });
 

@@ -26,9 +26,17 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 from ._invoice import settle_open_records
 from ._pricing import ResolvedPrice, apply_money, resolve_price
 from ._settings import check_dispatch_place
+from ._state import line_totals
 from ._status_labels import order_status_label
 from .models import SalesCustomerTerms, SalesOrder, SalesOrderLine
-from .schemas import OrderCreate, OrderLineInput, OrderUpdate
+from .schemas import (
+    OrderCreate,
+    OrderLineInput,
+    OrderPreviewIn,
+    OrderPreviewOut,
+    OrderUpdate,
+    PreviewLineOut,
+)
 
 MODULE = 'sales'
 SO_DOC_TYPE = 'SO'
@@ -213,28 +221,106 @@ async def build_line(
         promised_date=data.promised_date,
         note=data.note,
     )
+    await price_line(
+        db,
+        org_id,
+        line,
+        data.unit_price,
+        partner_id=order.partner_id,
+        currency=order.currency,
+    )
+    if line.list_price is None:
+        raise ServiceRejectionError('sales_price_missing', line=name)
+    return line
+
+
+async def price_line(
+    db: AsyncSession,
+    org_id: UUID,
+    line: SalesOrderLine,
+    typed: Decimal | None,
+    *,
+    partner_id: UUID | None,
+    currency: str | None,
+) -> ResolvedPrice | None:
+    """Write a line's price, its source, tax and amounts; all stay empty without one.
+
+    A typed price wins over the customer's prices.
+    """
+
     resolved: ResolvedPrice | None = None
-    if data.unit_price is not None:
-        line.list_price, line.price_source = data.unit_price, 'typed'
-    elif data.product_template_id is not None:
+    if typed is not None:
+        line.list_price, line.price_source = typed, 'typed'
+    elif line.product_template_id is not None:
         resolved = await resolve_price(
             db,
             org_id,
-            partner_id=order.partner_id,
-            product_template_id=data.product_template_id,
-            quantity=data.quantity,
-            currency=order.currency,
+            partner_id=partner_id,
+            product_template_id=line.product_template_id,
+            quantity=line.quantity,
+            currency=currency,
         )
     if resolved is not None:
         line.list_price = resolved.price
         line.price_source = resolved.source
         line.price_source_name = resolved.source_name
-    if line.list_price is None:
-        raise ServiceRejectionError('sales_price_missing', line=name)
     if line.tax_rate is None:
         await warehouse_api.fill_line_tax_rates_async(db, org_id, [line])
     apply_money(line)
-    return line
+    return resolved
+
+
+async def preview_order(
+    db: AsyncSession, org_id: UUID, data: OrderPreviewIn
+) -> OrderPreviewOut:
+    """The typed lines priced as a save would price them; no order or line is stored."""
+
+    if (
+        data.partner_id is not None
+        and await core_api.partners.get_async(db, org_id, data.partner_id) is None
+    ):
+        raise EntityNotFoundError('partner')
+    priced: list[SalesOrderLine] = []
+    out: list[PreviewLineOut] = []
+    for sent in data.lines:
+        if (
+            sent.product_template_id is not None
+            and await core_api.product_templates.get_async(
+                db, org_id, sent.product_template_id
+            )
+            is None
+        ):
+            raise EntityNotFoundError('product_template')
+        line = SalesOrderLine(
+            product_template_id=sent.product_template_id,
+            quantity=sent.quantity,
+            discount_percent=sent.discount_percent,
+            tax_rate=sent.tax_rate,
+        )
+        resolved = await price_line(
+            db,
+            org_id,
+            line,
+            sent.unit_price,
+            partner_id=data.partner_id,
+            currency=data.currency,
+        )
+        priced.append(line)
+        out.append(
+            PreviewLineOut(
+                list_price=line.list_price,
+                price_source=line.price_source,
+                price_source_name=line.price_source_name,
+                price_from_quantity=resolved.price_break if resolved else None,
+                line_net=line.line_net,
+                line_tax=line.line_tax,
+                line_gross=line.line_gross,
+            )
+        )
+    total_net, total_tax, total_gross = line_totals(priced)
+    return OrderPreviewOut(
+        lines=out, total_net=total_net, total_tax=total_tax, total_gross=total_gross
+    )
 
 
 async def create_order(

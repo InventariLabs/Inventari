@@ -359,6 +359,18 @@ export default function StockMovesPage() {
       : undefined,
   });
 
+  const paging = {
+    skip: list.page * PAGE_SIZE,
+    limit: PAGE_SIZE,
+    total,
+    totalCapped,
+    keyset: { rows: moves.length, hasNext: Boolean(data?.next_cursor) },
+    onPrev: list.goPrev,
+    // While the next page loads, the old rows' cursor must not be taken for the
+    // new page's.
+    onNext: () => !isPlaceholderData && list.goNext(data?.next_cursor),
+  };
+
   const countLabel = t("inventory:moves.movements", { count: total });
   const count = totalCapped
     ? t("common:pagination.moreThan", { count: total })
@@ -393,6 +405,7 @@ export default function StockMovesPage() {
           resultCount={isError ? undefined : total}
           resultCountCapped={totalCapped}
           resultCountLabel={countLabel}
+          paging={paging}
           primaryAction={
             <Button
               variant="outline"
@@ -449,17 +462,7 @@ export default function StockMovesPage() {
             table={<StockMovesTable moves={moves} />}
             cards={<StockMovePhoneRows moves={moves} />}
           />
-          <Pagination
-            skip={list.page * PAGE_SIZE}
-            limit={PAGE_SIZE}
-            total={total}
-            totalCapped={totalCapped}
-            keyset={{ rows: moves.length, hasNext: Boolean(data?.next_cursor) }}
-            onPrev={list.goPrev}
-            // While the next page loads, the old rows' cursor must not be taken for the
-            // new page's.
-            onNext={() => !isPlaceholderData && list.goNext(data?.next_cursor)}
-          />
+          <Pagination {...paging} />
         </>
       )}
     </div>
