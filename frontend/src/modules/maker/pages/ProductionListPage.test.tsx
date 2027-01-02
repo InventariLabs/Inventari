@@ -13,7 +13,7 @@ import ProductionListPage from "./ProductionListPage";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 import { signInWith } from "@/test/auth";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 
 const header: { actions: ReactNode } = { actions: null };
@@ -246,6 +246,26 @@ describe("ProductionListPage — a list that could not be read", () => {
       ).not.toBeInTheDocument();
     },
   );
+});
+
+describe("ProductionListPage arrows beside the search count", () => {
+  it("turns the page from the top of a searched list", async () => {
+    mockWideViewport("(min-width: 1280px)");
+    listData = {
+      items: [order],
+      total: 51,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
+    const user = userEvent.setup();
+    renderPage("/maker?search=Jar");
+
+    const top = screen.getByRole("group", { name: "Pages, above the list" });
+    expect(top).toHaveTextContent("1–50");
+    await user.click(within(top).getByRole("button", { name: "Next page" }));
+    expect(listAsks.at(-1)).toMatchObject({ skip: 50 });
+  });
 });
 
 describe("ProductionListPage view toggle", () => {
