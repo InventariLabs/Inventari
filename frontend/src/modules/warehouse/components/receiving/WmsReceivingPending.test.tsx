@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import { openedCounts, pendingCameraCode } from "./pendingFirstCount";
+import { confirmMissing } from "@/test/confirmMissing";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import {
   withImportedLines,
@@ -286,6 +287,26 @@ describe("WmsReceivingPending", () => {
       "/warehouse/documents/doc-9#receive",
       { replace: true },
     );
+  });
+
+  it("asks before nothing counted on the only line makes and ends a receipt", async () => {
+    const user = userEvent.setup();
+    renderPending([draft({ sourcePoLineId: "po-line-1" })]);
+    const finish = await screen.findByRole("button", {
+      name: "Correct, finish receiving",
+    });
+
+    await user.click(finish);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Keep receiving",
+      }),
+    );
+    expect(state.create).not.toHaveBeenCalled();
+
+    await user.click(finish);
+    await confirmMissing(user);
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(1));
   });
 
   it("hands the first count over to a receipt that waits for approval, and keeps none of it", async () => {

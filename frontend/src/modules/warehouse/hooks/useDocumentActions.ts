@@ -162,6 +162,7 @@ function announceCompletion(
       },
     );
   } else {
+    const movedNothing = postedNothing(completed?.lines);
     const canUndo =
       completed !== undefined &&
       completed.status === "COMPLETED" &&
@@ -169,7 +170,7 @@ function announceCompletion(
       !completed.reversed_by_id &&
       !completed.corrects_document_id &&
       !holdsGoodsBack(completed.lines) &&
-      !postedNothing(completed.lines);
+      !movedNothing;
     if (canUndo && completed) {
       toast.success(context.t("toast.completed"), {
         action: {
@@ -178,7 +179,9 @@ function announceCompletion(
         },
       });
     } else {
-      toast.success(context.t("toast.completed"));
+      toast.success(
+        context.t(movedNothing ? "toast.completedNothing" : "toast.completed"),
+      );
     }
   }
   context.setExecutionOpen(false);

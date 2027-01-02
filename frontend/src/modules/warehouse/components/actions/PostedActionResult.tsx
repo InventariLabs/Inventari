@@ -2,7 +2,13 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useBackToScreen } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, Hourglass, Printer, RotateCcw } from "lucide-react";
+import {
+  CircleCheck,
+  CircleMinus,
+  Hourglass,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { extractApiError } from "@/lib/errors";
@@ -51,8 +57,10 @@ function headline(
   pending: boolean,
   count: number,
   undone: boolean,
+  nothingReceived: boolean,
 ): string {
   if (pending) return t("posted.pendingTitle");
+  if (nothingReceived) return t("posted.receive.nothingTitle");
   switch (action) {
     case "receive":
       return undone
@@ -103,8 +111,10 @@ function outcome(
   undone: boolean,
   waitingIn: string | null,
   held: "all" | "part" | null,
+  nothingReceived: boolean,
 ): string {
   if (pending) return t("posted.pendingBody");
+  if (nothingReceived) return t("posted.receive.nothingBody");
   if (undone) return t("posted.undoneBody");
   switch (action) {
     case "receive":
@@ -159,6 +169,36 @@ function undoState(document: WarehouseDocument, undoable: boolean) {
   return { heldBack, stockUsed, canUndo };
 }
 
+function PostedIcon({
+  undone,
+  pending,
+  nothingReceived,
+}: {
+  undone: boolean;
+  pending: boolean;
+  nothingReceived: boolean;
+}) {
+  const shared = { size: 24, "aria-hidden": true } as const;
+  if (undone) {
+    return (
+      <RotateCcw {...shared} className="mt-0.5 shrink-0 text-on-secondary" />
+    );
+  }
+  if (pending) {
+    return (
+      <Hourglass {...shared} className="mt-0.5 shrink-0 text-on-warning" />
+    );
+  }
+  if (nothingReceived) {
+    return (
+      <CircleMinus {...shared} className="mt-0.5 shrink-0 text-on-secondary" />
+    );
+  }
+  return (
+    <CircleCheck {...shared} className="mt-0.5 shrink-0 text-success-600" />
+  );
+}
+
 /**
  * The answer once a one-screen action is posted: what moved, the linked
  * document, Print, and Undo with a sentence on what it does. A document stopped
@@ -195,6 +235,8 @@ export function PostedActionResult({
   // they do not contradict each other. An undo waiting for approval has moved
   // nothing yet, so the posting still stands as told.
   const undone = reversal !== null && reversal.status !== "PENDING_APPROVAL";
+  const nothingReceived =
+    action === "receive" && !pending && postedNothing(document.lines);
   const number = (
     <Link
       to={`/warehouse/documents/${document.id}`}
@@ -217,28 +259,14 @@ export function PostedActionResult({
   return (
     <Card className="space-y-4 p-4 md:p-6" aria-live="polite">
       <div className="flex items-start gap-3">
-        {undone ? (
-          <RotateCcw
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-on-secondary"
-          />
-        ) : pending ? (
-          <Hourglass
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-on-warning"
-          />
-        ) : (
-          <CircleCheck
-            size={24}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-success-600"
-          />
-        )}
+        <PostedIcon
+          undone={undone}
+          pending={pending}
+          nothingReceived={nothingReceived}
+        />
         <div className="min-w-0 space-y-1">
           <h2 className="text-sm md:text-lg font-semibold text-on">
-            {headline(t, action, pending, count, undone)}
+            {headline(t, action, pending, count, undone, nothingReceived)}
           </h2>
           <p className="text-sm text-on-secondary">
             {outcome(
@@ -248,6 +276,7 @@ export function PostedActionResult({
               undone,
               waitingIn,
               heldShare(document.lines),
+              nothingReceived,
             )}{" "}
             {t("posted.documentIs")} {number}.
           </p>

@@ -73,6 +73,26 @@ describe("PostedActionResult", () => {
     expect(screen.getByText(/The goods are in stock/)).toBeInTheDocument();
   });
 
+  it("says nothing was received when a receipt posted nothing", () => {
+    renderResult(
+      posted({
+        type: "IN",
+        lines: [documentLine({ done_quantity: "0" })],
+      }),
+      0,
+      undefined,
+      "receive",
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Nothing was received" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Stock did not change/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/The goods are in stock/),
+    ).not.toBeInTheDocument();
+  });
+
   it("says what moved, links the document and says what undo will do", () => {
     renderResult(posted(), 3);
 

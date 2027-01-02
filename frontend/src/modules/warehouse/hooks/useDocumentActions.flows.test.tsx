@@ -314,6 +314,24 @@ describe("useDocumentActions — what a completion leaves behind", () => {
     expect(toastAction(vi.mocked(toast.success))).toBeUndefined();
   });
 
+  it("does not say stock was updated when the document booked nothing", () => {
+    const { m, utils } = setup();
+    act(() => utils.result.current.handleComplete({}));
+    act(() =>
+      m.complete.mock.calls[0][1].onSuccess({
+        id: "doc-1",
+        status: "COMPLETED",
+        type: "IN",
+        reversed_by_id: null,
+        generated_backorder_id: null,
+        lines: [{ id: "l1", done_quantity: "0" }],
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+      "Document completed — stock did not change",
+    );
+  });
+
   it("asks before applying a correction, and the answer applies it", () => {
     const { m, utils } = setup({
       doc: warehouseDocument({

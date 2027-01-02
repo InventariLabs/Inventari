@@ -410,6 +410,7 @@
     "confirmed": "Documento confirmado — pronto para execução",
     "pendingApproval": "Documento enviado para aprovação",
     "completed": "Documento concluído — estoque atualizado",
+    "completedNothing": "Documento concluído — o estoque não mudou",
     "correctionApplied": "Correção aplicada — estoque ajustado",
     "cancelled": "Documento cancelado",
     "deleted": "Documento excluído",
@@ -1454,7 +1455,12 @@
       "fromCode": "Lido do código. Confira com a embalagem.",
       "receivedInFull": "{{complete}} de {{total}} linhas recebidas por completo.",
       "knownLotDate": "Se este lote já estiver registrado, esta data não será usada: o lote mantém a própria data ou continua sem data.",
-      "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
+      "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem.",
+      "missingTitle": "Confirmar a falta de {{quantity}}?",
+      "missingMessage": "{{name}}: {{counted}} de {{expected}} contados. Depois de confirmada, esta linha não pode mais ser alterada aqui.",
+      "missingEnds": "O recebimento será concluído.",
+      "nothingMessage": "Nada entra no estoque e o recebimento é concluído. Isso não pode ser desfeito.",
+      "closing": "Concluindo o recebimento…"
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",
@@ -2491,7 +2497,9 @@
       "bodyHeldAll": "Tudo foi colocado em quarentena e não está disponível.",
       "heldPart": "Uma parte foi colocada em quarentena e não está disponível.",
       "another": "Receber mais",
-      "undoneTitle": "Recebimento desfeito"
+      "undoneTitle": "Recebimento desfeito",
+      "nothingTitle": "Nada foi recebido",
+      "nothingBody": "O estoque não mudou."
     },
     "issue": {
       "title_one": "1 linha expedida",

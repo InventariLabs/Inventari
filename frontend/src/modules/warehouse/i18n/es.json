@@ -410,6 +410,7 @@
     "confirmed": "Documento confirmado — listo para ejecución",
     "pendingApproval": "Documento enviado para aprobación",
     "completed": "Documento completado — stock actualizado",
+    "completedNothing": "Documento completado — el stock no ha cambiado",
     "completedRecordOnly": "Documento completado: registra una modificación de stock ya hecha",
     "correctionApplied": "Corrección aplicada — stock ajustado",
     "cancelled": "Documento cancelado",
@@ -1454,7 +1455,12 @@
       "fromCode": "Leído del código. Compruébalo con el envase.",
       "receivedInFull": "{{complete}} de {{total}} líneas recibidas completas.",
       "knownLotDate": "Si este lote ya está registrado, esta fecha no se usa: el lote conserva su propia fecha o queda sin fecha.",
-      "suggestedDate": "Sugerida a partir de la vida útil del producto. Cámbiela según el envase."
+      "suggestedDate": "Sugerida a partir de la vida útil del producto. Cámbiela según el envase.",
+      "missingTitle": "¿Confirmar que faltan {{quantity}}?",
+      "missingMessage": "{{name}}: {{counted}} de {{expected}} contados. Una vez confirmado, este artículo ya no se puede cambiar aquí.",
+      "missingEnds": "La recepción quedará completada.",
+      "nothingMessage": "No entra nada en stock y la recepción queda completada. Esto no se puede deshacer.",
+      "closing": "Completando la recepción…"
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",
@@ -2491,7 +2497,9 @@
       "bodyHeldAll": "Todo se ha puesto en cuarentena y no está disponible.",
       "heldPart": "Una parte se ha puesto en cuarentena y no está disponible.",
       "another": "Recibir más",
-      "undoneTitle": "Recepción deshecha"
+      "undoneTitle": "Recepción deshecha",
+      "nothingTitle": "No se recibió nada",
+      "nothingBody": "El stock no ha cambiado."
     },
     "issue": {
       "title_one": "{{count}} artículo entregado",

@@ -131,6 +131,14 @@ export async function scanShelf(
   }
 }
 
+/** Answer yes to what the session asks before goods are booked as missing. */
+export async function confirmMissing(page: Page) {
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^(Confirm|Finish receiving)$/ })
+    .click();
+}
+
 /** The count on the card of the product in hand. */
 export function countField(page: Page, product: string) {
   return page.getByRole("spinbutton", {

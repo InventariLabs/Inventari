@@ -10,6 +10,7 @@ import {
   type SeededShelf,
 } from "./helpers/receive-seed";
 import {
+  confirmMissing,
   chooseLocation,
   choosePartner,
   countField,
@@ -181,10 +182,12 @@ test.describe("Receiving on a phone", () => {
 
     // The location is confirmed by scanning it; a count cannot move on before.
     await dialog.getByRole("button", { name: "Correct, next" }).click();
+    await confirmMissing(page);
     await expect(page.getByText(/Scan the location first/)).toBeVisible();
     await expect(dialog.getByText("0 of 2", { exact: true })).toBeVisible();
     await scanShelf(page, d.shelf.code);
     await dialog.getByRole("button", { name: "Correct, next" }).click();
+    await confirmMissing(page);
 
     // Second card: the beans arrived in full, and the confirmed shelf holds.
     await expect(dialog.getByText("1 of 2", { exact: true })).toBeVisible();
@@ -367,6 +370,42 @@ test.describe("Receiving on a phone", () => {
     const lines = await seed.orderLines(d.order);
     expect(lines.map((l) => l.received)).toEqual([5, 0]);
     expect(await seed.orderStatus(d.order)).toBe("CONFIRMED");
+  });
+
+  test("nothing counted on the only line ends the receipt only after a question", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const shelf = await seed.shelf("Shelf");
+    const supplier = await seed.partner("Supplier", "SUPPLIER");
+    const rice = await seed.product("Rice");
+    await seed.order(supplier, [{ product: rice, quantity: 2 }]);
+
+    await openFromStart(page);
+    await choosePartner(page, supplier.name);
+    await openSession(page, supplier.name, shelf.name);
+    const dialog = session(page);
+    await scanShelf(page, shelf.code);
+    await expect(countField(page, rice.name)).toHaveValue("0");
+    const finish = dialog.getByRole("button", {
+      name: "Correct, finish receiving",
+    });
+
+    await finish.click();
+    await page.getByRole("button", { name: "Keep receiving" }).click();
+    await expect(dialog.getByText("Still due 2 pcs.")).toBeVisible();
+
+    await finish.click();
+    await confirmMissing(page);
+    await expect(
+      dialog.getByRole("heading", { name: "Nothing was received" }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(dialog.getByText(/Stock did not change/)).toBeVisible();
+    await expect(dialog.getByText(/The goods are in stock/)).toHaveCount(0);
+    expect(await seed.onHand(rice, shelf)).toBe(0);
   });
 
   test("goods nobody ordered are scanned in, counted and put away", async ({
@@ -694,6 +733,7 @@ test.describe("Receiving on a phone", () => {
     await countField(page, d.rice.name).fill("6");
     await scanShelf(page, d.shelf.code);
     await session(page).getByRole("button", { name: "Correct, next" }).click();
+    await confirmMissing(page);
     await countField(page, d.beans.name).fill("6");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
@@ -756,6 +796,7 @@ test.describe("Receiving on a phone", () => {
     await scanShelf(page, d.shelf.code);
     await countField(page, d.rice.name).fill("6");
     await session(page).getByRole("button", { name: "Correct, next" }).click();
+    await confirmMissing(page);
     await expect(
       session(page).getByText("1 of 2", { exact: true }),
     ).toBeVisible({ timeout: 15000 });
@@ -846,6 +887,7 @@ test.describe("Receiving on a phone", () => {
       await session(page)
         .getByRole("button", { name: "Correct, next" })
         .click();
+      await confirmMissing(page);
 
       await expect(
         page.getByText(

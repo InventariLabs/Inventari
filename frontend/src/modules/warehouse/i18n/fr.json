@@ -410,6 +410,7 @@
     "confirmed": "Document confirmé — prêt pour exécution",
     "pendingApproval": "Document envoyé pour approbation",
     "completed": "Document terminé — stock mis à jour",
+    "completedNothing": "Document terminé — stock inchangé",
     "completedRecordOnly": "Document clôturé — il enregistre une modification de stock déjà faite",
     "correctionApplied": "Correction appliquée — stock ajusté",
     "cancelled": "Document annulé",
@@ -1454,7 +1455,12 @@
       "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
       "receivedInFull": "{{complete}} sur {{total}} lignes reçues en totalité.",
       "knownLotDate": "Si ce lot est déjà enregistré, cette date n’est pas utilisée : le lot garde sa propre date, ou reste sans date.",
-      "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage."
+      "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage.",
+      "missingTitle": "Confirmer le manque de {{quantity}} ?",
+      "missingMessage": "{{name}} : {{counted}} sur {{expected}} comptés. Une fois confirmé, cet article ne peut plus être modifié ici.",
+      "missingEnds": "La réception sera alors terminée.",
+      "nothingMessage": "Rien n'entre en stock et la réception est terminée. Cette action est irréversible.",
+      "closing": "Clôture de la réception…"
     },
     "start_receiving": "Scanner la réception",
     "title": "Réception de stock",
@@ -2491,7 +2497,9 @@
       "bodyHeldAll": "Tout a été mis en quarantaine et n’est pas disponible.",
       "heldPart": "Une partie a été mise en quarantaine et n’est pas disponible.",
       "another": "Recevoir encore",
-      "undoneTitle": "Réception annulée"
+      "undoneTitle": "Réception annulée",
+      "nothingTitle": "Rien n'a été reçu",
+      "nothingBody": "Le stock n'a pas changé."
     },
     "issue": {
       "title_one": "{{count}} article sorti",

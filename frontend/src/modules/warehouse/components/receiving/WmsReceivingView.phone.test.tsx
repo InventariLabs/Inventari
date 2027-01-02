@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { serveLocations } from "@/test/serveLocations";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import { formatDate } from "@/utils/formatters";
+import { confirmMissing } from "@/test/confirmMissing";
 import WmsReceivingView from "./WmsReceivingView";
 import type {
   WmsReceiveLine,
@@ -500,6 +501,7 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Correct, next" }));
+    await confirmMissing(user);
 
     await waitFor(() => expect(body).not.toBeNull());
     expect(body).toMatchObject({
@@ -553,6 +555,7 @@ describe("WmsReceivingView on a phone", () => {
     expect(reason).toHaveValue("SHORTAGE");
     await user.selectOptions(reason, "DAMAGE");
     await user.click(screen.getByRole("button", { name: "Correct, next" }));
+    await confirmMissing(user);
 
     await waitFor(() => expect(body).not.toBeNull());
     expect(body).toMatchObject({
@@ -620,6 +623,7 @@ describe("WmsReceivingView on a phone", () => {
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );
+    await confirmMissing(user);
     await waitFor(() => expect(body).not.toBeNull());
     expect(body).toMatchObject({
       received_quantity: 0,
@@ -1423,6 +1427,7 @@ describe("WmsReceivingView on a phone", () => {
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );
+    await confirmMissing(user);
     expect(
       await screen.findByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
@@ -1579,6 +1584,7 @@ describe("WmsReceivingView on a phone", () => {
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );
+    await confirmMissing(user);
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("This shelf is full"),
@@ -1647,6 +1653,7 @@ describe("WmsReceivingView on a phone", () => {
     // The worker does not wait: the plums are confirmed and the next card is
     // up when the label's lookup comes back.
     await user.click(screen.getByRole("button", { name: "Correct, next" }));
+    await confirmMissing(user);
     await screen.findByRole("region", { name: "Gouda Cheese" });
     await act(async () => release!());
 
@@ -1746,6 +1753,182 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
 
     expect(within(card).queryByText(/^Automatic/)).not.toBeInTheDocument();
+  });
+
+  describe("goods confirmed as missing", () => {
+    const countField = (name: string) =>
+      screen.findByRole("spinbutton", { name: `How many of ${name} arrived` });
+
+    /** A delivery of `lines`, and what its session was asked to record. */
+    function serve(lines: WmsReceiveLine[]) {
+      serveDocument();
+      const sent = { counts: [] as Record<string, unknown>[], completed: 0 };
+      const held = new Map(lines.map((ln) => [ln.id, ln]));
+      server.use(
+        http.post(`${BASE}/start`, () =>
+          HttpResponse.json(session([...held.values()])),
+        ),
+        http.post(`${BASE}/session-1/scan`, () => {
+          const target = lines[0];
+          const received = (held.get(target.id)?.received_quantity ?? 0) + 1;
+          held.set(target.id, { ...target, received_quantity: received });
+          return HttpResponse.json({
+            status: "received",
+            line_id: target.id,
+            product_name: target.product_name,
+            received_quantity: received,
+            expected_quantity: target.expected_quantity,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: false,
+          });
+        }),
+        http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+          const body = (await request.json()) as {
+            line_id: string;
+            received_quantity: number;
+          };
+          sent.counts.push(body);
+          const target = held.get(body.line_id)!;
+          held.set(target.id, {
+            ...target,
+            received_quantity: body.received_quantity,
+            status:
+              body.received_quantity < target.expected_quantity
+                ? "short"
+                : "received",
+          });
+          return HttpResponse.json({
+            status: "short_receive_confirmed",
+            line_id: target.id,
+            product_name: target.product_name,
+            received_quantity: body.received_quantity,
+            expected_quantity: target.expected_quantity,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: [...held.values()].every(
+              (ln) => ln.status !== "pending",
+            ),
+          });
+        }),
+        http.post(`${BASE}/session-1/complete`, () =>
+          HttpResponse.json(session([], "completed")),
+        ),
+        http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
+          sent.completed += 1;
+          return HttpResponse.json({
+            id: DOC,
+            number: "PZ/2026/015",
+            type: "IN",
+            status: "COMPLETED",
+            reversed_by_id: null,
+            lines: [...held.values()].map((ln) => ({
+              id: ln.document_line_id,
+              done_quantity: String(ln.received_quantity),
+            })),
+          });
+        }),
+      );
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+      return { sent, user: userEvent.setup() };
+    }
+
+    it("asks before the only line ends the receipt with nothing, and then does not say goods are in stock", async () => {
+      const { sent, user } = serve([line("plums", "Damson Plums")]);
+      await countField("Damson Plums");
+      const finish = screen.getByRole("button", {
+        name: "Correct, finish receiving",
+      });
+
+      await user.click(finish);
+      const question = await screen.findByRole("alertdialog");
+      expect(question).toHaveTextContent(
+        "Nothing goes into stock and the receipt is completed.",
+      );
+      await user.click(
+        within(question).getByRole("button", { name: "Keep receiving" }),
+      );
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      await settle();
+      expect(sent).toEqual({ counts: [], completed: 0 });
+
+      await user.click(finish);
+      await confirmMissing(user);
+
+      expect(
+        await screen.findByRole("heading", { name: "Nothing was received" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Stock did not change/)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/The goods are in stock/),
+      ).not.toBeInTheDocument();
+      expect(sent.counts).toHaveLength(1);
+      expect(sent.completed).toBe(1);
+    });
+
+    it("keeps the question up until the server has taken the count", async () => {
+      const { sent, user } = serve([line("plums", "Damson Plums")]);
+      let take!: () => void;
+      const taken = new Promise<void>((resolve) => (take = resolve));
+      server.use(http.post(`${BASE}/session-1/short-receive`, () => taken));
+      await countField("Damson Plums");
+
+      await user.click(
+        screen.getByRole("button", { name: "Correct, finish receiving" }),
+      );
+      await confirmMissing(user);
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+      expect(sent.counts).toEqual([]);
+
+      await act(async () => take());
+      await waitFor(() => expect(sent.counts).toHaveLength(1));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before a line is passed with part of it missing, and not again at a full last line", async () => {
+      const { sent, user } = serve([
+        line("plums", "Damson Plums"),
+        line("gouda", "Gouda Cheese", { expected_quantity: 1 }),
+      ]);
+      const count = await countField("Damson Plums");
+      await user.clear(count);
+      await user.type(count, "8");
+      await user.click(screen.getByRole("button", { name: "Correct, next" }));
+
+      const question = await screen.findByRole("alertdialog", {
+        name: "Confirm 2 pcs. missing?",
+      });
+      expect(question).toHaveTextContent("Damson Plums: 8 of 10 pcs. counted.");
+      expect(sent.counts).toEqual([]);
+      await confirmMissing(user);
+
+      const last = await countField("Gouda Cheese");
+      await user.clear(last);
+      await user.type(last, "1");
+      await user.click(
+        screen.getByRole("button", { name: "Correct, finish receiving" }),
+      );
+      expect(
+        await screen.findByRole("heading", { name: "Received 2 lines" }),
+      ).toBeInTheDocument();
+      expect(sent.counts).toHaveLength(2);
+    });
+
+    it("takes the question back when a scan changes the count under it", async () => {
+      const { sent, user } = serve([
+        line("plums", "Damson Plums"),
+        line("gouda", "Gouda Cheese"),
+      ]);
+      const count = await countField("Damson Plums");
+      await user.click(screen.getByRole("button", { name: "Correct, next" }));
+      await screen.findByRole("alertdialog");
+
+      act(() => camera.options.onCodeScanned?.("PLUMS-CODE"));
+
+      await waitFor(() => expect(count).toHaveValue(1));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(sent.counts).toEqual([]);
+    });
   });
 
   it("finishes without the rest with nothing counted: posts nothing and says so", async () => {
@@ -2045,6 +2228,7 @@ describe("WmsReceivingView on a phone", () => {
           generated_backorder_number: backorder?.number ?? null,
           lines: short.map((sk) => ({
             id: `doc-${sk.id}`,
+            done_quantity: sk.received ?? 0,
             discrepancy_code: sk.code,
           })),
         });
@@ -2057,6 +2241,8 @@ describe("WmsReceivingView on a phone", () => {
     await user.click(
       await screen.findByRole("button", { name: "Complete receiving" }),
     );
+    // With something received, each short line was asked about on its own card.
+    if (!short.some((sk) => sk.received)) await confirmMissing(user);
     await waitFor(() => expect(completions).toBe(1));
     return { onClose, user };
   }
@@ -2908,6 +3094,7 @@ describe("the lot and expiry fields on a phone card", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
+    await confirmMissing(userEvent);
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
@@ -2960,6 +3147,7 @@ describe("the lot and expiry fields on a phone card", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
+    await confirmMissing(userEvent);
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
       batch_number: "B-7",
@@ -2986,6 +3174,7 @@ describe("the lot and expiry fields on a phone card", () => {
       within(card).getByText(/suggested from the product's shelf life/i),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await confirmMissing(user);
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
       batch_number: "B-7",
@@ -3008,6 +3197,7 @@ describe("the lot and expiry fields on a phone card", () => {
     });
     await user.type(within(card).getByLabelText("Lot"), "CH-4711");
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await confirmMissing(user);
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
@@ -3056,6 +3246,7 @@ describe("the lot and expiry fields on a phone card", () => {
       within(card).getByRole("combobox", { name: "Expiry date" }),
     ).toHaveTextContent("No date");
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await confirmMissing(user);
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ expiry_date: null });
     expect(bodies[0]).not.toHaveProperty("expiry_suggested");
@@ -3075,6 +3266,7 @@ describe("the lot and expiry fields on a phone card", () => {
     );
     await user.click(screen.getAllByTestId("date-preset")[0]);
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await confirmMissing(user);
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
@@ -3224,6 +3416,7 @@ describe("the lot and expiry fields on a phone card", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
+    await confirmMissing(userEvent);
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
       batch_number: "PAPER-1",
@@ -3256,6 +3449,7 @@ describe("the lot and expiry fields on a phone card", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
+    await confirmMissing(userEvent);
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).not.toHaveProperty("batch_number");
     expect(bodies[0]).not.toHaveProperty("expiry_date");
