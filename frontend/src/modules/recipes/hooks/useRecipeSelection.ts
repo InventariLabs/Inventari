@@ -42,6 +42,9 @@ export function useRecipeSelection(
       allSelected
         ? clearSelection()
         : setTicked(new Set(shown.map((r) => r.id))),
+    /** Unticks all but these; it ticks nothing, so a new view stays empty. */
+    keepOnly: (ids: readonly string[]) =>
+      setTicked((prev) => new Set(ids.filter((id) => prev.has(id)))),
     /** Ends the mode after an action that used the selection up. */
     finishSelection: () => {
       clearSelection();

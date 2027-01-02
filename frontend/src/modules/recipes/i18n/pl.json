@@ -1053,6 +1053,7 @@
     "updated": "Zaktualizowano kolekcję",
     "deleted": "Usunięto kolekcję",
     "added": "Dodano do kolekcji",
+    "added_some": "Dodano: {{added}} z {{total}}. Niedodane pozostają zaznaczone.",
     "error": "Operacja na kolekcji nie powiodła się",
     "add_modal_title": "Dodaj przepisy do „{{name}}”",
     "add_search_placeholder": "Szukaj przepisów",

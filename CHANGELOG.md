@@ -569,6 +569,11 @@ under each release's tag:
 
 ### Fixed
 
+- **After a save that failed, a second press no longer does something else than
+  the screen shows.** Confirming a customer's order could reserve the old
+  quantity while the box showed the new one, and adding lines to an order again
+  could enter the same line twice. What you typed now stays, the screen says
+  what was not saved, and the next press sends only that.
 - **Typing into a filled price under Sales → Prices no longer adds digits to
   the old one.** On a computer 8.90 followed by a 9 was saved as 8.909 and went
   to later orders. What you type now replaces the price, and the message names

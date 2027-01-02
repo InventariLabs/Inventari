@@ -166,6 +166,8 @@ export function useQuickAdd({
   const [lotDateQuestion, setLotDateQuestion] = useState<{
     conflict: LotDateConflict;
     payload: QuickAddPayload;
+    /** Why the last answer was not saved. */
+    refusal?: string;
   } | null>(null);
 
   const pendingFiles = useRef<Record<string, File>>({});
@@ -188,6 +190,7 @@ export function useQuickAdd({
         ? labelsApi.assign(labelCode, data as LabelAssignRequest)
         : itemsApi.create(data as ItemCreate),
     async (qc, newItem) => {
+      setLotDateQuestion(null);
       // A category-less save clears the remembered category rather than leaving it for
       // the next form.
       setLastUsed(newItem.location_id, newItem.category_id ?? undefined);
@@ -252,9 +255,7 @@ export function useQuickAdd({
           logger.error("[QuickAdd] error:", error);
         }
         const fallback = t("labels:quickAdd.error");
-        toast.error(extractApiError(error, fallback, fieldNames), {
-          duration: 5000,
-        });
+        const reason = extractApiError(error, fallback, fieldNames);
         // A value the server refused is marked where it was typed, too.
         const refused: Record<string, string> = {};
         for (const apiKey of Object.keys(fieldNames)) {
@@ -263,6 +264,14 @@ export function useQuickAdd({
           const key = apiKey === "weight_value" ? "weight" : apiKey;
           if (message) refused[key] = message;
         }
+        // The question stays open with the reason, unless a field under it needs the
+        // correction.
+        if (payload.rejected_expiry_date && Object.keys(refused).length === 0) {
+          setLotDateQuestion((prev) => prev && { ...prev, refusal: reason });
+          return;
+        }
+        setLotDateQuestion(null);
+        toast.error(reason, { duration: 5000 });
         setErrors(refused);
         focusFirstInvalidField(Object.keys(refused));
       },
@@ -343,7 +352,7 @@ export function useQuickAdd({
 
   const answerLotDate = (chosen: string, rejected: string) => {
     if (!lotDateQuestion) return;
-    setLotDateQuestion(null);
+    setLotDateQuestion({ ...lotDateQuestion, refusal: undefined });
     setFormData((prev) => ({ ...prev, expiry_date: chosen }));
     assignMutation.mutate({
       ...lotDateQuestion.payload,
@@ -491,6 +500,7 @@ export function useQuickAdd({
     pendingUnitChoice,
     resolveUnitChoice,
     lotDateConflict: lotDateQuestion?.conflict ?? null,
+    lotDateRefusal: lotDateQuestion?.refusal ?? null,
     answerLotDate,
     dismissLotDate: () => setLotDateQuestion(null),
     isAnalyzing,

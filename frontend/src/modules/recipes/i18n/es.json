@@ -945,6 +945,7 @@
     "updated": "Colección actualizada",
     "deleted": "Colección eliminada",
     "added": "Añadido a la colección",
+    "added_some": "Añadidas: {{added}} de {{total}}. Las demás siguen seleccionadas.",
     "error": "Falló la operación de colección",
     "add_modal_title": "Añadir recetas a «{{name}}»",
     "add_search_placeholder": "Buscar recetas",

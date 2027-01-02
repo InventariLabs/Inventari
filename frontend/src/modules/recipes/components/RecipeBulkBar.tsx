@@ -28,6 +28,7 @@ interface RecipeBulkBarProps {
   /** Rejects with the refusal; the tag sheet then stays open with it shown. */
   onTag: (tags: string[]) => Promise<void>;
   onDelete: () => void;
+  /** Rejects with the refusal; the picker then stays open with it shown. */
   onAddToCollection: (collectionId: string) => Promise<void>;
   onClear: () => void;
   t: TFunction;
@@ -58,6 +59,8 @@ export function RecipeBulkBar({
   const [pickedCollectionId, setPickedCollectionId] = useState<string | null>(
     null,
   );
+  const [collectionError, setCollectionError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   if (!open) return null;
 
@@ -98,14 +101,30 @@ export function RecipeBulkBar({
     closeTagModal();
   };
 
+  const pickCollection = (id: string | null) => {
+    setPickedCollectionId(id);
+    setCollectionError(null);
+  };
+
+  // Not while adding: how many were added would have nowhere to be said.
+  const closeCollectionPicker = () => {
+    if (!adding) setCollectionPickerOpen(false);
+  };
+
   const applyAddToCollection = async () => {
     if (!pickedCollectionId) return;
+    setCollectionError(null);
+    setAdding(true);
     try {
       await onAddToCollection(pickedCollectionId);
       setPickedCollectionId(null);
       setCollectionPickerOpen(false);
-    } catch {
-      // The parent shows the toast.
+    } catch (error) {
+      setCollectionError(
+        extractApiError(error, t("recipes:collections.error")),
+      );
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -166,7 +185,7 @@ export function RecipeBulkBar({
               variant="outline"
               size="sm"
               onClick={() => {
-                setPickedCollectionId(null);
+                pickCollection(null);
                 setCollectionPickerOpen(true);
               }}
               disabled={selectedCount === 0}
@@ -224,7 +243,7 @@ export function RecipeBulkBar({
       {collectionPickerOpen && (
         <Sheet
           open
-          onClose={() => setCollectionPickerOpen(false)}
+          onClose={closeCollectionPicker}
           zIndex="confirm"
           maxWidth="md"
           aria-label={t("recipes:bulk.collection_title")}
@@ -244,7 +263,8 @@ export function RecipeBulkBar({
                   key={collection.id}
                   type="button"
                   variant="ghost"
-                  onClick={() => setPickedCollectionId(collection.id)}
+                  disabled={adding}
+                  onClick={() => pickCollection(collection.id)}
                   // `active:scale-100` on purpose: the mark is the feedback,
                   // and a 2% shrink of a full-width row on top of it reads as a
                   // wobble.
@@ -259,18 +279,28 @@ export function RecipeBulkBar({
                 </Button>
               ))}
             </div>
+            {collectionError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-on-danger"
+              >
+                {collectionError}
+              </p>
+            )}
           </SheetBody>
           <SheetFooter>
             <SheetActions>
               <Button
                 variant="outline"
-                onClick={() => setCollectionPickerOpen(false)}
+                onClick={closeCollectionPicker}
+                disabled={adding}
               >
                 {t("common:form.cancel")}
               </Button>
               <Button
                 onClick={() => void applyAddToCollection()}
                 disabled={isBusy || !pickedCollectionId}
+                isLoading={adding}
               >
                 {t("recipes:bulk.add")}
               </Button>

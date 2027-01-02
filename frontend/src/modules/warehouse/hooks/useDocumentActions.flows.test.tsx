@@ -88,7 +88,9 @@ function runConfirmed(
   action: "confirm" | "cancel" | "delete" | "undo" | "postNow",
 ) {
   act(() => utils.result.current.setConfirmAction(action));
-  act(() => utils.result.current.handleAction());
+  act(() => {
+    void utils.result.current.handleAction();
+  });
 }
 
 /**
@@ -129,19 +131,34 @@ describe("useDocumentActions — the confirm dialog's steps", () => {
     );
   });
 
-  it("cancels through the cancel mutation and speaks the refusal", () => {
+  it("hands a refused cancel to the dialog, which stays open with the reason", async () => {
+    const { m, utils } = setup();
+    act(() => utils.result.current.setConfirmAction("cancel"));
+    let answer: unknown;
+    act(() => {
+      answer = utils.result.current.handleAction();
+    });
+    expect(m.cancel).toHaveBeenCalledWith("doc-1", expect.any(Object));
+    const refused = refusal("Already shipped");
+    act(() => m.cancel.mock.calls[0][1].onError(refused));
+    await expect(answer).rejects.toBe(refused);
+    expect(utils.result.current.confirmAction).toBe("cancel");
+  });
+
+  it("closes the dialog once the document is cancelled", async () => {
     const { m, utils } = setup();
     runConfirmed(utils, "cancel");
-    expect(m.cancel).toHaveBeenCalledWith("doc-1", expect.any(Object));
-    act(() => m.cancel.mock.calls[0][1].onError(refusal("Already shipped")));
-    expect(toast.error).toHaveBeenCalledWith("Already shipped");
+    act(() => m.cancel.mock.calls[0][1].onSuccess());
+    expect(toast.success).toHaveBeenCalledTimes(1);
     expect(utils.result.current.confirmAction).toBeNull();
   });
 
   it("sends the reason given for a cancel", () => {
     const { m, utils } = setup();
     act(() => utils.result.current.setConfirmAction("cancel"));
-    act(() => utils.result.current.handleAction("Duplicate entry"));
+    act(() => {
+      void utils.result.current.handleAction("Duplicate entry");
+    });
     expect(m.cancel).toHaveBeenCalledWith(
       { id: "doc-1", reason: "Duplicate entry" },
       expect.any(Object),

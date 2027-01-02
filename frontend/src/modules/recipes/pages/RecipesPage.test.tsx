@@ -328,6 +328,59 @@ describe("RecipesPage", () => {
     });
   });
 
+  it("says how many recipes joined a collection and sends only the rest again", async () => {
+    const asked: string[] = [];
+    let refuse = true;
+    server.use(
+      http.get("/api/v1/recipes/collections", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "c1",
+              name: "Breakfast",
+              icon: null,
+              parent_id: null,
+              recipe_count: 0,
+              children: [],
+            },
+          ]),
+        ),
+      ),
+      http.post(
+        "/api/v1/recipes/collections/c1/recipes",
+        async ({ request }) => {
+          const body = (await request.json()) as { recipe_id: string };
+          asked.push(body.recipe_id);
+          return refuse && asked.length === 2
+            ? HttpResponse.json({ detail: "boom" }, { status: 500 })
+            : new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<RecipesPage />, { wrapper: createWrapper() });
+    await screen.findByText("Pasta Carbonara");
+    await user.click(
+      await screen.findByRole("button", { name: "Select recipes" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    await user.click(screen.getByRole("button", { name: "Add to collection" }));
+    const picker = within(screen.getByRole("dialog"));
+    await user.click(picker.getByText("Breakfast"));
+    await user.click(picker.getByRole("button", { name: "Add" }));
+
+    const total = asked.length;
+    expect(total).toBeGreaterThan(1);
+    expect(await picker.findByRole("alert")).toHaveTextContent(
+      `Added: ${total - 1} of ${total}. The ones not added stay selected. Collection operation failed`,
+    );
+
+    refuse = false;
+    await user.click(picker.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(asked).toHaveLength(total + 1));
+    expect(asked[total]).toBe(asked[1]);
+  });
+
   it("shows a phone the collections in the filter sheet", async () => {
     mockPhoneViewport();
     server.use(

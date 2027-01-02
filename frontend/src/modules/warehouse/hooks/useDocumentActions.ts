@@ -474,17 +474,18 @@ export function useDocumentActions({
         return;
       }
       if (confirmAction === "cancel") {
-        cancelMutation.mutate(reason ? { id: docId, reason } : docId, {
-          onSuccess: () => {
-            toast.success(t("toast.cancelled"));
-            setConfirmAction(null);
-          },
-          onError: (err) => {
-            toastConfirmRefusal(err, t("errors.cancelFailed"));
-            setConfirmAction(null);
-          },
+        // The dialog holds the typed reason, so it stays open on a refusal and
+        // shows it.
+        return new Promise<void>((resolve, reject) => {
+          cancelMutation.mutate(reason ? { id: docId, reason } : docId, {
+            onSuccess: () => {
+              toast.success(t("toast.cancelled"));
+              setConfirmAction(null);
+              resolve();
+            },
+            onError: reject,
+          });
         });
-        return;
       }
       const mutationMap = {
         confirm: confirmMutation,

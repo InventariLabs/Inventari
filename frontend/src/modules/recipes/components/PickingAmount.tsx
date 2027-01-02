@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -16,24 +16,36 @@ import { fmtQty, takenName } from "../utils";
 /** The quantity columns keep three decimals. */
 const toStep = (value: number) => Math.round(value * 1000) / 1000;
 
+/** What the line still needs. */
+export const amountNeeded = (item: PickingItem) =>
+  toStep(Math.max(0, item.quantity_to_pick - (item.quantity_picked ?? 0)));
+
+interface AmountProps {
+  item: PickingItem;
+  value: string;
+  onChange: (value: string) => void;
+  /** Why the last press took nothing. */
+  error?: string;
+  isLoading: boolean;
+  onTake: (quantity: string) => void;
+  onClose: () => void;
+}
+
 /**
  * The cook takes more or less than the recipe says. The field opens on what the
  * line still needs, and what is typed over it leaves the shelf.
  */
 function PickingAmountForm({
   item,
+  value,
+  onChange,
+  error,
+  isLoading,
   onTake,
   onClose,
-}: {
-  item: PickingItem;
-  onTake: (quantity: string) => void;
-  onClose: () => void;
-}) {
+}: AmountProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  const needed = toStep(
-    Math.max(0, item.quantity_to_pick - (item.quantity_picked ?? 0)),
-  );
-  const [value, setValue] = useState(String(needed));
+  const needed = amountNeeded(item);
   const amount = toStep(Number(value));
   const valid = Number.isFinite(amount) && amount > 0;
   const uom = item.uom_symbol ? unitLabel(t, item.uom_symbol) : "";
@@ -46,7 +58,7 @@ function PickingAmountForm({
       className="flex flex-col min-h-0"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onTake(String(amount));
+        if (valid && !isLoading) onTake(String(amount));
       }}
     >
       <SheetHeader title={takenName(item)} onClose={onClose} />
@@ -69,15 +81,23 @@ function PickingAmountForm({
               : t("picking.amount.label")
           }
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
         />
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm text-on-danger"
+          >
+            {error}
+          </p>
+        )}
       </SheetBody>
       <SheetFooter>
         <SheetActions>
           <Button type="button" variant="outline" onClick={onClose}>
             {t("common:form.cancel")}
           </Button>
-          <Button type="submit" disabled={!valid}>
+          <Button type="submit" disabled={!valid} isLoading={isLoading}>
             {t("picking.amount.take")}
           </Button>
         </SheetActions>
@@ -88,31 +108,22 @@ function PickingAmountForm({
 
 /** Asked over the picking list, for the line the cook wants to change. */
 export function PickingAmountSheet({
-  item,
-  onTake,
-  onClose,
+  asked,
+  isLoading,
 }: {
-  item: PickingItem | null;
-  onTake: (item: PickingItem, quantity: string) => void;
-  onClose: () => void;
+  asked: Omit<AmountProps, "isLoading"> | null;
+  isLoading: boolean;
 }) {
-  if (!item) return null;
+  if (!asked) return null;
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={asked.onClose}
       zIndex="modal-nested"
       maxWidth="sm"
-      aria-label={takenName(item)}
+      aria-label={takenName(asked.item)}
     >
-      <PickingAmountForm
-        item={item}
-        onTake={(quantity) => {
-          onClose();
-          onTake(item, quantity);
-        }}
-        onClose={onClose}
-      />
+      <PickingAmountForm {...asked} isLoading={isLoading} />
     </Sheet>
   );
 }

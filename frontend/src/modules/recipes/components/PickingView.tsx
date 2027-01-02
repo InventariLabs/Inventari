@@ -183,13 +183,13 @@ export default function PickingView({
 
   const handleTakeAmount = async (item: PickingItem, quantity: string) => {
     if (!item.recommended_item_id) return;
-    notifyScanResult(
-      await scan({
-        item_id: item.recommended_item_id,
-        from_checklist: true,
-        quantity,
-      }),
-    );
+    const result = await scan({
+      item_id: item.recommended_item_id,
+      from_checklist: true,
+      quantity,
+    });
+    notifyScanResult(result);
+    return result;
   };
 
   const handleUndoIngredient = async (item: PickingItem) => {

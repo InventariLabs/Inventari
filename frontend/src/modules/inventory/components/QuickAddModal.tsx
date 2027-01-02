@@ -77,6 +77,7 @@ export default function QuickAddModal({
     pendingUnitChoice,
     resolveUnitChoice,
     lotDateConflict,
+    lotDateRefusal,
     answerLotDate,
     dismissLotDate,
     assignMutation,
@@ -296,6 +297,8 @@ export default function QuickAddModal({
           known={lotDateConflict.known}
           stated={lotDateConflict.stated}
           zIndex="confirm"
+          isLoading={assignMutation.isPending}
+          serverError={lotDateRefusal}
           onChoose={answerLotDate}
           onCancel={dismissLotDate}
         />
