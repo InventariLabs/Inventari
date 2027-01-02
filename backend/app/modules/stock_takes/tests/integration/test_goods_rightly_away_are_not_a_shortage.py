@@ -482,6 +482,30 @@ class TestGoodsPicked:
         complete_document(client, headers, picked['id'], AS_SCANNED)
         assert _books(client, headers, stocked['id']) == left - 3
 
+    def test_an_asset_of_the_same_card_is_never_added_past_one(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        shelf: StorageLocation,
+        widget: ProductTemplate,
+        stocked: dict[str, Any],
+        picked: dict[str, Any],
+    ) -> None:
+        """An asset is one thing its register keeps, with or without a serial."""
+        asset = _asset(db_session, org, shelf, widget.name)
+        asset.template_id = widget.id
+        db_session.commit()
+        count = _Count(client, headers, shelf)
+        count.enter(stocked['id'], 10)
+
+        row = count.enter(asset.id, 1)
+
+        assert Decimal(row['away_quantity']) == 0
+        count.completed()
+        assert _books(client, headers, asset.id) == 1
+
 
 def _pick(
     client: TestClient,

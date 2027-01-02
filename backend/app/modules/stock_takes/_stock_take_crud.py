@@ -26,13 +26,13 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
 )
-from app.core.module_scope import get_claimed_modules
 from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._away import (
     Answer,
+    is_an_asset,
     is_new_count,
     out_record_ids_async,
     out_uncounted_async,
@@ -861,10 +861,8 @@ async def add_surplus_item(
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, org_id, stock_take.storage_location_id
     )
-    # A registered asset is one thing its register keeps, not stock of its card.
-    is_an_asset = bool(get_claimed_modules() & set(item.meta_data or {}))
     owns_its_identity = (
-        item.template_id is None or bool(item.serial_number) or is_an_asset
+        item.template_id is None or bool(item.serial_number) or is_an_asset(item)
     )
     kept_outside = item.location_id not in set(tree_ids)
     if kept_outside and owns_its_identity:

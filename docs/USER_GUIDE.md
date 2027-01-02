@@ -935,7 +935,8 @@ but is not there, so that it is not written off as a shortage:
   how much and for which document. Count what is on the shelf. All of it is
   added even when that puts the line above the books: you found more than was
   expected, and completing the delivery takes the picked goods off. A unit with
-  its own serial number and an opened package are not taken above the books.
+  its own serial number, an asset and an opened package are not taken above the
+  books.
 - **Reserved by a confirmed delivery, not picked in the app.** Only you know
   whether those goods still stand there. A count below the books on such a line
   says what is reserved and for which documents, and asks **Did you count

@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO
 from app.core.exceptions import ConflictException
+from app.core.module_scope import get_claimed_modules
 from app.core.module_sdk import AwayGoods, away_goods_async, is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_plural_error_message
@@ -61,6 +62,11 @@ class Answer(NamedTuple):
     new_count: bool = False
     #: Whether the held goods were among those counted; None when not said.
     held_counted: bool | None = None
+
+
+def is_an_asset(record: ItemDTO) -> bool:
+    """A registered asset is one thing its register keeps, not stock of its card."""
+    return bool(get_claimed_modules() & set(record.meta_data or {}))
 
 
 def is_new_count(row: StockTakeItem, counted_quantity: Decimal | None) -> bool:
@@ -295,8 +301,8 @@ class _View:
         )
         if row.counted_quantity is None:
             return _uncounted(goods, others)
-        # A serial unit and an opened package hold no more than they do, and a
-        # twin still to be counted may be the one short of the picked goods.
+        # A serial unit, an asset and an opened package hold no more than they
+        # do, and a twin still to be counted may be short of the picked goods.
         only_the_shortfall = _holds_no_more(row, record) or self._twin_waits(
             row, record
         )
@@ -364,7 +370,11 @@ class _View:
 
 
 def _holds_no_more(row: StockTakeItem, record: ItemDTO) -> bool:
-    return bool(record.serial_number) or is_open_remainder(row.system_quantity)
+    return (
+        bool(record.serial_number)
+        or is_an_asset(record)
+        or is_open_remainder(row.system_quantity)
+    )
 
 
 def _grain(record: ItemDTO) -> _Grain:
